@@ -89,11 +89,20 @@ html.balm-editing * {
   user-select: none !important;
 }
 
-/* While the dashboard is edited, each module wears a frame with its name. */
+/* While the dashboard is edited, its own controls keep still: no slider slides and no list opens. */
+html.balm-editing [data-balm-root] :is(input, select, textarea, label) {
+  pointer-events: none !important;
+}
+
+/* While the dashboard is edited, each module wears a frame with its name. The frames lie on the document, so that
+   they scroll with the page as smoothly as the page itself; those of modules fixed to the screen are fixed too. */
 #balm-edit {
   all: initial;
-  position: fixed;
-  inset: 0;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
   z-index: 2147483647;
   pointer-events: none;
 }
@@ -117,6 +126,10 @@ html.balm-editing * {
 
 .balm-frame.balm-selected {
   background: rgb(11 87 208 / 0.24);
+}
+
+.balm-frame.balm-fixed {
+  position: fixed;
 }
 
 /* A card held to be moved rises above the others; over the bin it fades. */

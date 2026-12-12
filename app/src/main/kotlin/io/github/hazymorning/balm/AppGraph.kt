@@ -29,6 +29,7 @@ import io.github.hazymorning.balm.ha.EntityStore
 import io.github.hazymorning.balm.ha.HaAuth
 import io.github.hazymorning.balm.ha.HaConnection
 import io.github.hazymorning.balm.ha.HomeProbe
+import io.github.hazymorning.balm.ha.HomeReads
 import io.github.hazymorning.balm.ha.LocalAddress
 import io.github.hazymorning.balm.ha.NetworkFingerprint
 import io.github.hazymorning.balm.ha.NotConnectedException
@@ -144,6 +145,15 @@ class AppGraph(private val app: Application) {
     /** The address pages fetch Home Assistant's files from. */
     fun baseUrl(): HttpUrl? = (connection.status.value as? ConnectionStatus.Connected)?.baseUrl
         ?: servers.server.value?.let { (it.lastUrl ?: it.url).toHttpUrlOrNull() }
+
+    /**
+     * The settings a scene made in Home Assistant's editor keeps, found by its own [configId], for a page that draws
+     * its colors; read with the login, which the page never sees.
+     */
+    suspend fun sceneSettings(configId: String): JsonObject? {
+        val base = baseUrl() ?: throw NotConnectedException()
+        return HomeReads.scene(http, base, token(base, refresh = false), configId)
+    }
 
     /** Completes a login through the login page and starts the connection. */
     suspend fun signIn(base: HttpUrl, code: String) {

@@ -11,9 +11,12 @@ Please write parts of my Home Assistant dashboard for the Android app Balm. Balm
 - Popups use the HTML `popover` attribute and need no JavaScript: `<button popovertarget="more">More</button> <div id="more" popover>…</div>`. They stay open while states change.
 - Unknown entities show `⚠ entity_id` and refuse taps; taps on `unavailable` entities and taps with broken `data-params` are refused with a short notice.
 - Scripts are plain JavaScript for the whole dashboard. `window.ha` offers `ha.state(id)`, `ha.attr(id, name)`, `ha.entity(id)`, `ha.call("light.turn_on", {brightness: 120}, {entity_id: "light.kitchen"})` (returns a promise) and `ha.on("light.kitchen", (entity, previous) => …)` or `ha.on("*", …)` (returns a function that stops listening).
+- Scripts can also read what the states do not hold, each with a promise and without changing anything: `ha.areas()` gives the home's areas with `area_id`, `name` and `picture` (a path that loads as an image), `ha.history(["sensor.temperature"], 24)` the past of up to 20 entities over up to 168 hours as `{"sensor.temperature": [{state, at}]}` (`at` in milliseconds), and `ha.scene("scene.evening")` the settings that a scene made in Home Assistant's editor keeps for each of its entities, or `null`.
+- An element with the class or ID `balm-settings`, such as a button in a menu bar of my own, opens Balm's settings with a tap. Without one, Balm shows a round button for them at the bottom in the middle.
+- The back key returns from a view (`#name`) to the start. A script can take it first: `addEventListener("balm-back", (event) => { event.preventDefault(); location.replace("#lighting"); })`.
 - Images and other relative paths load from Home Assistant, for example `<img src="{{ camera.front_door.entity_picture }}">` or `/local/…`.
 - My own fonts are on the phone and usable by their names in `font-family`: [[fonts]]. The font chosen for the dashboard is `var(--balm-font)`.
-- Stylesheets style the whole page: `.board` is the grid of modules, `.module` one card. Use `@media (prefers-color-scheme: dark)` for the dark design. `--balm-inset-top`, `--balm-inset-right`, `--balm-inset-bottom` and `--balm-inset-left` hold the space taken by the system bars.
+- Stylesheets style the whole page: `.board` is the grid of modules, `.module` one card. Use `@media (prefers-color-scheme: dark)` for the dark design. `--balm-inset-top`, `--balm-inset-right`, `--balm-inset-bottom` and `--balm-inset-left` hold the space taken by the system bars and, at the bottom, by Balm's button for the settings while it shows.
 
 # Home style
 

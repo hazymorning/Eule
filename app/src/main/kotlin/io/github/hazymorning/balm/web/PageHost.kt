@@ -22,9 +22,11 @@ import androidx.webkit.WebViewFeature
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
 import io.github.hazymorning.balm.ha.EntitySnapshot
+import io.github.hazymorning.balm.ha.EntityIdPattern
 import io.github.hazymorning.balm.ha.EntityState
 import io.github.hazymorning.balm.ha.HaError
 import io.github.hazymorning.balm.ha.HaJson
+import io.github.hazymorning.balm.ha.HomeReads
 import io.github.hazymorning.balm.ha.NotConnectedException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -37,6 +39,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.put
 import okhttp3.Request
@@ -85,6 +88,10 @@ class PageHost private constructor(
         fun onOrder(ids: List<String>) {}
         /** While the page is edited, a module was dropped on the bin. */
         fun onRemove(id: String) {}
+        /** The page's own element for the settings (balm-settings) was tapped. */
+        fun onSettings() {}
+        /** Whether the page has an element of its own for the settings, so that the app needs no button for them. */
+        fun onOwnSettings(own: Boolean) {}
     }
 
     @Volatile private var page: Page? = null
@@ -225,6 +232,7 @@ class PageHost private constructor(
                 if (fresh) graph.following.pageUses(key, emptySet(), replace = true)
                 fresh = false
                 push(graph.entities.snapshot.value)
+                listener.onOwnSettings((message["settings"] as? JsonPrimitive)?.booleanOrNull == true)
                 listener.onReady(parseCssColor(message.text("background")))
                 listener.onView((message["away"] as? JsonPrimitive)?.booleanOrNull == true)
             }
@@ -234,6 +242,11 @@ class PageHost private constructor(
                 fresh = false
             }
             "call" -> call(message, replyProxy)
+            "read" -> read(message, replyProxy)
+            "settings" -> when {
+                (message["open"] as? JsonPrimitive)?.booleanOrNull == true -> listener.onSettings()
+                message["own"] is JsonPrimitive -> listener.onOwnSettings((message["own"] as JsonPrimitive).booleanOrNull == true)
+            }
             "problem" -> listener.onProblem(
                 PageProblem(message.text("code") ?: "failed", message.text("detail").orEmpty(), message.text("message").orEmpty()),
             )
@@ -295,6 +308,47 @@ class PageHost private constructor(
                     put("id", id)
                     put("ok", true)
                     put("response", (result as? JsonObject)?.get("response") ?: JsonNull)
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                buildJsonObject {
+                    put("t", "result")
+                    put("id", id)
+                    put("ok", false)
+                    put("error", describe(e))
+                }
+            }
+            proxy.postMessage(answer.toString())
+        }
+    }
+
+    /** Answers a page that reads what the states do not hold: the areas, a past or a scene's settings ([HomeReads]). */
+    private fun read(message: JsonObject, proxy: JavaScriptReplyProxy) {
+        val id = (message["id"] as? JsonPrimitive)?.intOrNull ?: return
+        scope.launch {
+            val answer = try {
+                val result = when (val what = message.text("what")) {
+                    "areas" -> HomeReads.areas(graph.connection)
+                    "history" -> {
+                        val ids = (message["ids"] as? JsonArray).orEmpty()
+                            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                            .filter(EntityIdPattern::matches)
+                        val hours = (message["hours"] as? JsonPrimitive)?.doubleOrNull?.roundToInt() ?: DEFAULT_HOURS
+                        if (ids.isEmpty()) JsonObject(emptyMap()) else HomeReads.history(graph.connection, ids, hours)
+                    }
+                    "scene" -> {
+                        val scene = message.text("scene")?.takeIf { it.startsWith("scene.") }
+                        val configId = scene?.let { graph.entities.snapshot.value.entities[it]?.attribute("id") }
+                        configId?.let { graph.sceneSettings(it) }
+                    }
+                    else -> throw HaError("unknown_read", what.orEmpty())
+                }
+                buildJsonObject {
+                    put("t", "result")
+                    put("id", id)
+                    put("ok", true)
+                    put("response", result ?: JsonNull)
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -433,6 +487,8 @@ class PageHost private constructor(
 
     companion object {
         private const val BRIDGE = "balmNative"
+        /** The past a page reads when it names no span, in hours. */
+        private const val DEFAULT_HOURS = 24
         private val counter = AtomicInteger()
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel", "sms", "geo", "intent")

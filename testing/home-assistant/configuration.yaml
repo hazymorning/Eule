@@ -10,6 +10,8 @@ homeassistant:
 
 frontend:
 demo:
+history:
+scene: !include scenes.yaml
 
 logger:
   default: warning

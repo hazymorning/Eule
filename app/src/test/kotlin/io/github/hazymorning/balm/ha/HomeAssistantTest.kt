@@ -8,8 +8,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -124,6 +126,43 @@ class HomeAssistantTest {
         val next = if (restored == "on") "off" else "on"
         service("light", "turn_$next", light)
         withTimeout(10_000) { store.snapshot.first { it.entities[light]?.state == next } }
+    }
+
+    @Test
+    fun e_pageReadsAreasThePastAndScenes(): Unit = runBlocking {
+        val (connection, _) = connect()
+        // The areas that Home Assistant creates as it is set up.
+        val areas = HomeReads.areas(connection) as JsonArray
+        assertTrue(areas.any { it.jsonObject["area_id"]?.jsonPrimitive?.content == "living_room" })
+
+        // The light's past holds the switch that just happened.
+        val next = if (currentState(light) == "on") "off" else "on"
+        service("light", "turn_$next", light)
+        val past = withTimeout(30_000) {
+            var states = emptyList<String>()
+            while (next !in states) {
+                val history = HomeReads.history(connection, listOf(light), hours = 1) as JsonObject
+                states = (history[light] as? JsonArray).orEmpty().map { it.jsonObject.getValue("s").jsonPrimitive.content }
+                if (next !in states) delay(500)
+            }
+            states
+        }
+        assertTrue(next in past)
+
+        // A scene made in Home Assistant's editor gives the settings it keeps; one it does not know gives none.
+        postJson("/api/config/scene/config/balm_reads", buildJsonObject {
+            put("name", "Balm reads")
+            put("entities", buildJsonObject {
+                put(light, buildJsonObject {
+                    put("state", "on")
+                    put("brightness", 120)
+                    put("rgb_color", buildJsonArray { add(JsonPrimitive(255)); add(JsonPrimitive(140)); add(JsonPrimitive(60)) })
+                })
+            })
+        }, operatorToken)
+        val settings = HomeReads.scene(http, url, operatorToken, "balm_reads")?.get(light)?.jsonObject
+        assertEquals(JsonPrimitive(120), settings?.get("brightness"))
+        assertEquals(null, HomeReads.scene(http, url, operatorToken, "balm_no_such_scene"))
     }
 
     private suspend fun connect(): Pair<HaConnection, EntityStore> {

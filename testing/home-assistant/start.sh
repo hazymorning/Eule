@@ -11,6 +11,7 @@ password="${HA_PASSWORD:-balm-test-password}"
 rm -rf "$config"
 mkdir -p "$config"
 cp "$(dirname "$0")/configuration.yaml" "$config/"
+echo "[]" > "$config/scenes.yaml"
 docker rm -f "$name" >/dev/null 2>&1 || true
 docker run -d --name "$name" -p 8123:8123 -v "$config:/config" ghcr.io/home-assistant/home-assistant:stable >/dev/null
 

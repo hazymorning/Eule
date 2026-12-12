@@ -5,10 +5,10 @@ import android.content.Intent
 import android.view.HapticFeedbackConstants
 import android.view.View
 import android.view.ViewGroup
+import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -44,7 +44,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -55,7 +54,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -91,7 +89,6 @@ import io.github.hazymorning.balm.web.PageHost
 import io.github.hazymorning.balm.web.PageProblem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -137,6 +134,10 @@ fun DashboardScreen(
     // A card held while the dashboard is edited, and whether it is over the bin.
     var dragging by remember { mutableStateOf(false) }
     var overBin by remember { mutableStateOf(false) }
+    // Whether the page has an element of its own that opens the settings, as the page reported it.
+    var reportedOwn by remember(generation) { mutableStateOf<Boolean?>(null) }
+    val navigate by rememberUpdatedState(onNavigate)
+    val quiet by rememberUpdatedState(editing || covered)
     val resources = LocalResources.current
     val view = LocalView.current
     val removeModule = { id: String ->
@@ -205,6 +206,14 @@ fun DashboardScreen(
             override fun onRemove(id: String) {
                 removeModule(id)
             }
+
+            override fun onSettings() {
+                if (!quiet) navigate(Route.Settings)
+            }
+
+            override fun onOwnSettings(own: Boolean) {
+                reportedOwn = own
+            }
         })
     }
     DisposableEffect(host) {
@@ -225,8 +234,18 @@ fun DashboardScreen(
         left = (safe.getLeft(density, direction) / density.density).roundToInt(),
         bar = (WindowInsets.tappableElement.getBottom(density) / density.density).roundToInt(),
     )
-    // While the dashboard is edited, the page makes room for the bars above and below it.
-    val pageInsets = if (editing) insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM) else insets
+    // Until the page says so itself, whether it has an element of its own for the settings, read from its blocks.
+    val guessedOwn = remember(library) {
+        listOf(BlockKind.MODULE, BlockKind.SCRIPT).any { kind -> library.enabled(kind).any { SETTINGS_MARK in it.content } }
+    }
+    val ownSettings = reportedOwn ?: guessedOwn
+    // While the dashboard is edited, the page makes room for the bars above and below it; otherwise, where it has no
+    // element of its own for the settings, for the app's button for them at its bottom.
+    val pageInsets = when {
+        editing -> insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM)
+        !ownSettings -> insets.copy(bottom = insets.bottom + SETTINGS_ROOM)
+        else -> insets
+    }
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
     val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
 
@@ -282,48 +301,10 @@ fun DashboardScreen(
             hidden = false
         }
     }
-    val talkBack = touchExploration()
-    val full = with(density) { SettingsBandHeight.toPx() }
-    val quick = with(density) { QUICK_FLING.toPx() }
-    var shown by remember { mutableFloatStateOf(0f) }
-    var settle by remember { mutableStateOf<Job?>(null) }
-    LaunchedEffect(talkBack, hidden, full, editing) {
-        settle?.cancel()
-        shown = if (talkBack && !hidden && !editing) full else 0f
-    }
-    val pullable by rememberUpdatedState(!editing && !popups)
-    val pull = remember(full, quick) {
-        object : Pull {
-            override val shown: Float get() = shown
-            override val active: Boolean get() = pullable
-
-            override fun drag(by: Float) {
-                settle?.cancel()
-                shown = (shown + by).coerceIn(0f, full)
-            }
-
-            override fun release(velocity: Float) {
-                val target = when {
-                    velocity > quick -> full
-                    velocity < -quick -> 0f
-                    shown > full / 2 -> full
-                    else -> 0f
-                }
-                settle?.cancel()
-                settle = uiScope.launch { animate(shown, target) { value, _ -> shown = value } }
-            }
-        }
-    }
-    val settingsFound = graph.settings.settings.collectAsStateWithLifecycle().value.settingsFound
-    val openSettings = {
-        graph.settings.update { it.copy(settingsFound = true) }
-        onNavigate(Route.Settings)
-    }
+    val openSettings = { onNavigate(Route.Settings) }
     val palette = BalmTheme.palette
     val base = pageColor ?: palette.canvas.toArgb()
     val lightPage = ColorUtils.calculateLuminance(base) > 0.5
-    val bandColor = Color(ColorUtils.blendARGB(base, android.graphics.Color.BLACK, if (lightPage) BAND_SHADE_LIGHT else BAND_SHADE_DARK))
-    val bandInk = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAND_INK))
     val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
     val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
     val dashboardShown = host != null && !hidden && !empty
@@ -333,9 +314,9 @@ fun DashboardScreen(
             val description = stringResource(R.string.dashboard_description)
             key(host) {
                 AndroidView(
-                    // In the frame that pulls it up at its end, with an id that only the dashboard's page has.
+                    // In a frame with an id that only the dashboard's page has.
                     factory = { context ->
-                        PullFrame(context, pull).apply {
+                        FrameLayout(context).apply {
                             id = R.id.dashboard
                             val page = host.webView
                             (page.parent as? ViewGroup)?.removeView(page)
@@ -345,14 +326,6 @@ fun DashboardScreen(
                     modifier = Modifier
                         .fillMaxSize()
                         .imePadding()
-                        // With TalkBack the band stays open under the page, which cannot be pulled then.
-                        .then(
-                            if (talkBack && !editing) {
-                                Modifier.padding(bottom = SettingsBandHeight)
-                            } else {
-                                Modifier.graphicsLayer { translationY = -shown }
-                            },
-                        )
                         .semantics { contentDescription = description },
                     update = { it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE },
                 )
@@ -402,8 +375,14 @@ fun DashboardScreen(
                 if (held) BinBar(Color(base), overBin) else AddBar(Color(base)) { onNavigate(Route.AddCard()) }
             }
         }
-        if (dashboardShown && !editing) {
-            SettingsBand({ shown }, full, insets.bottom.dp, bandColor, bandInk, openSettings, Modifier.align(Alignment.BottomCenter))
+        // Where the page has no element of its own for the settings, a button for them at its bottom, in the middle.
+        AnimatedVisibility(
+            visible = dashboardShown && !editing && !ownSettings && !popups,
+            enter = fadeIn(Motion.enter()),
+            exit = fadeOut(Motion.exit()),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Space.m),
+        ) {
+            SettingsButton(onClick = openSettings)
         }
         if (!covered && !editing) {
             Column(
@@ -414,9 +393,6 @@ fun DashboardScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(Space.s),
             ) {
-                AnimatedVisibility(visible = dashboardShown && !settingsFound && !talkBack, enter = fadeIn(), exit = fadeOut()) {
-                    PullHint(onClick = openSettings)
-                }
                 AnimatedVisibility(
                     visible = status is ConnectionStatus.LoginRequired || showOffline,
                     enter = fadeIn(),
@@ -494,9 +470,9 @@ fun DashboardScreen(
     }
 }
 
-/** Until the band at the dashboard's end was used once, this says where the settings are. */
+/** The app's own way into the settings, for a page that has no element of its own for them. */
 @Composable
-private fun PullHint(onClick: () -> Unit) {
+private fun SettingsButton(onClick: () -> Unit) {
     val palette = BalmTheme.palette
     Surface(
         onClick = onClick,
@@ -504,15 +480,10 @@ private fun PullHint(onClick: () -> Unit) {
         color = palette.raised,
         contentColor = palette.inkMuted,
         shadowElevation = if (palette.isDark) 0.dp else 3.dp,
-        modifier = Modifier.heightIn(min = 48.dp).testTag("settings-hint"),
+        modifier = Modifier.size(SETTINGS_BUTTON).testTag("open-settings"),
     ) {
-        Row(
-            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
-        ) {
-            Icon(Icons.PullUp, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.settings_pull_hint), style = MaterialTheme.typography.labelLarge)
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Settings, contentDescription = stringResource(R.string.open_settings), modifier = Modifier.size(22.dp))
         }
     }
 }
@@ -593,12 +564,13 @@ private const val OFFLINE_HINT_DELAY = 2_000L
 private const val PROBLEM_REPEAT = 4_000L
 // Longer than the fade of a screen that opens above the dashboard.
 private const val COVER_FADE = Motion.ENTER + 120L
-private val QUICK_FLING = 400.dp
-// The band is a little darker than the page; on a dark page it takes more to show at all.
-private const val BAND_SHADE_LIGHT = 0.06f
-private const val BAND_SHADE_DARK = 0.3f
-private const val BAND_INK = 0.62f
 private const val BAR_MUTED = 0.55f
+// The class or ID that marks a page's own element for the settings.
+private const val SETTINGS_MARK = "balm-settings"
+// The app's button for the settings, and the room the page leaves for it at its bottom, in CSS pixels: the button
+// and the space below and above it.
+private val SETTINGS_BUTTON = 48.dp
+private const val SETTINGS_ROOM = 72
 // Room for the bar above the page while it is edited, in CSS pixels.
 private const val EDIT_ROOM = 84
 private const val ADD_ROOM = 88

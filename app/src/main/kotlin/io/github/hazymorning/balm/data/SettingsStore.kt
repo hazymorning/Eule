@@ -20,8 +20,6 @@ data class Settings(
     val dashboardBackground: Int? = null,
     /** Whether that background is the page's dark look; the other look starts on the app's own surface. */
     val dashboardBackgroundDark: Boolean = false,
-    /** The settings were opened from the band at the dashboard's end once; until then a hint tells of it. */
-    val settingsFound: Boolean = false,
     val theme: ThemeChoice = ThemeChoice.SYSTEM,
     /** Only before Android 13, which keeps the app's language itself. */
     val language: LanguageChoice = LanguageChoice.SYSTEM,

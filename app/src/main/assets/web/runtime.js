@@ -16,6 +16,8 @@
   const PENDING_LIMIT = 10000;
   const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error", "aria-pressed"]);
   const READ_ONLY = new Set(["weather.get_forecasts", "calendar.get_events", "todo.get_items"]);
+  // The longest past a page may read at once, in hours: a week.
+  const HISTORY_HOURS = 168;
   // Modules of views out of sight are bound while the page is idle, as long as a little of the moment is left, and
   // at the latest after a while.
   const IDLE_LEFT = 4;
@@ -619,6 +621,15 @@
     });
   }
 
+  // What the states do not hold, read from Home Assistant through the app: its areas, a past, a scene's own settings.
+  function read(what, details) {
+    return new Promise((resolve, reject) => {
+      const id = ++callId;
+      pendingCalls.set(id, { resolve, reject });
+      send({ t: "read", id, what, ...details });
+    });
+  }
+
   const sliders = new WeakMap();
 
   function slide(element) {
@@ -682,6 +693,26 @@
     else invoke(element, element.type === "checkbox" || element.type === "radio");
   });
   document.addEventListener("submit", (event) => event.preventDefault());
+
+  // An element of the page's own with the ID or class balm-settings opens the app's settings with a tap; while the
+  // page has one, the app shows no button of its own for them.
+  const SETTINGS = "#balm-settings, .balm-settings";
+  let ownSettings = null;
+  const hasOwnSettings = () => Boolean(document.body && document.body.querySelector(SETTINGS));
+
+  function reportSettings() {
+    const own = hasOwnSettings();
+    if (own === ownSettings) return;
+    ownSettings = own;
+    send({ t: "settings", own });
+  }
+
+  document.addEventListener("click", (event) => {
+    const trigger = event.target instanceof Element && event.target.closest(SETTINGS);
+    if (!trigger) return;
+    event.preventDefault();
+    if (!editing) send({ t: "settings", open: true });
+  }, true);
 
   // A duplicated module brings the IDs of its popups along; its buttons open its own popups, not the first ones.
   function popoverTarget(invoker) {
@@ -875,7 +906,8 @@
     }
     if (!editing) {
       closePopups();
-      // Outside the body, so that the page's own rules and observers leave it alone.
+      // Outside the body, so that the page's own rules and observers leave it alone; laid on the document rather than
+      // the screen, so that the frames move with the page as it scrolls, as smoothly as the page itself.
       const layer = document.createElement("div");
       layer.id = "balm-edit";
       layer.addEventListener("click", (event) => {
@@ -942,7 +974,11 @@
       }
       seen.add(id);
       frame.hidden = false;
-      frame.style.transform = `translate(${box.left}px, ${box.top}px)`;
+      // A module fixed to the screen, such as a bar at its bottom, keeps a frame fixed to the screen too.
+      frame.classList.toggle("balm-fixed", box.fixed);
+      const x = box.fixed ? box.left : box.left + scrollX;
+      const y = box.fixed ? box.top : box.top + scrollY;
+      frame.style.transform = `translate(${x}px, ${y}px)`;
       frame.style.width = `${box.width}px`;
       frame.style.height = `${box.height}px`;
       frame.classList.toggle("balm-selected", id === editing.selected);
@@ -956,14 +992,20 @@
     editing.frame = requestAnimationFrame(follow);
   }
 
-  // A module's box, or the box around its children where it draws none itself.
+  // A module's box on the screen, or the box around its children where it draws none itself, and whether it is
+  // fixed to the screen rather than part of the page that scrolls.
+  const fixedToScreen = (element) => getComputedStyle(element).position === "fixed";
+
   function bounds(section) {
     const own = section.getBoundingClientRect();
-    if (own.width && own.height) return own;
+    if (own.width && own.height) {
+      return { left: own.left, top: own.top, right: own.right, bottom: own.bottom, width: own.width, height: own.height, fixed: fixedToScreen(section) };
+    }
     let left = Infinity;
     let top = Infinity;
     let right = -Infinity;
     let bottom = -Infinity;
+    let fixed = true;
     for (const child of section.children) {
       if (child.hasAttribute("popover")) continue;
       const box = child.getBoundingClientRect();
@@ -972,8 +1014,30 @@
       top = Math.min(top, box.top);
       right = Math.max(right, box.right);
       bottom = Math.max(bottom, box.bottom);
+      fixed = fixed && fixedToScreen(child);
     }
-    return left === Infinity ? null : { left, top, width: right - left, height: bottom - top };
+    return left === Infinity ? null : { left, top, right, bottom, width: right - left, height: bottom - top, fixed };
+  }
+
+  // While the dashboard is edited, nothing on the page reacts to a finger or a key but the links between its views; a
+  // tap elsewhere in a module chooses it, as a tap on its frame does.
+  const LEADS = "a[href^='#'], [data-view-link]";
+
+  function stillWhileEdited(event) {
+    if (!editing || !document.body) return;
+    const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
+    if (!target || !document.body.contains(target) || (target.closest(LEADS) && !target.closest(SETTINGS))) return;
+    event.stopImmediatePropagation();
+    if (event.type !== "click") return;
+    event.preventDefault();
+    const section = target.closest("[data-module]");
+    if (section && section.parentElement === root && performance.now() > quietUntil) {
+      send({ t: "module", id: section.id.replace(/^module-/, "") });
+    }
+  }
+
+  for (const type of ["click", "dblclick", "auxclick", "pointerdown", "mousedown", "touchstart", "keydown", "input", "change"]) {
+    addEventListener(type, stillWhileEdited, { capture: true, passive: type === "touchstart" });
   }
 
   // Held for a moment, a card follows the finger: the others make room, and the drop puts it there. Dropped on the
@@ -1148,8 +1212,14 @@
       else if (message.t === "editing") edit(message);
       else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
       else if (message.t === "close") closePopups();
-      else if (message.t === "back") location.replace("#");
+      else if (message.t === "back") back();
     };
+  }
+
+  // The app's back key, while the page shows a view of its own: the page's script may take it first, as for a view
+  // that should lead back to the one it came from; otherwise the page returns to its start.
+  function back() {
+    if (dispatchEvent(new Event("balm-back", { cancelable: true }))) location.replace("#");
   }
 
   function reportError(error, source, line, column) {
@@ -1223,6 +1293,42 @@
         },
       );
     },
+    areas() {
+      return read("areas").then(
+        (areas) => (Array.isArray(areas) ? areas : []),
+        (error) => {
+          throw refused(Error, `areas: ${error.message}`, "failed", "areas", error.message);
+        },
+      );
+    },
+    history(ids, hours) {
+      const list = (Array.isArray(ids) ? ids : [ids]).map(checkId);
+      const span = Math.min(Math.max(Number(hours) || 24, 1), HISTORY_HOURS);
+      return read("history", { ids: list, hours: span }).then(
+        (answer) => {
+          const past = {};
+          for (const id of list) {
+            past[id] = (Array.isArray(answer && answer[id]) ? answer[id] : []).map((entry) => ({
+              state: String(entry.s ?? entry.state ?? ""),
+              at: Math.round(Number(entry.lu ?? entry.lc ?? 0) * 1000),
+            }));
+          }
+          return past;
+        },
+        (error) => {
+          throw refused(Error, `history: ${error.message}`, "failed", "history", error.message);
+        },
+      );
+    },
+    scene(id) {
+      if (!checkId(id).startsWith("scene.")) return Promise.reject(refused(TypeError, `Not a scene: ${id}`, "entity_id", id));
+      return read("scene", { scene: id }).then(
+        (entities) => (entities && typeof entities === "object" && !Array.isArray(entities) ? entities : null),
+        (error) => {
+          throw refused(Error, `${id}: ${error.message}`, "failed", id, error.message);
+        },
+      );
+    },
     on(ids, callback) {
       const list = (Array.isArray(ids) ? ids : [ids]).map((id) => (id === "*" ? id : checkId(id)));
       for (const id of list) {
@@ -1274,6 +1380,9 @@
         for (const node of record.addedNodes) if (node.isConnected) bindTree(node);
         if (record.target instanceof Element && record.target.isConnected) resyncValue(record.target.closest("select"));
       }
+    }
+    if (ownSettings !== null && records.some((record) => record.type === "childList" || record.attributeName === "class" || record.attributeName === "id")) {
+      reportSettings();
     }
   });
 
@@ -1353,7 +1462,8 @@
   function reveal() {
     start();
     document.documentElement.classList.add("balm-ready");
-    send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away() });
+    ownSettings = hasOwnSettings();
+    send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away(), settings: ownSettings });
     wakeWhenIdle();
   }
 
