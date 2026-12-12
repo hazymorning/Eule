@@ -119,7 +119,7 @@ fun BalmUi(
 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = BalmTheme.palette.canvas) {
         if (!signedIn) {
-            AnimatedContent(top, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) }, contentKey = ::screenKey) { route ->
+            AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
                 screens.SaveableStateProvider(route?.encode() ?: "welcome") {
                     if (route is Route.Login) {
                         LoginScreen(graph, route.url, onBack = back, onSignedIn = {})
@@ -143,7 +143,7 @@ fun BalmUi(
             if (setup != Setup.Done) {
                 SetupScreen(graph, setup)
             } else {
-                AnimatedContent(top, transitionSpec = { fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit()) }, contentKey = ::screenKey) { route ->
+                AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
                     if (route != null) {
                         Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
                             screens.SaveableStateProvider(route.encode()) {
