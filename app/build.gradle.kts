@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.hazymorning.zuhause"
         minSdk = 29
         targetSdk = 36
-        versionCode = 106
-        versionName = "0.5.0"
+        versionCode = 107
+        versionName = "0.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
