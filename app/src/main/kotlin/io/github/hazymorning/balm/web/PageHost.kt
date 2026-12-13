@@ -440,7 +440,7 @@ class PageHost private constructor(
                 path == "/" -> current?.let { serve(it, request.isForMainFrame) } ?: status(404, "Not Found")
                 path == "/_balm/runtime.js" -> asset("web/runtime.js", "text/javascript")
                 path == "/_balm/base.css" -> asset("web/base.css", "text/css")
-                path == CABIN_PATH -> cabin()
+                path == PageBuilder.CABIN_PATH -> cabin()
                 path.startsWith(PageBuilder.FONT_PATH) -> font(path.removePrefix(PageBuilder.FONT_PATH).substringBefore('.'))
                 path.startsWith(PageBuilder.SCRIPT_PATH) ->
                     current?.scripts?.get(path.removePrefix(PageBuilder.SCRIPT_PATH).removeSuffix(".js"))
@@ -577,7 +577,6 @@ class PageHost private constructor(
         private val counter = AtomicInteger()
         private val NO_STORE = mapOf("Cache-Control" to "no-store")
         private val LONG_CACHE = mapOf("Cache-Control" to "max-age=31536000, immutable")
-        private const val CABIN_PATH = "/_balm/cabin.woff2"
         private const val IMAGE_PATH = "/_balm/image"
         private const val MOST_IMAGE_BYTES = 20L * 1024 * 1024
         // A picture opened as a document, such as an SVG in an iframe, runs no script in the page's origin.

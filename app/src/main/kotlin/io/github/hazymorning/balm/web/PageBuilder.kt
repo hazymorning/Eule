@@ -47,6 +47,7 @@ object PageBuilder {
     const val ORIGIN = "https://$HOST"
     const val SCRIPT_PATH = "/_balm/script/"
     const val FONT_PATH = "/_balm/font/"
+    const val CABIN_PATH = "/_balm/cabin.woff2"
     private const val LOAD_MARK = "<meta name=\"balm-load\" content=\"0\">"
 
     fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String, fonts: PageFonts = PageFonts()): Page = build(
@@ -93,6 +94,10 @@ object PageBuilder {
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             append("<style id=\"balm-insets\">").append(insetsCss(insets)).append("</style>\n")
             if (fonts.faces.isNotEmpty() || fonts.chosen != null) append("<style id=\"balm-fonts\">").append(fontsCss(fonts)).append("</style>\n")
+            // A font is fetched only once text needs it, after the modules are drawn; asked for here, it is there by then.
+            for (font in preloads(styles, fonts)) {
+                append("<link rel=\"preload\" href=\"").append(escape(font)).append("\" as=\"font\" crossorigin>\n")
+            }
             append("<link rel=\"stylesheet\" href=\"/_balm/base.css\">\n")
             // Inline, so that relative URLs in stylesheets resolve against the page and reach Home Assistant.
             for (style in styles) {
@@ -146,6 +151,12 @@ object PageBuilder {
             append(":root{--balm-font:").append(cssString(family)).append(";font-family:").append(cssString(family))
                 .append(",system-ui,sans-serif}")
         }
+    }
+
+    /** The fonts the page's text uses: the chosen font's upright faces, or else Cabin where a stylesheet brings it. */
+    private fun preloads(styles: List<Block>, fonts: PageFonts): List<String> = when (val family = fonts.chosen) {
+        null -> if (styles.any { CABIN_PATH in it.content }) listOf(CABIN_PATH) else emptyList()
+        else -> fonts.faces.filter { it.family == family && !it.italic }.map { FONT_PATH + it.id + '.' + it.format }
     }
 
     private fun cssString(text: String) =
