@@ -93,6 +93,7 @@ jobs:
             adb shell settings put global hide_error_dialogs 1
             adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
             ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.haUrl=http://10.0.2.2:8123 || (adb logcat -d > logcat.txt; exit 1)
+            grep -rqE 'tests="[1-9]' app/build/outputs/androidTest-results/connected || (echo "::error::The emulator ran no test." && adb logcat -d > logcat.txt && exit 1)
       - name: Keep the reports
         if: failure()
         uses: actions/upload-artifact@v4

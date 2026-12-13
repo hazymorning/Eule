@@ -34,7 +34,7 @@ class FlowTest {
     private val ha = HomeAssistant()
 
     @Test
-    fun a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples() = App().use { app ->
+    fun a_aFreshAppSignsInThroughTheLoginPageAndShowsExamples(): Unit = App().use { app ->
         app.find(By.res("server-address")).text = ha.url.toString()
         app.find(By.res("connect")).click()
         val fields = { app.findAll(By.clazz("android.widget.EditText")).takeIf { it.size >= 2 } }
@@ -54,11 +54,16 @@ class FlowTest {
     }
 
     @Test
-    fun b_textAttributeAndDataStateFollowAChangeWithinASecond() = App().use { app ->
+    fun b_textAttributeAndDataStateFollowAChangeWithinASecond(): Unit = App().use { app ->
         val id = DECORATIVE
         app.graph.library.add(BlockKind.MODULE, "Flow b", """<p id="b" data-entity="$id" title="{{ $id }}">{{ $id }}</p>""")
-        val before = ha.state(id)
-        until("module b showing $before") { app.shown("#b") == listOf(before, before, before) }
+        val first = ha.state(id)
+        until("module b showing $first") { app.shown("#b") == listOf(first, first, first) }
+        // Right after a cold start the app is still busy with its first screens, which on an emulator without a GPU
+        // holds its main thread for seconds; the first change only waits that out, the one after it is measured.
+        val before = if (first == "on") "off" else "on"
+        ha.call("switch.turn_$before", id)
+        until("module b showing $before", 20_000) { app.shown("#b") == listOf(before, before, before) }
 
         val next = if (before == "on") "off" else "on"
         // The page records the moment itself: a read from here waits for the main thread, which an emulator without a
@@ -77,7 +82,7 @@ class FlowTest {
     }
 
     @Test
-    fun c_tappingTheSwitchAndMovingTheSliderChangeHomeAssistant() = App().use { app ->
+    fun c_tappingTheSwitchAndMovingTheSliderChangeHomeAssistant(): Unit = App().use { app ->
         until("the example switch") { app.has(TILE) }
         val switch = app.pageText("document.querySelector('$TILE').dataset.entity")!!
         val before = ha.state(switch)
@@ -90,7 +95,7 @@ class FlowTest {
         val tile = "[data-module]:not([hidden]) .tile[data-drag=\"light\"][data-entity=\"$light\"]:not([hidden])"
         val from = brightness(light)
         val to = if (from < 0.5) 0.85 else 0.25
-        eventually("$light dimmed from ${(from * 100).roundToInt()} to about ${(to * 100).roundToInt()} % in Home Assistant", SWIPES) {
+        eventually<Boolean>("$light dimmed from ${(from * 100).roundToInt()} to about ${(to * 100).roundToInt()} % in Home Assistant", SWIPES) {
             app.page("(() => { if (location.hash) location.replace('#'); return 0; })()")
             val box = app.bounds(tile)
             app.device.swipe(box.centerX(), box.centerY(), box.left + (box.width() * to).roundToInt(), box.centerY(), 40)
@@ -108,7 +113,7 @@ class FlowTest {
         (ha.entity(id).getValue("attributes").jsonObject["brightness"]?.jsonPrimitive?.doubleOrNull ?: 0.0) / 255
 
     @Test
-    fun d_aScriptReadsAndCallsThroughWindowHaButCannotReachTheToken() = App().use { app ->
+    fun d_aScriptReadsAndCallsThroughWindowHaButCannotReachTheToken(): Unit = App().use { app ->
         val id = AC
         val before = ha.state(id)
         val probe = app.graph.library.add(BlockKind.SCRIPT, "Flow d", PROBE_SCRIPT.replace("ENTITY", id))
@@ -128,7 +133,7 @@ class FlowTest {
     }
 
     @Test
-    fun e_anOpenPopupStaysOpenWhileAStateChanges() = App().use { app ->
+    fun e_anOpenPopupStaysOpenWhileAStateChanges(): Unit = App().use { app ->
         val id = DECORATIVE
         app.graph.library.add(
             BlockKind.MODULE,
@@ -146,7 +151,7 @@ class FlowTest {
     }
 
     @Test
-    fun f1_aModuleBuiltInTheEditorAppearsOnTheDashboard() = App().use { app ->
+    fun f1_aModuleBuiltInTheEditorAppearsOnTheDashboard(): Unit = App().use { app ->
         app.openSettings()
         app.find(By.res("open-module")).click()
         app.find(By.res("new-block")).click()
@@ -169,7 +174,7 @@ class FlowTest {
     }
 
     @Test
-    fun f2_theModuleIsStillThereAfterARestart() = App().use { app ->
+    fun f2_theModuleIsStillThereAfterARestart(): Unit = App().use { app ->
         until("module f after the restart") {
             app.pageText("($READY && document.querySelector('#f')?.textContent) || null") == "${ha.state(AC)} in the editor"
         }
