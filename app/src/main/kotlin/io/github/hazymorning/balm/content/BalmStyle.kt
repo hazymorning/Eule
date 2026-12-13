@@ -18,17 +18,23 @@ object BalmStyle {
      * the hash of the version it replaces joins these, so that unchanged copies get the update.
      */
     private val EARLIER_STYLESHEETS = emptySet<String>()
-    private val EARLIER_SCRIPTS = emptySet<String>()
+    private val EARLIER_SCRIPTS = setOf(
+        "047971bf002271eca2e65058331eed277d4eee637c404b17092e1db2c8eb960a", // 0.1.0
+    )
 
     /** The current text for [content] when it is an earlier release of the stylesheet or the script, unchanged. */
     fun renewal(content: String): String? {
-        if (!content.startsWith(STYLESHEET_START) && !content.startsWith(SCRIPT_START)) return null
-        val hash = MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).joinToString("") { "%02x".format(it) }
-        return when (hash) {
-            in EARLIER_STYLESHEETS -> STYLESHEET
-            in EARLIER_SCRIPTS -> SCRIPT
-            else -> null
-        }?.takeIf { it != content }
+        val stylesheet = content.startsWith(STYLESHEET_START)
+        val earlier = when {
+            stylesheet -> EARLIER_STYLESHEETS
+            content.startsWith(SCRIPT_START) -> EARLIER_SCRIPTS
+            else -> return null
+        }
+        // Checked on every start, before the dashboard is drawn: no hash where none can match.
+        if (earlier.isEmpty()) return null
+        val hash = MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).toHexString()
+        if (hash !in earlier) return null
+        return (if (stylesheet) STYLESHEET else SCRIPT).takeIf { it != content }
     }
 
     private const val STYLESHEET_START = "/*\n * $MARK"
