@@ -111,9 +111,9 @@ class NetworkFingerprint(private val connectivity: ConnectivityManager?) {
  * Checks whether a local http address leads to the server the connection is logged in to, without sending it a login:
  * only the same server accepts its short-lived signature for a request and answers with the same configuration.
  */
-class HomeProbe(http: OkHttpClient, private val connection: HaConnection) {
+class HomeProbe(client: Lazy<OkHttpClient>, private val connection: HaConnection) {
     // Followed, a redirect would let any device at the address pass the request on to the real server.
-    private val http = http.newBuilder().followRedirects(false).followSslRedirects(false).build()
+    private val http by lazy { client.value.newBuilder().followRedirects(false).followSslRedirects(false).build() }
 
     suspend fun sameServer(base: HttpUrl): Boolean {
         val config = connection.request(buildJsonObject { put("type", "get_config") }) as? JsonObject ?: return false

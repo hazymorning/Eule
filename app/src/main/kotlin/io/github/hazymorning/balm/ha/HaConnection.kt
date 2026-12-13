@@ -68,12 +68,13 @@ class NotConnectedException : IOException("not connected")
  * token, follows the entities it is told to and reconnects after any loss.
  */
 class HaConnection(
-    private val http: OkHttpClient,
+    client: Lazy<OkHttpClient>,
     private val scope: CoroutineScope,
     private val endpoints: Endpoints,
     private val credentials: Credentials,
     private val entities: EntityStore,
 ) {
+    private val http by client
     private val mutableStatus = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Idle)
     val status: StateFlow<ConnectionStatus> = mutableStatus.asStateFlow()
 

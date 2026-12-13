@@ -80,14 +80,18 @@ class AppGraph(private val app: Application) {
     private val shared = File(app.filesDir, LegacyData.OWN)
     private val local = File(app.noBackupFilesDir, LegacyData.OWN)
 
-    val http: OkHttpClient = httpClient()
-    val proxyHttp: OkHttpClient = http.newBuilder()
-        .pingInterval(0, TimeUnit.MILLISECONDS)
-        .cache(Cache(File(app.cacheDir, "${LegacyData.OWN}-http"), PROXY_CACHE_SIZE))
-        .build()
-    val auth = HaAuth(http)
+    // Setting up TLS takes a moment: the clients are built on first use, not while the app starts.
+    private val client = lazy { httpClient() }
+    val http: OkHttpClient by client
+    val proxyHttp: OkHttpClient by lazy {
+        http.newBuilder()
+            .pingInterval(0, TimeUnit.MILLISECONDS)
+            .cache(Cache(File(app.cacheDir, "${LegacyData.OWN}-http"), PROXY_CACHE_SIZE))
+            .build()
+    }
+    val auth = HaAuth(client)
     // At home, an https address that does not answer at once gives way to the http address after it.
-    private val quickAuth = HaAuth(http.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build())
+    private val quickAuth = HaAuth(lazy { http.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build() })
     val entities = EntityStore()
     val servers = ServerStore(File(local, "server.json"))
     val tokens = TokenStore(File(local, "login.bin"))
@@ -105,10 +109,10 @@ class AppGraph(private val app: Application) {
             if (!base.isHttps) refusedOverHttp(base)
         }
     }
-    val connection = HaConnection(http, scope, ::candidates, credentials, entities)
+    val connection = HaConnection(client, scope, ::candidates, credentials, entities)
     val catalog = CatalogStore(File(local, "catalog.json"), connection, scope)
     val following = Following(library, catalog, connection, scope)
-    private val probe = HomeProbe(http, connection)
+    private val probe = HomeProbe(client, connection)
 
     private val signedInState = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = signedInState.asStateFlow()

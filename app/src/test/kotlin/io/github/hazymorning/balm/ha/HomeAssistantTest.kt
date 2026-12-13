@@ -38,7 +38,7 @@ class HomeAssistantTest {
     private val username = System.getenv("HA_USERNAME") ?: "balm"
     private val password = System.getenv("HA_PASSWORD") ?: "balm-test-password"
     private val http = httpClient()
-    private val auth = HaAuth(http)
+    private val auth = HaAuth(lazyOf(http))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val light = "light.bed_light"
 
@@ -169,7 +169,7 @@ class HomeAssistantTest {
         var current = tokens
         val store = EntityStore()
         val connection = HaConnection(
-            http = http,
+            client = lazyOf(http),
             scope = scope,
             endpoints = { listOf(url) },
             credentials = { base, refresh ->

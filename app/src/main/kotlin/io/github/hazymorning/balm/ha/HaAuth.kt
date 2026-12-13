@@ -19,7 +19,8 @@ class AuthRejectedException(message: String) : Exception(message)
  * this app has no website, so both sit on a `localhost` name: the login WebView catches the redirect before it is
  * loaded, and should anything ever load it, it could only reach the phone itself.
  */
-class HaAuth(private val http: OkHttpClient) {
+class HaAuth(client: Lazy<OkHttpClient>) {
+    private val http by client
 
     fun authorizeUrl(base: HttpUrl, state: String): HttpUrl = base.newBuilder()
         .encodedPath("/auth/authorize")
