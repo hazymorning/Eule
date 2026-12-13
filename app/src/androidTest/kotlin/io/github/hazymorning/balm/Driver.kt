@@ -79,7 +79,12 @@ class App : AutoCloseable {
     val graph get() = instrumentation.targetContext.graph
     private val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
 
-    override fun close() = scenario.close()
+    // On the emulator's software renderer a page that has just appeared can hold the main thread for seconds; closed
+    // then, the window would not answer its loss of focus in time.
+    override fun close() {
+        instrumentation.waitForIdleSync()
+        scenario.close()
+    }
 
     fun find(selector: BySelector, timeout: Long = WAIT): UiObject2 =
         eventually("$selector on screen", timeout) { fresh().findObject(selector) }
