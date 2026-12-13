@@ -12,8 +12,18 @@ import kotlinx.serialization.Serializable
 /**
  * Space taken by system bars and cutouts, in CSS pixels. [bar] is the part at the bottom taken by navigation buttons,
  * which a page may color, and 0 with gesture navigation; [room] is the part of [bottom] kept for the settings button.
+ * [edgeLeft] and [edgeRight] are the side edges where the system takes a swipe as its back gesture, 0 with buttons.
  */
-data class Insets(val top: Int = 0, val right: Int = 0, val bottom: Int = 0, val left: Int = 0, val bar: Int = 0, val room: Int = 0)
+data class Insets(
+    val top: Int = 0,
+    val right: Int = 0,
+    val bottom: Int = 0,
+    val left: Int = 0,
+    val bar: Int = 0,
+    val room: Int = 0,
+    val edgeLeft: Int = 0,
+    val edgeRight: Int = 0,
+)
 
 /** The user's fonts, and the family chosen for the whole dashboard, if any. */
 class PageFonts(val faces: List<FontFile> = emptyList(), val chosen: String? = null)
@@ -146,7 +156,8 @@ object PageBuilder {
     // The settings button steps aside while a popup is open, so popups keep no room for it.
     fun insetsCss(insets: Insets) =
         ":root{--balm-inset-top:${insets.top}px;--balm-inset-right:${insets.right}px;" +
-            "--balm-inset-bottom:${insets.bottom}px;--balm-inset-left:${insets.left}px;--balm-bar-bottom:${insets.bar}px}" +
+            "--balm-inset-bottom:${insets.bottom}px;--balm-inset-left:${insets.left}px;--balm-bar-bottom:${insets.bar}px;" +
+            "--balm-edge-left:${insets.edgeLeft}px;--balm-edge-right:${insets.edgeRight}px}" +
             "[popover]{--balm-inset-bottom:${insets.bottom - insets.room}px}"
 
     private fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")

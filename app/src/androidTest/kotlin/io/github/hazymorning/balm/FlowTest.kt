@@ -210,6 +210,43 @@ class FlowTest {
         assertEquals(expected, shown)
     }
 
+    // With gesture navigation a swipe from a side edge is the system's back: in a view it returns the page to its start
+    // and taps nothing on the way. A finger that rests on the edge before it moves, which the system then leaves to the
+    // page, starts no long press there; away from the edge a long press still opens the more-info view.
+    @Test
+    fun h_aSwipeFromTheEdgeGoesBackAndPressesNothing(): Unit = App().use { app ->
+        val module = app.graph.library.add(BlockKind.MODULE, "Flow h", EDGE_TILE)
+        until("the tile at the edge") { app.has("#h-tile") }
+        app.shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.gestural")
+        try {
+            until("the edges of the back gesture", 30_000) { (app.pageText(EDGE_WIDTH)?.toDoubleOrNull() ?: 0.0) > 0 }
+            val width = app.device.displayWidth
+            val box = app.bounds("#h-tile")
+            val y = box.centerY()
+
+            app.page("(() => { location.replace('#more'); return 0; })()")
+            until("the more view") { app.pageText("location.hash") == "#more" }
+            app.page(RECORD)
+            app.swipe((0..8).map { intArrayOf(width - 2 - it * width / 16, y) }, rest = 0, step = 8)
+            until("the start view after back") { app.pageText("location.hash") == "" }
+            assertFalse(app.pageText(RECORDED), app.pageText(RECORDED)!!.contains("click"))
+
+            app.page(RECORD)
+            app.swipe((0..8).map { intArrayOf(width - 2 - it * width / 16, y) }, rest = 700, step = 16)
+            SystemClock.sleep(1_000)
+            assertEquals("", app.pageText("location.hash"))
+            assertFalse(app.pageText(RECORDED), app.pageText(RECORDED)!!.contains("click"))
+
+            val middle = intArrayOf(box.centerX() - box.width() / 4, y)
+            app.swipe(listOf(middle, middle), rest = 800, step = 0)
+            until("the more-info view of a long press away from the edge") { app.pageText("location.hash") == "#info" }
+        } finally {
+            app.page("(() => { location.replace('#'); return 0; })()")
+            app.graph.library.setEnabled(module.id, false)
+            app.shell("cmd overlay enable-exclusive --category com.android.internal.systemui.navbar.threebutton")
+        }
+    }
+
     private fun App.shown(selector: String) = page(
         "(() => { const e = $READY && document.querySelector('$selector'); " +
             "return e && [e.textContent, e.getAttribute('title'), e.dataset.state]; })()",
@@ -246,6 +283,28 @@ class FlowTest {
             && !document.body.innerText.includes("{{"))"""
 
         const val POPUP_OPEN = "String(document.querySelector('#e-popup').matches(':popover-open'))"
+
+
+        // A tile that reaches into the right edge, as the last card of a row that scrolls sideways does.
+        const val EDGE_TILE = """<div id="h-tile" class="tile" data-entity="$DECORATIVE"
+            style="position: fixed; z-index: 20; top: 45%; right: 0; width: 160px; height: 72px">
+            <span class="text"><span class="name">Edge</span></span></div>"""
+
+        const val EDGE_WIDTH =
+            "String(parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--balm-edge-right')) || 0)"
+
+        // Notes what the page saw of a touch: presses, lifts, cancels and clicks.
+        const val RECORD = """(() => {
+            window.flowEvents = [];
+            if (!window.flowRecording) {
+                window.flowRecording = true;
+                for (const type of ['pointerdown', 'pointerup', 'pointercancel', 'click']) {
+                    addEventListener(type, (event) => window.flowEvents.push(type + '@' + Math.round(event.clientX)), true);
+                }
+            }
+            return 0; })()"""
+
+        const val RECORDED = "window.flowEvents.join(' ')"
 
         const val SHOWN_VALUES = "$READY ? [document.querySelector('#b')?.textContent ?? null, " +
             "document.querySelector('#f')?.textContent ?? null] : [null, null]"

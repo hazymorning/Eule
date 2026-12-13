@@ -171,6 +171,24 @@ class App : AutoCloseable {
         )
     }
 
+    /** A finger put down at the first point, held for [rest] ms, then moved through the others, one each [step] ms. */
+    fun swipe(points: List<IntArray>, rest: Long, step: Long) {
+        val down = SystemClock.uptimeMillis()
+        fun send(action: Int, point: IntArray) {
+            val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, point[0].toFloat(), point[1].toFloat(), 0)
+            event.source = InputDevice.SOURCE_TOUCHSCREEN
+            check(instrumentation.uiAutomation.injectInputEvent(event, false)) { "the swipe at ${point.toList()} was refused" }
+            event.recycle()
+        }
+        send(MotionEvent.ACTION_DOWN, points.first())
+        SystemClock.sleep(rest)
+        for (point in points.drop(1)) {
+            SystemClock.sleep(step)
+            send(MotionEvent.ACTION_MOVE, point)
+        }
+        send(MotionEvent.ACTION_UP, points.last())
+    }
+
     private fun dashboard(activity: Activity): WebView? =
         webViews(activity.window.decorView).firstOrNull { it.isShown && it.url?.startsWith(PageBuilder.ORIGIN) == true }
 

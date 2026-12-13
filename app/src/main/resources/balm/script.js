@@ -4,6 +4,10 @@
   const html = document.documentElement;
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
   const editing = () => html.classList.contains("balm-editing");
+  // With gesture navigation a finger put down at a side edge means back, also when it rests too long for the system to
+  // take it as back; so neither a long press nor a drag starts there. The app names how wide these edges are.
+  const edgeWidth = (side) => parseFloat(getComputedStyle(html).getPropertyValue(`--balm-edge-${side}`)) || 0;
+  const atEdge = (event) => event.clientX < edgeWidth("left") || event.clientX > innerWidth - edgeWidth("right");
   const ENTITY = /^(?!.+__)(?!_)[\da-z_]+(?<!_)\.(?!_)[\da-z_]+(?<!_)$/;
   const valid = (id) => typeof id === "string" && ENTITY.test(id);
   const exists = (id) => valid(id) && ha.entity(id) !== null;
@@ -628,7 +632,7 @@
   addEventListener("pointerdown", (event) => {
     const tile = event.target.closest?.("[data-drag]");
     drag = tile && DRAG[tile.dataset.drag] && valid(tile.dataset.entity) && !editing() && event.isPrimary
-      ? { tile, x: event.clientX, y: event.clientY, moving: false, sent: 0 } : null;
+      && !atEdge(event) ? { tile, x: event.clientX, y: event.clientY, moving: false, sent: 0 } : null;
   });
   addEventListener("pointermove", (event) => {
     if (!drag) return;
@@ -1152,7 +1156,7 @@
   addEventListener("pointerdown", (event) => {
     swallow = false;
     letGo();
-    if (!event.isPrimary || event.button > 0 || editing()) return;
+    if (!event.isPrimary || event.button > 0 || editing() || atEdge(event)) return;
     const card = holdTarget(event.target);
     if (!card) return;
     hold = {

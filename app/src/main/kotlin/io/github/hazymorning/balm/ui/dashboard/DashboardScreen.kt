@@ -31,6 +31,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemGestures
 import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
@@ -235,12 +236,15 @@ fun DashboardScreen(
     val direction = LocalLayoutDirection.current
     // The keyboard already shrinks the WebView; as page padding it would count twice.
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout).exclude(WindowInsets.ime)
+    val gestures = WindowInsets.systemGestures
     val insets = Insets(
         top = (safe.getTop(density) / density.density).roundToInt(),
         right = (safe.getRight(density, direction) / density.density).roundToInt(),
         bottom = (safe.getBottom(density) / density.density).roundToInt(),
         left = (safe.getLeft(density, direction) / density.density).roundToInt(),
         bar = (WindowInsets.tappableElement.getBottom(density) / density.density).roundToInt(),
+        edgeLeft = (gestures.getLeft(density, direction) / density.density).roundToInt(),
+        edgeRight = (gestures.getRight(density, direction) / density.density).roundToInt(),
     )
     // Until the page reports whether it has its own settings element, guess from its blocks.
     val guessedOwn = remember(library) {
