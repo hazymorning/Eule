@@ -13,11 +13,15 @@
   const setText = (element, text) => {
     if (element && element.textContent !== text) element.textContent = text;
   };
-  // A picture that failed to load is tried again after a minute, or at once when the app or the network comes back.
+  // A picture on another server, such as a cover Music Assistant or Cast names, comes through the app: the page may not
+  // load plain http, and only the app reaches a server at home. One that failed to load is tried again after a minute,
+  // or at once when the app or the network comes back.
   const failed = new Map();
   const RETRY = 60000;
-  const setPicture = (image, source) => {
+  const throughApp = (url) => (/^https?:\/\//i.test(url) ? `/_balm/image?url=${encodeURIComponent(url)}` : url);
+  const setPicture = (image, picture) => {
     if (!image) return;
+    const source = picture ? throughApp(String(picture)) : null;
     if (source && !(performance.now() - (failed.get(source) ?? -Infinity) < RETRY)) {
       if (image.getAttribute("src") !== source) image.src = source;
     } else if (image.hasAttribute("src")) {
