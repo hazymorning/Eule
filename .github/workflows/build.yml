@@ -257,7 +257,7 @@ jobs:
 
   publish:
     name: Release
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
     needs: install
     runs-on: ubuntu-latest
     timeout-minutes: 10
@@ -265,14 +265,31 @@ jobs:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
       - uses: actions/download-artifact@v4
         with:
           name: signed
       - name: Attach the app to the release of the tag
+        if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" Balm-*.apk --repo "$GITHUB_REPOSITORY" --clobber
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Balm-*.apk --clobber
           else
-            gh release create "$GITHUB_REF_NAME" Balm-*.apk --repo "$GITHUB_REPOSITORY" --verify-tag --title "Balm ${GITHUB_REF_NAME#v}" --notes ""
+            gh release create "$GITHUB_REF_NAME" Balm-*.apk --verify-tag --title "Balm ${GITHUB_REF_NAME#v}" --notes ""
+          fi
+      - name: Offer the app as the draft of its version
+        # A branch's tested build waits as the draft release of its version; once published, its tag marks this commit.
+        if: startsWith(github.ref, 'refs/heads/')
+        run: |
+          apk=$(ls Balm-*.apk)
+          version=${apk#Balm-}
+          tag="v${version%.apk}"
+          if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
+            echo "::notice::$tag is released already; a new test build needs a new version."
+          elif gh release view "$tag" > /dev/null 2>&1; then
+            gh release upload "$tag" "$apk" --clobber
+            gh release edit "$tag" --target "$GITHUB_SHA"
+          else
+            gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Balm ${tag#v}" --notes ""
           fi
