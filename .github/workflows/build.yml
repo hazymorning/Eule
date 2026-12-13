@@ -31,8 +31,10 @@ jobs:
           fetch-depth: 0
       - name: Libraries get the changed Balm style
         # A library keeps its copy of the style; BalmStyle renews an unchanged one only if it knows the release's hash.
+        # The newest release counts, whether or not this branch holds its tag.
         run: |
-          release=$(git describe --tags --abbrev=0 --match 'v*' HEAD) || exit 0
+          release=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
+          [ -n "$release" ] || exit 0
           for file in style.css script.js; do
             old=$(git show "$release:app/src/main/resources/balm/$file" | sha256sum | cut -c1-64)
             [ "$old" = "$(sha256sum < "app/src/main/resources/balm/$file" | cut -c1-64)" ] && continue
