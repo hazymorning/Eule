@@ -1,0 +1,260 @@
+name: build
+
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
+
+env:
+  HA_URL: http://localhost:8123
+  HA_USERNAME: balm
+  HA_PASSWORD: balm-test-password
+  PACKAGE: io.github.hazymorning.zuhause
+
+jobs:
+  check:
+    name: Tests and lint
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Start Home Assistant with demo entities
+        run: testing/home-assistant/start.sh
+      - name: Fetch the build's plugins
+        # The plugin repositories are flaky; retry before failing.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
+      - name: Lint, format tests, connection tests
+        run: ./gradlew --stacktrace lintDebug jsTest testDebugUnitTest
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: check-reports
+          path: app/build/reports
+
+  e2e:
+    name: Flow on an emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Start Home Assistant with demo entities
+        run: testing/home-assistant/start.sh
+      - name: Fetch the build's plugins
+        # The plugin repositories are flaky; retry before failing.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
+      - name: Build the app and the flow
+        run: ./gradlew assembleDebug assembleDebugAndroidTest
+      - name: Run the flow against Home Assistant
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          # Keep dialogs of apps that hung during boot from covering the app under test.
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            ./gradlew connectedDebugAndroidTest -Pandroid.testInstrumentationRunnerArguments.haUrl=http://10.0.2.2:8123 || (adb logcat -d > logcat.txt; exit 1)
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-reports
+          path: |
+            app/build/reports/androidTests
+            app/build/outputs/androidTest-results
+            logcat.txt
+
+  # Build, signing and publishing run in separate jobs, so build code never runs next to the key or with write access.
+  build:
+    name: Release build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Install the Android platform
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Fetch the build's plugins
+        # The plugin repositories are flaky; retry before failing.
+        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
+      - name: Build the release
+        run: ./gradlew assembleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: unsigned
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+
+  sign:
+    name: Signing
+    needs: [check, e2e, build]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: unsigned
+      - name: Install the build tools
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" > /dev/null
+      - name: Fetch the previous release
+        run: |
+          releases=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100")
+          previous=$(echo "$releases" | jq -r --arg tag "$GITHUB_REF_NAME" \
+            'first(.[] | select(.draft | not) | select(.tag_name | test("^v[0-9]+\\.[0-9]+\\.[0-9]+$")) | select(.tag_name != $tag) | .tag_name) // empty')
+          if [ -n "$previous" ]; then
+            id=$(echo "$releases" | jq -r --arg tag "$previous" \
+              'first(.[] | select(.tag_name == $tag) | .assets[] | select(.name | endswith(".apk")) | .id)')
+            gh api "repos/$GITHUB_REPOSITORY/releases/assets/$id" -H "Accept: application/octet-stream" > previous.apk
+          else
+            # Before the first release, the newest signed build of another commit stands in for it.
+            run=$(gh api "repos/$GITHUB_REPOSITORY/actions/artifacts?name=signed&per_page=100" --jq \
+              "first(.artifacts[] | select(.expired | not) | select(.workflow_run.head_sha != \"$GITHUB_SHA\") | .workflow_run.id) // empty")
+            if [ -n "$run" ]; then
+              gh run download "$run" -n signed -D "$RUNNER_TEMP/previous" -R "$GITHUB_REPOSITORY"
+              mv "$RUNNER_TEMP"/previous/*.apk previous.apk
+              previous="the signed build of run $run"
+            fi
+          fi
+          echo "Previous release: ${previous:-none}"
+      - name: Sign with the release key
+        env:
+          SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
+          SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
+        run: |
+          if [ -z "$SIGNING_KEYSTORE" ] || [ -z "$SIGNING_PASSWORD" ]; then
+            echo "::error::The repository secrets SIGNING_KEYSTORE (the keystore in base64) and SIGNING_PASSWORD are missing."
+            exit 1
+          fi
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          key="$RUNNER_TEMP/key"
+          mkdir -p "$key"
+          printf '%s' "$SIGNING_KEYSTORE" | base64 -d > "$key/release.p12"
+          printf '%s' "$SIGNING_PASSWORD" | tr -d '\r\n' > "$key/release.password"
+          version=$("$tools/aapt2" dump badging app-release-unsigned.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          apk="Balm-$version.apk"
+          "$tools/zipalign" -p -f 4 app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
+          "$tools/apksigner" sign --ks "$key/release.p12" --ks-pass "file:$key/release.password" --ks-key-alias release \
+            --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
+          rm -rf "$key"
+          "$tools/apksigner" verify --print-certs "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: signed
+          path: Balm-*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: earlier
+          retention-days: 1
+          path: previous.apk
+          if-no-files-found: ignore
+
+  install:
+    name: Install over the previous release
+    needs: sign
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+      # Missing before the first release: then a fresh install is checked.
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with:
+          name: earlier
+      - name: Let the emulator use KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Start Home Assistant with demo entities
+        run: testing/home-assistant/start.sh
+      - name: Install over the previous release, then sign in and switch
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          script: |
+            adb shell settings put global hide_error_dialogs 1
+            adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS
+            python3 testing/install-over.py Balm-*.apk
+
+  publish:
+    name: Release
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: signed
+      - name: Attach the app to the release of the tag
+        run: |
+          if gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" Balm-*.apk --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" Balm-*.apk --repo "$GITHUB_REPOSITORY" --verify-tag --title "Balm ${GITHUB_REF_NAME#v}" --notes ""
+          fi

@@ -1,0 +1,5 @@
+Lio/github/hazymorning/balm/**;
+HSPLio/github/hazymorning/balm/**->**(**)**
+# Every start reads and writes JSON: the library, the cached states and the page data.
+Lkotlinx/serialization/json/**;
+HSPLkotlinx/serialization/json/**->**(**)**

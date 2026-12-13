@@ -1,0 +1,1490 @@
+/*
+ * Balm style: the default dashboard stylesheet. Surfaces stand out by their tone alone, never by a border; what is on
+ * lies lifted, with its icon in the color of its kind.
+ */
+
+/* Cabin © The Cabin Project Authors, under the SIL Open Font License 1.1; Latin, 400 to 700, served by the app. */
+@font-face {
+  font-family: Cabin;
+  font-weight: 400 700;
+  src: url("/_balm/cabin.woff2") format("woff2");
+}
+
+:root {
+  --page: #F7F5F1;
+  --ink: #1F1D1A;
+  --ink-muted: #66615A;
+  --accent: #94701F;
+  --on-accent: #FFFFFF;
+  --on: #FFFFFF;
+  --off: #EFEAE2;
+  /* The surface of the mini player */
+  --float: #FFFFFF;
+  /* Keys on an active tile; at night lighter than the mini player */
+  --raised: #FFFFFF;
+  --lamp: var(--accent);
+  --media: #47433D;
+  --air: #4B7B96;
+  --heat: #A5563F;
+  --life: #5E7E54;
+  --menu: #ECE7DE;
+  --avatar: #E4DCCD;
+  --avatar-figure: #9C8C72;
+  --track: rgb(31 29 26 / .1);
+  --scrim: rgb(31 29 26 / .32);
+  --shadow-on: 0 1px 2px rgb(31 29 26 / .05), 0 6px 16px rgb(31 29 26 / .07);
+  --shadow-float: 0 2px 6px rgb(31 29 26 / .05), 0 12px 28px rgb(31 29 26 / .1);
+  --shadow-menu: 0 -1px 2px rgb(90 74 50 / .045), 0 -8px 16px -8px rgb(90 74 50 / .1);
+  --shadow-dot: 0 1px 3px rgb(31 29 26 / .16);
+  /* Press feedback where reduced motion is preferred */
+  --press-tone: brightness(.96);
+  /* Temperature colors of the greeting, picked by name in the script */
+  --temp-cold: #4B7897;
+  --temp-mild: #5B8250;
+  --temp-warm: #A0782A;
+  --temp-hot: #AE5A3A;
+  /* Tones for rooms without a picture, picked by number in the markup */
+  --room-1: #E7E0D3;
+  --room-2: #E8DDD6;
+  --room-3: #DFE2D8;
+  --room-4: #DADFE0;
+  --room-5: #E9E1C9;
+  --room-6: #E0DBE2;
+  --radius: 24px;
+  --edge: 24px;
+  --gap: 12px;
+}
+
+/* Read by the app to give its own screens the dashboard's colors and corners */
+:root {
+  --balm-page: var(--page);
+  --balm-surface: var(--off);
+  --balm-raised: var(--on);
+  --balm-ink: var(--ink);
+  --balm-ink-muted: var(--ink-muted);
+  --balm-radius: var(--radius);
+}
+
+/* Narrow phones: less edge, so that the names in the tiles fit */
+@media (max-width: 389px) {
+  :root {
+    --edge: 20px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1A1918;
+    --ink: #E4DFD8;
+    --ink-muted: #9C968D;
+    --accent: #CDAE6E;
+    --on-accent: #1A1918;
+    --on: #312E2A;
+    --off: #252422;
+    --float: #3D3934;
+    --raised: #47433D;
+    --media: #E6E0D7;
+    --air: #93B6C9;
+    --heat: #D9967F;
+    --life: #A5C099;
+    --menu: #201F1D;
+    --avatar: #3A3631;
+    --avatar-figure: #9C9282;
+    --track: rgb(255 255 255 / .12);
+    --scrim: rgb(0 0 0 / .5);
+    --shadow-on: none;
+    --shadow-float: none;
+    --shadow-menu: none;
+    --shadow-dot: none;
+    --press-tone: brightness(1.12);
+    --temp-cold: #8FB2CA;
+    --temp-mild: #A8C59A;
+    --temp-warm: #D5B46E;
+    --temp-hot: #DE9877;
+    --room-1: #38332C;
+    --room-2: #3A322E;
+    --room-3: #31352F;
+    --room-4: #2F3436;
+    --room-5: #3A3629;
+    --room-6: #35313A;
+  }
+
+  .room .picture img {
+    filter: brightness(.6) saturate(.85);
+  }
+
+  /* Keeps the muted ink readable on the lighter mini player */
+  .mini-card {
+    --ink-muted: #A8A298;
+  }
+
+  /* Under the light neutral line the area stays fainter, so that the mini player still stands out above it */
+  .chart.media .area {
+    opacity: .07;
+  }
+}
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--balm-font, Cabin), system-ui, sans-serif;
+}
+
+h1, h2, h3, p, figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.name, .status {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.status {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+/* As in an app: no text selection, callout or dragging, except in fields */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+a, img {
+  -webkit-user-drag: none;
+}
+
+:is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/*
+ * Nested corners keep the proportion of their surface: --corner × --size / (--size + 2 × --inset), from the surface's
+ * radius and inset and the element's height (unitless, 48 by default).
+ */
+:is(.tile .keys button, .scene .dot, .mini .cover, .mini .main, .mini .skip, .menu-bar :is(a, button), .search .clear,
+  .sheet > .section-head .round) {
+  border-radius: calc(var(--corner) * var(--size, 48) / (var(--size, 48) + 2 * var(--inset)));
+}
+
+:is(.tile, .scene, .room, .mini-card, .round, .people, .section-head button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear,
+  .todo .check, .todo-done .todo-item, .todo-more) {
+  transition: background-color .2s, box-shadow .2s, color .2s, scale .16s cubic-bezier(.2, 0, 0, 1), filter .16s ease-out,
+    opacity var(--pending-fade, 0s);
+}
+
+/* What waits for Home Assistant fades only after a delay, so that nothing flickers. */
+[data-pending] {
+  --pending-fade: .16s ease-out .6s;
+}
+
+/* Pressed cards and keys shrink a little, never while a slider is dragged or the dashboard is edited. */
+html:not(.balm-editing) :is(button.tile, a.tile, .tile[data-info], .tile[data-drag], .tile:has(> .press), button.scene, .room, .mini-card, .todo-done .todo-item):active:not(.sliding, :has(:is(.keys button, .main, .skip, .check):active)),
+html:not(.balm-editing) :is(.round, .people, .section-head button, .tile .keys button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear, .todo .check, .todo-more):active {
+  scale: .97;
+  transition-duration: .2s, .2s, .2s, .1s, .1s, .16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.balm-editing) :is(button.tile, a.tile, .tile[data-info], .tile[data-drag], .tile:has(> .press), button.scene, .room, .mini-card, .todo-done .todo-item):active:not(.sliding, :has(:is(.keys button, .main, .skip, .check):active)),
+  html:not(.balm-editing) :is(.round, .people, .section-head button, .tile .keys button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear, .todo .check, .todo-more):active {
+    scale: none;
+    filter: var(--press-tone);
+  }
+}
+
+.board {
+  display: grid;
+  gap: 32px;
+  padding: 24px var(--edge) 131px;
+}
+
+/* Room for the mini player above the menu */
+html.mini-on .board {
+  padding-bottom: 227px;
+}
+
+html.mini-two .board {
+  padding-bottom: 241px;
+}
+
+.board > .module {
+  min-width: 0;
+}
+
+/* The icons, the mini player and the menu take no room in the grid. */
+.board > .module:has(> .sprite, > .menu-bar, > .mini) {
+  display: contents;
+}
+
+/* A heading module lies as close to the cards below it as a heading within a section. */
+.board > .module > .section-head:only-child {
+  margin-bottom: -18px;
+}
+
+/*
+ * Modules that newly show on a view change fade in. Only after the first change (.navigated), since the app fades the
+ * page in as it opens, and not while the dashboard is edited.
+ */
+html.navigated:not(.balm-editing) [data-balm-root] > [data-module]:has(> [data-view]) {
+  transition: opacity .3s cubic-bezier(.4, 0, .2, 1);
+}
+
+@starting-style {
+  html.navigated:not(.balm-editing) [data-balm-root] > [data-module]:has(> [data-view]) {
+    opacity: 0;
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.round.key {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.people {
+  display: flex;
+  align-items: center;
+}
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--avatar);
+  color: var(--avatar-figure);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow: hidden;
+  transition: filter .3s, opacity .3s;
+}
+
+.face + .face {
+  margin-left: -18px;
+}
+
+/* An overlapped face gets a cutout instead of a ring, and its initial moves into what stays in sight. */
+.face:not(:last-child) {
+  box-sizing: border-box;
+  padding-right: 8px;
+  -webkit-mask-image: radial-gradient(circle at 54px 50%, transparent 27px, #000 27.5px);
+  mask-image: radial-gradient(circle at 54px 50%, transparent 27px, #000 27.5px);
+}
+
+.face.away {
+  filter: grayscale(1);
+  opacity: .5;
+}
+
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.face img:not([src]) {
+  display: none;
+}
+
+.greeting p {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.greeting h1 {
+  margin-top: 8px;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Both lines of the climate sentence fit any width; the script shrinks them further where needed. */
+.greeting h1.climate {
+  font-size: min(34px, calc((100vw - 2 * var(--edge)) / 10));
+  line-height: 1.2;
+}
+
+.greeting h1.climate > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.warmth {
+  color: var(--warmth, var(--ink));
+  transition: color .6s;
+}
+
+/* Rows to swipe run across the whole width, with room above and below for the shadow of a card that is on. */
+.rooms, .scenes[data-scenes], .days {
+  display: flex;
+  gap: var(--gap);
+  margin: -4px calc(var(--edge) * -1) -20px;
+  padding: 4px var(--edge) 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--edge);
+  scrollbar-width: none;
+}
+
+:is(.rooms, .scenes[data-scenes], .days)::-webkit-scrollbar {
+  display: none;
+}
+
+/* The script sets .on while the room's count is above zero. */
+.room {
+  display: block;
+  flex: none;
+  width: 156px;
+  border-radius: var(--radius);
+  background: var(--off);
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+.room.on {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.room .picture {
+  display: block;
+  position: relative;
+  height: 104px;
+  background: var(--tone, var(--room-1));
+  overflow: hidden;
+}
+
+.room .picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.room .picture img:not([src]) {
+  display: none;
+}
+
+@media (prefers-color-scheme: light) {
+  .room .picture img {
+    filter: brightness(.84) saturate(.9);
+  }
+}
+
+.room .text {
+  display: block;
+  padding: 12px 14px 14px;
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 24px;
+  margin-bottom: 14px;
+}
+
+.section-head h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.section-head :is(a, button) {
+  padding: 12px 0 12px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.section-head .round {
+  padding: 0;
+}
+
+[data-state="playing"] > .when-paused,
+:not([data-state="playing"]) > .when-playing {
+  display: none;
+}
+
+h3 {
+  margin: 28px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.tile {
+  --tint: var(--media);
+  --share: 20%;
+  --corner: var(--radius);
+  --inset: 12;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 72px;
+  padding: 0 12px 0 16px;
+  border-radius: var(--corner);
+  background: var(--off);
+  overflow: hidden;
+  text-align: left;
+  touch-action: pan-y;
+}
+
+.tile > :not(.fill) {
+  position: relative;
+}
+
+.tile .icon {
+  color: var(--ink-muted);
+  transition: color .2s;
+}
+
+.tile .text {
+  min-width: 0;
+}
+
+.tile.wide {
+  grid-column: 1 / -1;
+}
+
+/* The part of a tile that is tapped, where keys stand beside it */
+.tile .press {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+
+/* The states that count as on, as in the script's ACTIVE set */
+:is(.tile, .scene).on,
+.tile:is([data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
+  [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
+  [data-state="home"], [data-state="open"]) {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.tile:is(.on, [data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
+  [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
+  [data-state="home"], [data-state="open"]) .icon {
+  color: var(--tint);
+}
+
+/* Keys on an active tile lie brighter, so that they do not vanish into it at night. */
+.tile:is(.on, [data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
+  [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
+  [data-state="home"], [data-state="open"]) .round.key {
+  background: var(--raised);
+}
+
+/* A fill from the left: the brightness of a light, a volume or a position; --drag while a finger sets it */
+.tile .fill {
+  display: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--drag, calc(var(--level, 0) / var(--max, 255))) * 100%);
+  background: color-mix(in srgb, var(--tint) var(--share), var(--on));
+}
+
+.tile:is(.on, .meter, [data-state="on"], [data-state="playing"]) > .fill {
+  display: block;
+}
+
+.tile .keys {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.tile .round .icon {
+  color: var(--ink);
+}
+
+.lamp {
+  --tint: var(--lamp);
+}
+
+.media {
+  --tint: var(--media);
+  --share: 12%;
+}
+
+.air {
+  --tint: var(--air);
+}
+
+.heat {
+  --tint: var(--heat);
+}
+
+.tile.heat[data-state="cool"] {
+  --tint: var(--air);
+}
+
+.life {
+  --tint: var(--life);
+}
+
+/* .scene also makes the chips of the more-info view; [data-scenes] rows hold scene cards. */
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scenes.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scenes.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.scene {
+  --corner: 20px;
+  --inset: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 4px 12px;
+  border-radius: var(--corner);
+  background: var(--off);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.scene .label {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The script sets --dot from the colors the scene sets; until then a gradient of its tone */
+.scene .dot {
+  --size: 28;
+  --tone: #E3B866;
+  width: 28px;
+  height: 28px;
+  background: var(--dot, linear-gradient(135deg, color-mix(in srgb, var(--tone) 55%, #FFFFFF), var(--tone)));
+  box-shadow: var(--shadow-dot);
+}
+
+.scene .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--ink-muted);
+}
+
+.scenes[data-scenes] > .scene {
+  --corner: var(--radius);
+  --inset: 16;
+  flex: none;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 112px;
+  height: 104px;
+  padding: 18px 16px 16px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  scroll-snap-align: start;
+  touch-action: pan-x pan-y;
+}
+
+.scenes[data-scenes] > .scene .dot {
+  border-radius: 50%;
+}
+
+.camera {
+  display: block;
+  border-radius: var(--radius);
+  background: var(--off);
+  overflow: hidden;
+}
+
+.camera img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.camera img:not([src]) {
+  visibility: hidden;
+}
+
+.camera figcaption {
+  padding: 12px 16px 14px;
+}
+
+.camera + .camera {
+  margin-top: var(--gap);
+}
+
+/* Until the forecast is known, and where the weather has none, neither the row nor its title shows. */
+h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
+  display: none;
+}
+
+/* Part of the next card always shows at the edge, so that the row asks to be swiped. */
+.day {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: max(104px, calc((100vw - var(--edge)) / 3.4 - var(--gap)));
+  padding: 16px 16px 18px;
+  border-radius: var(--radius);
+  background: var(--off);
+  scroll-snap-align: start;
+}
+
+@media (max-width: 389px) {
+  .day {
+    width: max(104px, calc((100vw - var(--edge)) / 2.75 - var(--gap)));
+  }
+}
+
+.day .label {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.day > .icon {
+  width: 28px;
+  height: 28px;
+  margin: 14px 0 12px;
+  color: var(--ink-muted);
+}
+
+.day .temps {
+  display: flex;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.day .temps span + span {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.day .facts {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.day .facts > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.day .facts .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.todo {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* Flex rather than grid, so that a row folding away takes its gap along */
+.todo-open, .todo-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.todo-done:empty {
+  display: none;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 4px 20px 4px 4px;
+  border-radius: var(--radius);
+  background: var(--off);
+}
+
+.todo-item .name {
+  padding: 14px 0;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: color .2s;
+}
+
+.todo-item .check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.todo-item .check .icon {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: transparent;
+  stroke-width: 2.4;
+  transition: background-color .2s, color .2s;
+}
+
+.todo-item.done .check .icon {
+  background: var(--life);
+  color: var(--on);
+}
+
+.todo-item.done .name {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.todo-done .todo-item.done {
+  opacity: .6;
+}
+
+.todo-done h3 {
+  margin: 16px 0 0;
+}
+
+.todo-more {
+  min-height: 56px;
+  padding: 0 20px 0 64px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-align: left;
+}
+
+/* The add field's icon lines up with the checks, its text with the items. */
+.todo .search {
+  gap: 24px;
+  margin: 0;
+  padding-left: 16px;
+}
+
+.sheet {
+  --corner: 32px;
+  --inset: 24;
+  position: fixed;
+  inset: auto 0 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: 85vh;
+  margin: 0;
+  padding: 24px var(--edge) calc(24px + var(--balm-inset-bottom, 0px));
+  border: 0;
+  border-radius: var(--corner) var(--corner) 0 0;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: var(--shadow-menu);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+}
+
+/* A sheet with a search keeps its height, so that the field stays put while the list gets shorter. */
+.sheet:has(.search) {
+  height: 85vh;
+}
+
+.sheet .section-head {
+  height: 48px;
+}
+
+.sheet > .section-head .round.key {
+  margin-right: -12px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-muted);
+}
+
+.sheet .hint {
+  margin-bottom: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.sheet .grid {
+  grid-template-columns: 1fr;
+}
+
+.search {
+  --corner: var(--radius);
+  --inset: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  margin-bottom: 28px;
+  padding: 0 4px 0 18px;
+  border-radius: var(--corner);
+  background: var(--off);
+  color: var(--ink-muted);
+  transition: background-color .2s, box-shadow .2s;
+}
+
+.search:focus-within {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search .clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--ink-muted);
+}
+
+.sheet .found {
+  margin: 0;
+  padding: 4px 0 12px;
+}
+
+.sheet .grid h3 {
+  margin: 12px 0 0;
+}
+
+.sheet .grid h3:first-child {
+  margin-top: 0;
+}
+
+.sheet .keys {
+  gap: 0;
+}
+
+.sheet .keys button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+}
+
+.sheet .keys .icon {
+  color: var(--ink-muted);
+}
+
+.sheet .keys button:disabled {
+  opacity: .3;
+}
+
+.info, .info-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  min-width: 0;
+}
+
+.info .hint, .todo .hint {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Keys or a hint below a tile follow with some air. */
+.info .block > :not(.section-head) + :is(.scenes, .hint) {
+  margin-top: 16px;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.now .cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 20px;
+  background: var(--off);
+  color: var(--ink-muted);
+  overflow: hidden;
+}
+
+.now .cover .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.now .cover img, .portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:is(.now .cover, .portrait, .mini .cover) img:not([src]) {
+  display: none;
+}
+
+.now .text {
+  min-width: 0;
+}
+
+.now .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.now .status {
+  margin-top: 6px;
+  white-space: normal;
+}
+
+.transport {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  margin-top: 28px;
+}
+
+.transport .round {
+  width: 56px;
+  height: 56px;
+  color: var(--ink);
+}
+
+.transport .round.main {
+  width: 72px;
+  height: 72px;
+  background: var(--media);
+  color: var(--on);
+}
+
+.transport .main .icon, .mini .main .icon {
+  fill: currentColor;
+  stroke: none;
+}
+
+.transport .main .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.progress {
+  height: 4px;
+  margin-top: 28px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  width: calc(var(--done, 0) * 100%);
+  height: 100%;
+  background: var(--media);
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.portrait {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--avatar);
+  color: var(--avatar-figure);
+  font-size: 40px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.chart {
+  padding: 18px 18px 14px;
+  border-radius: var(--radius);
+  background: var(--off);
+}
+
+/* A long value gets the whole width and the span moves below it. */
+.chart .head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.chart .value {
+  min-width: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.chart .range {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin-top: 16px;
+  overflow: visible;
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--tint, var(--media));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart .area {
+  fill: var(--tint, var(--media));
+  opacity: .12;
+}
+
+.chart .band {
+  height: 14px;
+  margin-top: 16px;
+  border-radius: 7px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.chart .band svg {
+  height: 14px;
+  margin: 0;
+}
+
+.chart .band rect {
+  fill: var(--tint, var(--media));
+}
+
+.chart .axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.chart .changes {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* While the keyboard is up for a field, neither the mini player nor the menu floats above it. */
+html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
+  display: none;
+}
+
+/* Only the cards take taps; the empty edge around them lets them through to what lies below. */
+.mini {
+  position: fixed;
+  z-index: 9;
+  inset: auto 0 calc(92px + var(--balm-inset-bottom, 0px)) 0;
+  pointer-events: none;
+}
+
+/* The gap is wide enough that the shadow of the next card does not reach into sight. */
+.mini-track {
+  display: flex;
+  gap: 56px;
+  padding: 16px var(--edge) 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.mini-track::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-card {
+  --corner: var(--radius);
+  --inset: 14;
+  position: relative;
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  padding: 0 14px;
+  border-radius: var(--corner);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  scroll-snap-align: center;
+  touch-action: pan-x;
+  pointer-events: auto;
+}
+
+.mini-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 100%;
+  text-align: left;
+}
+
+.mini .cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--off);
+  color: var(--ink-muted);
+  transition: background-color .2s, color .2s;
+}
+
+.mini-card.active .cover {
+  background: var(--media);
+  color: var(--on);
+}
+
+.mini .cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.mini .text {
+  min-width: 0;
+}
+
+.mini .main {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--media);
+  color: var(--on);
+}
+
+.mini .main .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.mini .skip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 48px;
+  color: var(--ink);
+}
+
+.mini .skip .icon {
+  fill: currentColor;
+}
+
+/* The progress runs along the straight part of the lower edge, between the card's corners. */
+.mini .bar {
+  position: absolute;
+  inset: auto var(--corner) 0 var(--corner);
+  height: 2px;
+  background: var(--track);
+}
+
+.mini .bar span {
+  display: block;
+  width: calc(var(--done, 0) * 100%);
+  height: 100%;
+  background: var(--media);
+}
+
+.mini-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: -2px 0 10px;
+}
+
+.mini-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--track);
+  transition: background-color .2s;
+}
+
+.mini-dots span.on {
+  background: var(--ink-muted);
+}
+
+.menu-bar {
+  --corner: 32px;
+  --inset: 16;
+  --cutout: var(--menu);
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 28px calc(28px + var(--balm-inset-bottom, 0px));
+  border-radius: var(--corner) var(--corner) 0 0;
+  background: var(--menu);
+  box-shadow: var(--shadow-menu);
+}
+
+/* While the dashboard is edited, the menu lies in the page: rounded all round, without room for the gesture bar. */
+html.balm-editing .menu-bar {
+  padding-bottom: 16px;
+  border-radius: var(--corner);
+}
+
+/* Few keys keep together around the middle instead of standing at the edges. */
+.menu-bar:not(:has(> :nth-child(4))) {
+  justify-content: space-evenly;
+}
+
+/* On narrow phones the keys get narrower; the room between them stays. */
+.menu-bar :is(a, button) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 58px;
+  height: 48px;
+  color: var(--ink-muted);
+}
+
+.menu-bar :is(a, button).on {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+  color: var(--tint, var(--media));
+}
+
+/* The ring of a count has the tone of the surface behind it (--cutout, else the page), so it reads as a cutout. */
+.badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border: 4px solid var(--cutout, var(--page));
+  border-radius: 13px;
+  background: var(--tint, var(--media));
+  color: var(--on-accent);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.badge:empty {
+  display: none;
+}
+
+/* In half-width tiles and rooms a long name may take a second line instead of being cut. */
+.tile:not(.wide) {
+  height: auto;
+  min-height: 72px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+:is(.tile:not(.wide), .room) .name {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

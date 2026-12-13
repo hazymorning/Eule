@@ -1,0 +1,232 @@
+package io.github.hazymorning.balm.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hazymorning.balm.AppGraph
+import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.Setup
+import io.github.hazymorning.balm.data.Block
+import io.github.hazymorning.balm.ui.blocks.BlocksScreen
+import io.github.hazymorning.balm.ui.cards.AddCardScreen
+import io.github.hazymorning.balm.ui.dashboard.DashboardScreen
+import io.github.hazymorning.balm.ui.editor.EditorScreen
+import io.github.hazymorning.balm.ui.onboarding.LoginScreen
+import io.github.hazymorning.balm.ui.onboarding.SetupScreen
+import io.github.hazymorning.balm.ui.onboarding.WelcomeScreen
+import io.github.hazymorning.balm.ui.settings.AppearanceScreen
+import io.github.hazymorning.balm.ui.settings.BackupScreen
+import io.github.hazymorning.balm.ui.settings.ConnectionScreen
+import io.github.hazymorning.balm.ui.settings.FontsScreen
+import io.github.hazymorning.balm.ui.settings.SettingsScreen
+import io.github.hazymorning.balm.ui.settings.TemplatesScreen
+import io.github.hazymorning.balm.ui.theme.BalmTheme
+import io.github.hazymorning.balm.ui.theme.Icons
+import io.github.hazymorning.balm.ui.theme.Motion
+import io.github.hazymorning.balm.ui.theme.SettingsTheme
+import io.github.hazymorning.balm.ui.theme.Space
+import io.github.hazymorning.balm.ui.theme.rememberSettingsPalette
+
+/**
+ * The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups.
+ * [onScreenBackground] receives the background color of a screen shown above the dashboard, or null.
+ */
+@Composable
+fun BalmUi(
+    graph: AppGraph,
+    onDashboardReady: () -> Unit,
+    onDashboardBackground: (Int?) -> Unit,
+    onDashboardVisible: (Boolean) -> Unit,
+    onScreenBackground: (Int?) -> Unit,
+) {
+    val signedIn by graph.signedIn.collectAsStateWithLifecycle()
+    val setup by graph.setup.collectAsStateWithLifecycle()
+    val saveFailed by graph.library.saveFailed.collectAsStateWithLifecycle()
+    val look = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardLook(isSystemInDarkTheme())
+    val stack = rememberSaveable(saver = RouteStackSaver) { mutableStateListOf() }
+    var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
+    LaunchedEffect(signedIn) {
+        if (stackOwner != signedIn) {
+            stackOwner = signedIn
+            stack.clear()
+        }
+        if (!signedIn) onDashboardReady()
+    }
+    // Until the effect above clears it, the stack still holds the screens from before signing in or out.
+    val top = stack.lastOrNull().takeIf { stackOwner == signedIn }
+    val screens = rememberSaveableStateHolder()
+    val navigate: (Route) -> Unit = { stack.add(it) }
+    val back: () -> Unit = {
+        if (stack.isNotEmpty()) {
+            val closed = stack.removeAt(stack.lastIndex)
+            if (closed !in stack) screens.removeState(closed.encode())
+        }
+    }
+    BackHandler(enabled = stack.isNotEmpty()) { back() }
+
+    var editing by rememberSaveable { mutableStateOf(false) }
+    var added by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(signedIn) { if (!signedIn) editing = false }
+    val editDashboard: () -> Unit = {
+        while (stack.isNotEmpty()) back()
+        editing = true
+    }
+    val cardAdded: (Block) -> Unit = { block ->
+        // Added from the list of modules, the list shows it; otherwise the dashboard does, in its edit mode.
+        if (stack.getOrNull(stack.lastIndex - 1) is Route.Blocks) {
+            back()
+        } else {
+            editDashboard()
+            added = block.id
+        }
+    }
+    val ownCard: (Block) -> Unit = { block ->
+        back()
+        navigate(Route.Editor(block.id))
+    }
+    val covered = top != null || setup != Setup.Done
+    LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
+    // A screen above the dashboard may be darker or lighter than the app; the system's bars follow it.
+    val canvas = rememberSettingsPalette(look).canvas.toArgb()
+    val screenBackground = canvas.takeIf { signedIn && setup == Setup.Done && top != null }
+    LaunchedEffect(screenBackground) { onScreenBackground(screenBackground) }
+
+    Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = BalmTheme.palette.canvas) {
+        if (!signedIn) {
+            AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
+                screens.SaveableStateProvider(route?.encode() ?: "welcome") {
+                    if (route is Route.Login) {
+                        LoginScreen(graph, route.url, onBack = back, onSignedIn = {})
+                    } else {
+                        WelcomeScreen(graph, onServer = { url -> navigate(Route.Login(url)) })
+                    }
+                }
+            }
+        } else Box(Modifier.fillMaxSize()) {
+            DashboardScreen(
+                graph = graph,
+                covered = covered,
+                editing = editing,
+                onEditingChange = { editing = it },
+                focus = added,
+                onFocused = { added = null },
+                onNavigate = navigate,
+                onReady = onDashboardReady,
+                onBackground = onDashboardBackground,
+            )
+            if (setup != Setup.Done) {
+                SetupScreen(graph, setup)
+            } else {
+                SettingsTheme(look) {
+                    AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
+                        if (route != null) {
+                            Surface(Modifier.fillMaxSize(), color = BalmTheme.palette.canvas) {
+                                screens.SaveableStateProvider(route.encode()) {
+                                    Screen(graph, route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = saveFailed,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Space.m),
+            ) {
+                SaveFailedNotice()
+            }
+        }
+    }
+}
+
+@Composable
+private fun SaveFailedNotice() {
+    val palette = BalmTheme.palette
+    Surface(
+        shape = CircleShape,
+        color = palette.raised,
+        contentColor = palette.danger,
+        shadowElevation = palette.cardElevation,
+        modifier = Modifier.padding(horizontal = Space.l).semantics { liveRegion = LiveRegionMode.Polite },
+    ) {
+        Row(
+            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
+        ) {
+            Icon(Icons.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
+private fun screenKey(route: Route?): String? = route?.encode()
+
+private class Moves(
+    val navigate: (Route) -> Unit,
+    val back: () -> Unit,
+    val editDashboard: () -> Unit,
+    val cardAdded: (Block) -> Unit,
+    val ownCard: (Block) -> Unit,
+)
+
+@Composable
+private fun Screen(graph: AppGraph, route: Route, moves: Moves) {
+    val navigate = moves.navigate
+    val back = moves.back
+    when (route) {
+        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = moves.editDashboard)
+        Route.Appearance -> AppearanceScreen(graph, onBack = back, onNavigate = navigate)
+        Route.Backup -> BackupScreen(graph, onBack = back)
+        Route.Templates -> TemplatesScreen(graph, onBack = back)
+        is Route.Blocks -> BlocksScreen(
+            graph,
+            route.kind,
+            onBack = back,
+            onOpen = { navigate(Route.Editor(it)) },
+            onAddCard = { navigate(Route.AddCard()) },
+        )
+        is Route.AddCard -> AddCardScreen(graph, route.after, onBack = back, onAdded = moves.cardAdded, onOwn = moves.ownCard)
+        is Route.Editor -> EditorScreen(graph, route.id, onBack = back)
+        Route.Connection -> ConnectionScreen(graph, onBack = back, onNavigate = navigate)
+        Route.Fonts -> FontsScreen(graph, onBack = back)
+        is Route.Login -> LoginScreen(graph, route.url, onBack = back, onSignedIn = back)
+    }
+}

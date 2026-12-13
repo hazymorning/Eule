@@ -1,0 +1,120 @@
+package io.github.hazymorning.balm
+
+import android.content.Context
+import android.content.res.Configuration
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.ViewTreeObserver
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.toArgb
+import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.view.WindowCompat
+import io.github.hazymorning.balm.ui.BalmUi
+import io.github.hazymorning.balm.ui.theme.Appearance
+import io.github.hazymorning.balm.ui.theme.BalmTheme
+
+class MainActivity : ComponentActivity() {
+    private var firstFrameReady = false
+
+    // The app's own light or dark and language, before anything reads a resource.
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase)
+        applyOverrideConfiguration(Appearance.override(newBase.resources.configuration, newBase.graph.settings.settings.value))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        enableEdgeToEdge()
+        // No system scrim behind the navigation buttons: the dashboard and the other screens color that bar themselves.
+        window.isNavigationBarContrastEnforced = false
+        super.onCreate(savedInstanceState)
+        val graph = graph
+        val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        val savedBackground = graph.settings.settings.value.dashboardBackground(night)
+        if (graph.signedIn.value && savedBackground != null) window.setBackgroundDrawable(savedBackground.toDrawable())
+        fadeIn()
+        holdFirstFrame()
+        setContent {
+            BalmTheme {
+                val palette = BalmTheme.palette
+                val dark = isSystemInDarkTheme()
+                var dashboardVisible by remember { mutableStateOf(false) }
+                var pageBackground by remember { mutableStateOf(savedBackground) }
+                var screenBackground by remember { mutableStateOf<Int?>(null) }
+                // The bars lie on the dashboard's page, on a screen above it, or on the app's own background.
+                val barsBackground = if (dashboardVisible) pageBackground else screenBackground
+                val lightBars = barsBackground?.let { ColorUtils.calculateLuminance(it) > 0.5 } ?: !dark
+                SideEffect {
+                    val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = lightBars
+                    controller.isAppearanceLightNavigationBars = lightBars
+                }
+                BalmUi(
+                    graph = graph,
+                    onDashboardReady = ::releaseFirstFrame,
+                    onDashboardBackground = { color ->
+                        pageBackground = color
+                        window.setBackgroundDrawable((color ?: palette.canvas.toArgb()).toDrawable())
+                        if (color != null) graph.settings.update { it.copy(dashboardBackground = color, dashboardBackgroundDark = dark) }
+                    },
+                    onDashboardVisible = { dashboardVisible = it },
+                    onScreenBackground = { screenBackground = it },
+                )
+            }
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        graph.save()
+    }
+
+    /**
+     * From Android 12 the system's splash screen, which shows no logo here, fades out over the first frame; before
+     * that the first frame fades in over the window.
+     */
+    private fun fadeIn() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { splash ->
+                splash.animate().alpha(0f).setDuration(FADE_IN).withEndAction(splash::remove).start()
+            }
+        } else {
+            findViewById<View>(android.R.id.content).alpha = 0f
+        }
+    }
+
+    /** Keeps the window as it is until the dashboard has drawn its page, so the first frame is the real one. */
+    private fun holdFirstFrame() {
+        val content = findViewById<View>(android.R.id.content)
+        content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
+            override fun onPreDraw(): Boolean {
+                if (!firstFrameReady) return false
+                content.viewTreeObserver.removeOnPreDrawListener(this)
+                return true
+            }
+        })
+        content.postDelayed(::releaseFirstFrame, FIRST_FRAME_LIMIT)
+    }
+
+    private fun releaseFirstFrame() {
+        if (firstFrameReady) return
+        firstFrameReady = true
+        val content = findViewById<View>(android.R.id.content)
+        content.invalidate()
+        if (content.alpha < 1f) content.animate().alpha(1f).setDuration(FADE_IN).start()
+    }
+
+    private companion object {
+        const val FIRST_FRAME_LIMIT = 900L
+        const val FADE_IN = 220L
+    }
+}

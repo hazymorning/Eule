@@ -1,0 +1,223 @@
+/* Base styles for every dashboard. Its stylesheets load after this file and override any of it. */
+:root {
+  color-scheme: light dark;
+  -webkit-text-size-adjust: 100%;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+}
+
+body {
+  min-height: 100vh;
+  padding: var(--balm-inset-top, 0) var(--balm-inset-right, 0) var(--balm-inset-bottom, 0) var(--balm-inset-left, 0);
+  -webkit-tap-highlight-color: transparent;
+  /* The app makes room for its bar above the page while the dashboard is edited; only that top padding animates. */
+  transition: padding-top 220ms ease-out;
+}
+
+[data-balm-root] {
+  transition: opacity 180ms ease-out, row-gap 220ms ease-out, column-gap 220ms ease-out, margin-top 220ms ease-out;
+}
+
+html:not(.balm-ready) [data-balm-root] {
+  visibility: hidden;
+  opacity: 0;
+}
+
+/* A module hidden by a script, as for views, takes no room whatever its stylesheet sets. */
+[data-balm-root] > [data-module][hidden] {
+  display: none !important;
+}
+
+.board {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 1rem;
+  padding: 1rem 1rem 6rem;
+}
+
+:where([data-action]) {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Only an action that takes long dims its element, so that quick ones do not flicker. */
+:where([data-pending]) {
+  opacity: 0.72;
+  transition: opacity 160ms ease-out 600ms;
+}
+
+:where([data-state="unavailable"], [data-state="missing"]) {
+  opacity: 0.5;
+}
+
+:where([data-error]) {
+  animation: balm-refuse 320ms ease-in-out;
+}
+
+.balm-popover-fallback [popover]:not(.balm-popover-open) {
+  display: none;
+}
+
+.balm-popover-fallback [popover].balm-popover-open {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  width: fit-content;
+  height: fit-content;
+  max-width: calc(100vw - 2rem);
+  max-height: calc(100vh - 2rem);
+  margin: auto;
+  overflow: auto;
+}
+
+/* Room below the last card, so that it can scroll above the app's sheet while the dashboard is edited. */
+html.balm-editing body {
+  padding-bottom: calc(var(--balm-inset-bottom, 0px) + 50vh);
+}
+
+/* Holding or dragging a card while editing never selects text, whatever a module sets. */
+html.balm-editing,
+html.balm-editing * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
+}
+
+/* While editing, the dashboard's controls keep still: no slider moves and no list opens. */
+html.balm-editing [data-balm-root] :is(input, select, textarea, label) {
+  pointer-events: none !important;
+}
+
+/* While editing, modules stand further apart, with room above each for its name, and are clipped to their frames. */
+html.balm-editing [data-balm-root] {
+  row-gap: 72px !important;
+  column-gap: 32px !important;
+  margin-top: 32px !important;
+}
+
+html.balm-editing [data-balm-root] > [data-module] {
+  overflow: clip !important;
+  overflow-clip-margin: 8px;
+}
+
+/* While editing, fixed and sticky parts of modules, such as a bar at the bottom, lie in the page flow, so that no
+   module covers another. */
+html.balm-editing .balm-unpinned {
+  position: relative !important;
+  inset: auto !important;
+}
+
+/* The edit frames lie on the document, so that they scroll with the page as smoothly as the page itself. */
+#balm-edit {
+  all: initial;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  z-index: 2147483647;
+  pointer-events: none;
+}
+
+.balm-frame {
+  all: initial;
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-sizing: border-box;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  border-radius: 20px;
+  background: color-mix(in srgb, var(--balm-ink, #1f1f1f) 6%, transparent);
+  pointer-events: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease-out;
+}
+
+.balm-frame.balm-selected {
+  background: color-mix(in srgb, var(--balm-ink, #1f1f1f) 14%, transparent);
+}
+
+.balm-frame.balm-fixed {
+  position: fixed;
+}
+
+/* A card being dragged; over the app's bin it fades. */
+.balm-lifted {
+  position: relative;
+  z-index: 2147483000;
+  filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.22));
+  transition: opacity 160ms ease-out;
+}
+
+.balm-lifted.balm-binned {
+  opacity: 0.45;
+}
+
+.balm-frame[hidden] {
+  display: none;
+}
+
+/* The module's name above its frame. */
+.balm-frame > span {
+  all: initial;
+  position: absolute;
+  bottom: 100%;
+  left: 8px;
+  max-width: calc(100% - 16px);
+  box-sizing: border-box;
+  padding-bottom: 6px;
+  color: color-mix(in srgb, var(--balm-ink, #1f1f1f) 62%, transparent);
+  font: 500 13px/18px system-ui, sans-serif;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  transition: color 160ms ease-out;
+}
+
+.balm-frame.balm-selected > span {
+  color: var(--balm-ink, #1f1f1f);
+}
+
+@media (prefers-color-scheme: dark) {
+  .balm-frame {
+    background: color-mix(in srgb, var(--balm-ink, #e3e3e3) 8%, transparent);
+  }
+
+  .balm-frame.balm-selected {
+    background: color-mix(in srgb, var(--balm-ink, #e3e3e3) 16%, transparent);
+  }
+
+  .balm-frame > span {
+    color: color-mix(in srgb, var(--balm-ink, #e3e3e3) 62%, transparent);
+  }
+
+  .balm-frame.balm-selected > span {
+    color: var(--balm-ink, #e3e3e3);
+  }
+}
+
+@keyframes balm-refuse {
+  0%, 100% { translate: 0; }
+  25% { translate: -4px; }
+  75% { translate: 4px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where([data-error]) {
+    animation: none;
+  }
+
+  [data-balm-root] {
+    transition: none;
+  }
+}
