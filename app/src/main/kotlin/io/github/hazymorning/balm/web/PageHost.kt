@@ -16,10 +16,12 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.annotation.OptIn
 import androidx.core.net.toUri
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.JavaScriptReplyProxy
+import androidx.webkit.Profile
 import androidx.webkit.WebSettingsCompat
 import androidx.webkit.WebViewCompat
 import androidx.webkit.WebViewFeature
@@ -599,7 +601,18 @@ class PageHost private constructor(
             } catch (e: Exception) {
                 return null
             }
+            warmUpRenderer(webView)
             return PageHost(webView, graph, scope, listener)
+        }
+
+        /** Starts the page's renderer process while the page is still being built, where the WebView can. */
+        @OptIn(Profile.ExperimentalWarmUpRendererProcess::class)
+        private fun warmUpRenderer(webView: WebView) {
+            if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) &&
+                WebViewFeature.isFeatureSupported(WebViewFeature.WARM_UP_RENDERER_PROCESS)
+            ) {
+                WebViewCompat.getProfile(webView).warmUpRendererProcess()
+            }
         }
 
         /** Reads the page's `rgb(…)` and `rgba(…)` colors as ARGB; a translucent color counts as none. */
