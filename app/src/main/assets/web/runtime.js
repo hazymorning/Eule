@@ -22,6 +22,8 @@
   // at the latest after IDLE_WAIT ms.
   const IDLE_LEFT = 4;
   const IDLE_WAIT = 600;
+  // Live values that arrive this many ms after the page appeared still only replace the last known ones.
+  const SETTLING = 1500;
 
   const native = window.balmNative;
   // A page being replaced may still send messages; the app accepts only those of the page it loaded last.
@@ -42,6 +44,7 @@
   const pendingCalls = new Map();
   let callId = 0;
   let root = null;
+  let revealedAt = -Infinity;
 
   const current = (id) => (overlays.has(id) ? overlays.get(id).entity : states.get(id));
   // The attributes a device had when it was last on, which it returns to when switched on again.
@@ -1469,8 +1472,10 @@
   if (native) {
     native.onmessage = (event) => {
       const message = JSON.parse(event.data);
-      if (message.t === "states") apply(message);
-      else if (message.t === "result") settle(message);
+      if (message.t === "states") {
+        apply(message);
+        if (performance.now() - revealedAt < SETTLING) settleTransitions();
+      } else if (message.t === "result") settle(message);
       else if (message.t === "editing") edit(message);
       else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
       else if (message.t === "close") closePopups();
@@ -1721,9 +1726,23 @@
     send({ t: "view", away: away() });
   });
 
+  // A transition plays a change as it happens. What the first render and the first live values change is no change to
+  // watch: played as the page appears, it would look like a second load. Those transitions end at once; the board's
+  // own fade plays on.
+  function settleTransitions(again = true) {
+    if (!document.getAnimations) return;
+    for (const animation of document.getAnimations()) {
+      if (animation instanceof CSSTransition && animation.effect?.target !== root) animation.finish();
+    }
+    // A script may draw what it was told in the next frame.
+    if (again) requestAnimationFrame(() => settleTransitions(false));
+  }
+
   function reveal() {
     start();
     document.documentElement.classList.add("balm-ready");
+    revealedAt = performance.now();
+    settleTransitions();
     ownSettings = hasOwnSettings();
     send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away(), settings: ownSettings });
     reportLook();

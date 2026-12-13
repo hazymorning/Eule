@@ -761,3 +761,38 @@ test("a page that declares no look says so, which clears an earlier one", async 
   const page = await dashboard([`<p>Home</p>`]);
   assert.deepEqual(page.sent.filter((message) => message.t === "look"), [{ t: "look", dark: false, look: null, load: 1 }]);
 });
+
+test("what the first render and the first live values change shows at once, while the board fades in", async () => {
+  const finished = [];
+  const page = await dashboard([`<p id="card">{{ light.kitchen }}</p>`], {
+    states: { "light.kitchen": light("off", 0) },
+    stub: (window) => {
+      // jsdom plays no transitions; one runs on the board and one on the card, as a change would start them.
+      window.CSSTransition = class {
+        constructor(target) {
+          this.effect = { target };
+        }
+
+        finish() {
+          finished.push(this.effect.target.id || this.effect.target.localName);
+        }
+      };
+      window.document.getAnimations = () =>
+        [...window.document.querySelectorAll("main, #card")].map((target) => new window.CSSTransition(target));
+    },
+  });
+  await wait(50);
+  assert.ok(finished.includes("card"));
+  assert.ok(!finished.includes("main"), "the board's fade plays on");
+
+  finished.length = 0;
+  page.push({ changed: { "light.kitchen": light("on", 255) } });
+  await wait(50);
+  assert.ok(finished.includes("card"), "the first live values replace the last known ones without a transition");
+
+  finished.length = 0;
+  await wait(1500);
+  page.push({ changed: { "light.kitchen": light("off", 0) } });
+  await wait(50);
+  assert.deepEqual(finished, [], "a later change plays");
+});
