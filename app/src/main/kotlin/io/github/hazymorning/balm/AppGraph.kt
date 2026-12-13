@@ -111,7 +111,7 @@ class AppGraph(private val app: Application) {
     }
     val connection = HaConnection(client, scope, ::candidates, credentials, entities)
     val catalog = CatalogStore(File(local, "catalog.json"), connection, scope)
-    val following = Following(library, catalog, connection, scope)
+    val following = Following(Following.inLibrary(library, catalog), connection::follow, scope)
     private val probe = HomeProbe(client, connection)
 
     private val signedInState = MutableStateFlow(false)
@@ -139,6 +139,7 @@ class AppGraph(private val app: Application) {
             launch { catalog.load() }
             // Separate files, read side by side; the editor needs the drafts as soon as the dashboard needs the rest.
             listOf(launch { library.load() }, launch { fonts.load() }, launch { stateCache.load() }, launch { drafts.load() }).joinAll()
+            following.resume(entities.snapshot.value.let { it.entities.keys + it.missing })
             library.renew(BalmStyle::renewal)
             readyState.value = true
             // The app may have ended between the login and the examples.

@@ -268,6 +268,7 @@ class PageHost private constructor(
                 if (editing) applyEditing()
                 if (fresh) graph.following.pageUses(key, emptySet(), replace = true)
                 fresh = false
+                graph.following.pageReady()
                 push(graph.entities.snapshot.value)
                 listener.onOwnSettings(message.flag("settings"))
                 listener.onReady(parseCssColor(message.text("background")))
