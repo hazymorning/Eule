@@ -37,6 +37,7 @@ import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
+import java.io.ByteArrayOutputStream
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
@@ -86,8 +87,13 @@ class App : AutoCloseable {
         scenario.close()
     }
 
-    fun find(selector: BySelector, timeout: Long = WAIT): UiObject2 =
+    fun find(selector: BySelector, timeout: Long = WAIT): UiObject2 = try {
         eventually("$selector on screen", timeout) { fresh().findObject(selector) }
+    } catch (e: AssertionError) {
+        // What the screen showed instead, for the report.
+        val screen = ByteArrayOutputStream().also { device.dumpWindowHierarchy(it) }.toString()
+        throw AssertionError("${e.message}; the screen held: $screen", e.cause)
+    }
 
     fun findAll(selector: BySelector): List<UiObject2> = fresh().findObjects(selector)
 
