@@ -30,13 +30,20 @@ class Following(
     init {
         @OptIn(FlowPreview::class)
         scope.launch {
-            // Following nothing before the library is known would throw away the last known states.
+            // Following nothing before the library is known would throw away the last known states; the stored
+            // catalog tells the entities among its words from actions.
             library.loaded.first { it }
+            catalog.loaded.first { it }
             val inLibrary = combine(library.library, catalog.catalog) { blocks, known -> EntityRefs.inLibrary(blocks, known) }
                 .distinctUntilChanged()
+            // The connection may already be waiting for the first set; later changes come in bursts and go out together.
+            var first = true
             combine(inLibrary, drafts, pages) { used, open, running ->
                 used + open.values.flatten() + running.values.flatten()
-            }.distinctUntilChanged().debounce(DEBOUNCE).collect(connection::follow)
+            }.distinctUntilChanged().debounce { if (first) 0L else DEBOUNCE }.collect {
+                first = false
+                connection.follow(it)
+            }
         }
     }
 

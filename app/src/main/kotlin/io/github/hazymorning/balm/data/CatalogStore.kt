@@ -48,10 +48,18 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
 
     val catalog: StateFlow<Catalog?> = state.asStateFlow()
 
+    private val isLoaded = MutableStateFlow(false)
+    /** The stored catalog has been read, or there was none. */
+    val loaded: StateFlow<Boolean> = isLoaded.asStateFlow()
+
     /** Reads the stored catalog, unless a fresh one arrived in the meantime. */
     fun load() {
-        val stored = json.read() ?: return
-        state.compareAndSet(null, stored)
+        try {
+            json.read()?.let { state.compareAndSet(null, it) }
+        } finally {
+            // The entities are followed only after this; whatever happened, that must not wait forever.
+            isLoaded.value = true
+        }
     }
 
     /** Asks the server for the current catalog; throws when it cannot be reached. */

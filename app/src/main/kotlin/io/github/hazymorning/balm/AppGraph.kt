@@ -135,11 +135,12 @@ class AppGraph(private val app: Application) {
         settings.load()
         signedInState.value = servers.server.value != null && tokens.exists()
         scope.launch(Dispatchers.IO) {
+            // The catalog is large and not part of the first page: it is read alongside, and the dashboard does not wait.
+            launch { catalog.load() }
             // Separate files, read side by side; the editor needs the drafts as soon as the dashboard needs the rest.
             listOf(launch { library.load() }, launch { fonts.load() }, launch { stateCache.load() }, launch { drafts.load() }).joinAll()
             library.renew(BalmStyle::renewal)
             readyState.value = true
-            catalog.load()
             // The app may have ended between the login and the examples.
             if (signedIn.value && !settings.settings.value.examplesCreated) runSetup()
         }
