@@ -60,7 +60,7 @@ class MainActivity : ComponentActivity() {
                 }
                 BalmUi(
                     graph = graph,
-                    onDashboardReady = ::releaseFirstFrame,
+                    onDashboardReady = ::dashboardReady,
                     onDashboardBackground = { color ->
                         pageBackground = color
                         window.setBackgroundDrawable((color ?: palette.canvas.toArgb()).toDrawable())
@@ -103,6 +103,12 @@ class MainActivity : ComponentActivity() {
             }
         })
         content.postDelayed(::releaseFirstFrame, FIRST_FRAME_LIMIT)
+    }
+
+    /** The dashboard has drawn its page: the first frame may show, and the start is done. */
+    private fun dashboardReady() {
+        releaseFirstFrame()
+        reportFullyDrawn()
     }
 
     private fun releaseFirstFrame() {
