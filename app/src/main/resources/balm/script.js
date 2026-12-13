@@ -602,7 +602,9 @@
     arrange();
   }
 
-  // Dragging across a tile sets its level; the click that ends a drag is swallowed.
+  // Dragging across a tile sets its level. The level moves with the finger by as much as it moves, from where it stood,
+  // and never jumps to where the finger lands; only a clearly sideways drag sets it, a slanted one stays a scroll. The
+  // click that ends a drag is swallowed.
   const DRAG = {
     light: { action: "light.turn_on", data: (share) => ({ brightness_pct: Math.round(share * 100) }), zero: () => word("off") },
     volume: { action: "media_player.volume_set", data: (share) => ({ volume_level: Math.round(share * 100) / 100 }) },
@@ -610,13 +612,16 @@
     cover: { action: "cover.set_cover_position", data: (share) => ({ position: Math.round(share * 100) }), zero: () => word("closed") },
   };
   let drag = null;
+  // Where a tile's fill stands, as a share of the tile, also a level just dragged that waits for Home Assistant. Layout
+  // widths, so the press effect's scale does not count.
+  const filled = (tile) => {
+    const fill = tile.querySelector(":scope > .fill");
+    if (!fill || !tile.offsetWidth || getComputedStyle(fill).display === "none") return 0;
+    return Math.min(1, fill.offsetWidth / tile.offsetWidth);
+  };
 
   function slide(event, last) {
-    // Measured without the press effect's scale, which shrinks the tile around its center.
-    const box = drag.tile.getBoundingClientRect();
-    const width = drag.tile.offsetWidth || box.width;
-    const left = box.left + (box.width - width) / 2;
-    const share = Math.min(1, Math.max(0, (event.clientX - left) / width));
+    const share = Math.min(1, Math.max(0, drag.from + (event.clientX - drag.x) / drag.tile.offsetWidth));
     const how = DRAG[drag.tile.dataset.drag];
     drag.tile.style.setProperty("--drag", share);
     // The level shows in place of the state; the render leaves the tile alone until --drag is removed.
@@ -632,16 +637,17 @@
   addEventListener("pointerdown", (event) => {
     const tile = event.target.closest?.("[data-drag]");
     drag = tile && DRAG[tile.dataset.drag] && valid(tile.dataset.entity) && !editing() && event.isPrimary
-      && !atEdge(event) ? { tile, x: event.clientX, y: event.clientY, moving: false, sent: 0 } : null;
+      && !atEdge(event) ? { tile, x: event.clientX, y: event.clientY, from: 0, moving: false, sent: 0 } : null;
   });
   addEventListener("pointermove", (event) => {
     if (!drag) return;
     const dx = event.clientX - drag.x;
     const dy = event.clientY - drag.y;
     if (!drag.moving) {
-      if (Math.abs(dy) > 10 && Math.abs(dy) > Math.abs(dx)) return (drag = null);
-      if (Math.abs(dx) < 8) return;
+      if (Math.abs(dy) >= 8 && Math.abs(dy) * 2 > Math.abs(dx)) return (drag = null);
+      if (Math.abs(dx) < 12 || Math.abs(dx) < Math.abs(dy) * 2) return;
       drag.moving = true;
+      drag.from = filled(drag.tile);
       drag.tile.classList.add("sliding");
       letGo();
     }

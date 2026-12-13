@@ -90,7 +90,8 @@ class FlowTest {
         until("$switch switched in Home Assistant") { ha.state(switch) == if (before == "on") "off" else "on" }
 
         // A swipe, not a drag, which would first hold the tile and open its more-info view. A slow emulator can turn a
-        // swipe into a hold, so each attempt returns to the start view and measures the tile anew.
+        // swipe into a hold, so each attempt returns to the start view and measures the tile anew. The level moves by as
+        // much as the finger does, from where it stands, so the swipe is as long as the change.
         val light = app.pageText("document.querySelector(${quote(SLIDER)}).dataset.entity")!!
         val tile = "[data-module]:not([hidden]) .tile[data-drag=\"light\"][data-entity=\"$light\"]:not([hidden])"
         val from = brightness(light)
@@ -98,7 +99,9 @@ class FlowTest {
         eventually<Boolean>("$light dimmed from ${(from * 100).roundToInt()} to about ${(to * 100).roundToInt()} % in Home Assistant", SWIPES) {
             app.page("(() => { if (location.hash) location.replace('#'); return 0; })()")
             val box = app.bounds(tile)
-            app.device.swipe(box.centerX(), box.centerY(), box.left + (box.width() * to).roundToInt(), box.centerY(), 40)
+            val span = ((to - brightness(light)) * box.width()).roundToInt()
+            val start = if (span > 0) box.left + box.width() / 8 else box.right - box.width() / 8
+            app.device.swipe(start, box.centerY(), start + span, box.centerY(), 40)
             val end = SystemClock.elapsedRealtime() + SWIPE_ANSWER
             var dimmed = false
             while (!dimmed && SystemClock.elapsedRealtime() < end) {
