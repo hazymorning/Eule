@@ -33,6 +33,9 @@ data class Settings(
 
     fun dashboardLook(dark: Boolean): DashboardLook? = dashboardLooks.firstOrNull { it.dark == dark }
 
+    /** The page's color in light or [dark] as last seen, or else as the page declares it for screens above it. */
+    fun dashboardPage(dark: Boolean): Int? = dashboardBackground(dark) ?: dashboardLook(dark)?.page
+
     /**
      * With [look] as what the page declares in its light or [dark] design, or none for null; light comes first, so
      * that the same look told again changes nothing.

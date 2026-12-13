@@ -39,7 +39,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         val graph = graph
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
-        val savedBackground = graph.settings.settings.value.dashboardBackground(night)
+        val savedBackground = graph.settings.settings.value.dashboardPage(night)
         if (graph.signedIn.value && savedBackground != null) window.setBackgroundDrawable(savedBackground.toDrawable())
         fadeIn()
         holdFirstFrame()

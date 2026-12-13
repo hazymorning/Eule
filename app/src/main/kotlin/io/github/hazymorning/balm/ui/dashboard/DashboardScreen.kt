@@ -72,6 +72,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.graphics.ColorUtils
 import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -129,7 +131,7 @@ fun DashboardScreen(
     val backgroundCallback by rememberUpdatedState(onBackground)
     var generation by remember { mutableIntStateOf(0) }
     val dark = BalmTheme.palette.isDark
-    var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardBackground(dark)) }
+    var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardPage(dark)) }
     var lastProblem by remember { mutableStateOf("" to 0L) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     var chosenLeads by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
@@ -237,7 +239,7 @@ fun DashboardScreen(
     // The keyboard already shrinks the WebView; as page padding it would count twice.
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout).exclude(WindowInsets.ime)
     val gestures = WindowInsets.systemGestures
-    val insets = Insets(
+    val composed = Insets(
         top = (safe.getTop(density) / density.density).roundToInt(),
         right = (safe.getRight(density, direction) / density.density).roundToInt(),
         bottom = (safe.getBottom(density) / density.density).roundToInt(),
@@ -246,6 +248,9 @@ fun DashboardScreen(
         edgeLeft = (gestures.getLeft(density, direction) / density.density).roundToInt(),
         edgeRight = (gestures.getRight(density, direction) / density.density).roundToInt(),
     )
+    // Compose learns the insets one frame after its first composition, which may already build the page; until then
+    // they come from the window, so that the first page has them and does not slide into place as it appears.
+    val insets = if (composed == Insets()) windowInsets(view) ?: composed else composed
     // Until the page reports whether it has its own settings element, guess from its blocks.
     val guessedOwn = remember(library) {
         listOf(BlockKind.MODULE, BlockKind.SCRIPT).any { kind -> library.enabled(kind).any { SETTINGS_MARK in it.content } }
@@ -334,7 +339,11 @@ fun DashboardScreen(
                         .fillMaxSize()
                         .imePadding()
                         .semantics { contentDescription = description },
-                    update = { it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE },
+                    update = {
+                        it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE
+                        // Until the page has drawn, the WebView is clear; what shows through is the page's own color.
+                        it.setBackgroundColor(base)
+                    },
                 )
             }
         }
@@ -544,6 +553,24 @@ fun rememberProblemText(): (PageProblem) -> String {
             }
         }
     }
+}
+
+/** The insets of [view]'s window as [DashboardScreen] computes them from Compose's, or null before it has any. */
+private fun windowInsets(view: View): Insets? {
+    val window = ViewCompat.getRootWindowInsets(view) ?: return null
+    val density = view.resources.displayMetrics.density
+    fun dp(px: Int) = (px / density).roundToInt()
+    val safe = window.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+    val gestures = window.getInsets(WindowInsetsCompat.Type.systemGestures())
+    return Insets(
+        top = dp(safe.top),
+        right = dp(safe.right),
+        bottom = dp(safe.bottom),
+        left = dp(safe.left),
+        bar = dp(window.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom),
+        edgeLeft = dp(gestures.left),
+        edgeRight = dp(gestures.right),
+    )
 }
 
 private fun openWebViewUpdate(context: Context) {
