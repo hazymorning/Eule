@@ -146,6 +146,13 @@ class AppGraph(private val app: Application) {
         scope.launch { connection.status.collect(::onStatus) }
         watchNetwork()
         ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycle)
+        if (signedIn.value) {
+            // The dashboard comes next; its live values need not wait for it. The login is decrypted while the
+            // socket opens, and should no screen open, the connection ends as it does after one closes.
+            scope.launch(Dispatchers.IO) { tokens.load() }
+            connection.start()
+            stopLater()
+        }
     }
 
     /** The address pages fetch Home Assistant's files from. */
@@ -413,12 +420,14 @@ class AppGraph(private val app: Application) {
             }
         }
 
-        override fun onStop(owner: LifecycleOwner) {
-            stopping?.cancel()
-            stopping = scope.launch {
-                delay(BACKGROUND_GRACE)
-                connection.stop()
-            }
+        override fun onStop(owner: LifecycleOwner) = stopLater()
+    }
+
+    private fun stopLater() {
+        stopping?.cancel()
+        stopping = scope.launch {
+            delay(BACKGROUND_GRACE)
+            connection.stop()
         }
     }
 
