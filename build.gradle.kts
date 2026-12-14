@@ -10,8 +10,8 @@ plugins {
 
 /**
  * Rejects a loose number for a size outside `:design`: every gap is a role from `Spacing`, every size one from
- * `Sizes`, `Radius`, `Elevation` or `TypeTokens`. Files in the baseline may still hold them until they move; the
- * baseline only shrinks.
+ * `Sizes`, `Radius`, `Elevation` or `TypeTokens`. A file in the baseline may still hold as many as it counts there
+ * until it moves; a count only goes down.
  */
 abstract class DesignCheck : DefaultTask() {
     @get:InputFiles
@@ -55,26 +55,32 @@ abstract class DesignCheck : DefaultTask() {
         val list = baseline.get().asFile
         if (write.get()) {
             list.parentFile.mkdirs()
-            list.writeText(hits.keys.joinToString("\n", postfix = "\n"))
+            list.writeText(hits.entries.joinToString("\n", postfix = "\n") { (path, lines) -> "$path ${lines.size}" })
             return
         }
+        // Each line names a file and how many loose sizes it still holds; a missing list allows none.
         val allowed = if (list.exists()) {
-            list.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.toSet()
+            list.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.associate { line ->
+                val count = line.substringAfterLast(' ').toIntOrNull()
+                    ?: throw GradleException("${list.name}: \"$line\" needs a path and a count")
+                line.substringBeforeLast(' ').trim() to count
+            }
         } else {
-            emptySet()
+            emptyMap()
         }
-        val fresh = hits.filterKeys { it !in allowed }
-        val clean = allowed - hits.keys
-        if (fresh.isEmpty() && clean.isEmpty()) return
-        throw GradleException(
-            buildString {
-                fresh.forEach { (path, lines) ->
-                    appendLine("$path uses a number where a role from :design belongs:")
-                    lines.forEach { appendLine("  $it") }
+        val problems = buildString {
+            hits.forEach { (path, lines) ->
+                val known = allowed[path] ?: 0
+                when {
+                    known == 0 -> appendLine("$path uses a number where a role from :design belongs:")
+                    lines.size > known -> appendLine("$path holds ${lines.size} loose sizes, ${list.name} allows $known:")
+                    lines.size < known -> appendLine("$path holds ${lines.size} loose sizes now: lower it to ${lines.size} in ${list.name}")
                 }
-                clean.forEach { appendLine("$it holds no loose sizes any more: take it out of ${list.name}") }
-            },
-        )
+                if (lines.size > known) lines.forEach { appendLine("  $it") }
+            }
+            (allowed.keys - hits.keys).forEach { appendLine("$it holds no loose sizes any more: take it out of ${list.name}") }
+        }
+        if (problems.isNotEmpty()) throw GradleException(problems)
     }
 }
 
