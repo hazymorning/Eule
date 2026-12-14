@@ -16,14 +16,11 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.exclude
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -36,11 +33,9 @@ import androidx.compose.foundation.layout.tappableElement
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -79,10 +74,16 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.StartNotice
 import io.github.hazymorning.malu.appupdate.UpdateMessages
+import io.github.hazymorning.malu.content.cards
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.DashboardLook
+import io.github.hazymorning.malu.design.Elevation
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ha.ConnectionStatus
+import io.github.hazymorning.malu.ui.FloatingNote
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.StateMessage
 import io.github.hazymorning.malu.ui.Toasts
@@ -91,12 +92,13 @@ import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.SettingsTheme
-import io.github.hazymorning.malu.ui.theme.Space
 import io.github.hazymorning.malu.web.Insets
 import io.github.hazymorning.malu.web.PageBuilder
 import io.github.hazymorning.malu.web.PageFonts
 import io.github.hazymorning.malu.web.PageHost
 import io.github.hazymorning.malu.web.PageProblem
+import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -106,7 +108,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
-import kotlin.math.roundToInt
 
 @Composable
 fun DashboardScreen(
@@ -143,6 +144,9 @@ fun DashboardScreen(
     var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardPage(dark)) }
     var lastProblem by remember { mutableStateOf("" to 0L) }
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    // A card just added: outlined on the page, its sheet closed, so that the person sees what they made.
+    var marked by rememberSaveable { mutableStateOf<String?>(null) }
+    var building by remember { mutableStateOf(false) }
     var chosenLeads by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     var naming by remember { mutableStateOf<Pair<String, String>?>(null) }
     var popups by remember { mutableStateOf(false) }
@@ -154,13 +158,14 @@ fun DashboardScreen(
     val quiet by rememberUpdatedState(editing || covered)
     val resources = LocalResources.current
     val view = LocalView.current
-    fun say(text: String, undo: () -> Unit) {
+    fun tell(text: String, action: String? = null, onAction: () -> Unit = {}) {
         uiScope.launch {
             snackbars.currentSnackbarData?.dismiss()
-            val answer = snackbars.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), withDismissAction = false)
-            if (answer == SnackbarResult.ActionPerformed) undo()
+            val answer = snackbars.showSnackbar(text, actionLabel = action, withDismissAction = false)
+            if (answer == SnackbarResult.ActionPerformed) onAction()
         }
     }
+    fun say(text: String, undo: () -> Unit) = tell(text, resources.getString(R.string.action_undo), undo)
     fun removeModule(id: String) {
         val name = graph.library.library.value[id]?.name.orEmpty()
         val removed = graph.library.delete(id) ?: return
@@ -198,6 +203,7 @@ fun DashboardScreen(
             override fun onModule(id: String, leads: List<String>) {
                 chosenLeads = id to leads
                 chosen = id
+                marked = null
             }
 
             override fun onPopups(open: Boolean) {
@@ -274,7 +280,7 @@ fun DashboardScreen(
         else -> insets
     }
     val language = LocalConfiguration.current.locales[0].toLanguageTag()
-    val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
+    val empty = loaded && library.cards().isEmpty()
 
     val fonts by graph.fonts.fonts.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
@@ -282,11 +288,13 @@ fun DashboardScreen(
     val look = settings.dashboardLook(isSystemInDarkTheme())
     val stillCovered by rememberUpdatedState(covered)
     var built by remember(host) { mutableStateOf(false) }
+    var shownEmpty by remember(host) { mutableStateOf(true) }
     LaunchedEffect(host, library, language, loaded, fonts, font) {
         // Also built while covered, so that the page is ready when the dashboard shows again.
         if (host != null && loaded) {
             // While covered, a list sorted by drag changes the library on every step; only the last change is built.
-            if (built) withTimeoutOrNull(COVERED_REBUILD_WAIT) { snapshotFlow { stillCovered }.first { !it } }
+            // A page without cards has nothing to sort: its first cards are built at once.
+            if (built && !shownEmpty) withTimeoutOrNull(COVERED_REBUILD_WAIT) { snapshotFlow { stillCovered }.first { !it } }
             val snapshot = graph.entities.snapshot.value
             val insets = pageInsets
             val page = withContext(Dispatchers.Default) {
@@ -294,17 +302,56 @@ fun DashboardScreen(
             }
             host.show(page)
             built = true
+            shownEmpty = library.cards().isEmpty()
         }
     }
     LaunchedEffect(host, pageInsets) { host?.setInsets(pageInsets) }
-    LaunchedEffect(editing) { if (!editing) chosen = null }
-    LaunchedEffect(focus, covered) {
-        if (focus != null && !covered) {
-            chosen = focus
-            onFocused()
+    LaunchedEffect(editing) {
+        if (!editing) {
+            chosen = null
+            marked = null
         }
     }
-    LaunchedEffect(host, editing, chosen) { host?.setEditing(editing, chosen) }
+    LaunchedEffect(focus, covered) {
+        if (focus != null && !covered) {
+            marked = focus
+            onFocused()
+            graph.library.library.value[focus]?.let { card ->
+                say(resources.getString(R.string.card_added, card.name)) { graph.library.delete(card.id) }
+            }
+        }
+    }
+    LaunchedEffect(host, editing, chosen, marked) { host?.setEditing(editing, chosen ?: marked) }
+    // Once the start is chosen, the dashboard says what comes next, once.
+    val notice by graph.startNotice.collectAsStateWithLifecycle()
+    LaunchedEffect(notice, covered) {
+        val shown = notice ?: return@LaunchedEffect
+        if (covered) return@LaunchedEffect
+        graph.noticeShown()
+        when (shown) {
+            StartNotice.Built -> tell(resources.getString(R.string.start_built), resources.getString(R.string.action_edit)) {
+                onEditingChange(true)
+            }
+            StartNotice.Restored -> tell(resources.getString(R.string.start_restored))
+            is StartNotice.Imported -> tell(resources.getQuantityString(R.plurals.import_added, shown.count, shown.count))
+        }
+    }
+    fun loadMalu() {
+        if (building) return
+        building = true
+        uiScope.launch {
+            try {
+                val previous = graph.useExamples()
+                say(resources.getString(R.string.examples_done)) { graph.library.replaceAll(previous) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                tell(resources.getString(R.string.examples_failed))
+            } finally {
+                building = false
+            }
+        }
+    }
     BackHandler(enabled = editing && !covered) { onEditingChange(false) }
     // Also while editing: back first leaves a view the page opened from a module's sheet.
     BackHandler(enabled = pageBack && !covered) { host?.back() }
@@ -372,13 +419,11 @@ fun DashboardScreen(
                 action = stringResource(R.string.open_settings) to openSettings,
                 secondary = stringResource(R.string.action_dismiss) to graph.library::dismissLoadFailure,
             )
-            empty -> StateMessage(
-                title = stringResource(R.string.dashboard_empty_title),
-                message = stringResource(R.string.dashboard_empty_message),
-                icon = Icons.Modules,
-                action = stringResource(R.string.dashboard_empty_action) to { onNavigate(Route.AddCard()) },
-                secondary = stringResource(R.string.open_settings) to openSettings,
-                modifier = Modifier.testTag("dashboard-empty"),
+            empty -> DashboardEmpty(
+                building = building,
+                onAdd = { onNavigate(Route.AddCard()) },
+                onLoad = ::loadMalu,
+                modifier = Modifier.navigationBarsPadding().padding(bottom = Sizes.settingsRoom),
             )
         }
         AnimatedVisibility(
@@ -401,11 +446,12 @@ fun DashboardScreen(
                 }
             }
         }
+        // An empty dashboard has no page to carry its own way into the settings.
         AnimatedVisibility(
-            visible = dashboardShown && !editing && !ownSettings && !popups,
+            visible = host != null && !hidden && !editing && !popups && if (empty) !unreadable else !ownSettings,
             enter = fadeIn(Motion.enter()),
             exit = fadeOut(Motion.exit()),
-            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Space.m),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Spacing.float),
         ) {
             SettingsButton(onClick = openSettings)
         }
@@ -417,7 +463,7 @@ fun DashboardScreen(
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(horizontal = Space.l, vertical = Space.m),
+                    .padding(horizontal = Spacing.edge, vertical = Spacing.float),
             ) {
                 ConnectionHint(
                     loginRequired = loginRequired,
@@ -431,7 +477,10 @@ fun DashboardScreen(
         SettingsTheme(look) {
             Toasts(
                 snackbars,
-                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (editing) ADD_ROOM.dp else 0.dp),
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .then(if (editing) Modifier.padding(bottom = Sizes.addRoom) else Modifier),
             )
         }
     }
@@ -483,13 +532,34 @@ fun DashboardScreen(
         NameDialog(
             title = stringResource(R.string.block_rename),
             confirm = stringResource(R.string.action_rename),
-            value = name,
-            onValueChange = { naming = id to it },
-            onConfirm = {
-                graph.library.rename(id, name.trim())
+            initial = name,
+            onConfirm = { text ->
+                graph.library.rename(id, text)
                 naming = null
             },
             onDismiss = { naming = null },
+        )
+    }
+}
+
+/** No card shows: the two ways to start, a card at a time or the whole Malu dashboard at once. */
+@Composable
+internal fun DashboardEmpty(building: Boolean, onAdd: () -> Unit, onLoad: () -> Unit, modifier: Modifier = Modifier) {
+    if (building) {
+        StateMessage(
+            title = stringResource(R.string.dashboard_building),
+            message = stringResource(R.string.dashboard_building_message),
+            loading = true,
+            modifier = modifier.testTag("dashboard-building"),
+        )
+    } else {
+        StateMessage(
+            title = stringResource(R.string.dashboard_empty_title),
+            message = stringResource(R.string.dashboard_empty_message),
+            icon = Icons.Modules,
+            action = stringResource(R.string.dashboard_empty_action) to onAdd,
+            secondary = stringResource(R.string.examples_use) to onLoad,
+            modifier = modifier.testTag("dashboard-empty"),
         )
     }
 }
@@ -502,11 +572,11 @@ private fun SettingsButton(onClick: () -> Unit) {
         shape = CircleShape,
         color = palette.raised,
         contentColor = palette.inkMuted,
-        shadowElevation = if (palette.isDark) 0.dp else 3.dp,
-        modifier = Modifier.size(SETTINGS_BUTTON).testTag("open-settings"),
+        shadowElevation = if (palette.isDark) Elevation.none else Elevation.float,
+        modifier = Modifier.size(Sizes.touch).testTag("open-settings"),
     ) {
         Box(contentAlignment = Alignment.Center) {
-            Icon(Icons.Settings, contentDescription = stringResource(R.string.open_settings), modifier = Modifier.size(22.dp))
+            Icon(Icons.Settings, contentDescription = stringResource(R.string.open_settings), modifier = Modifier.size(Sizes.glyph))
         }
     }
 }
@@ -519,38 +589,23 @@ private fun ConnectionHint(
     onSignIn: () -> Unit,
     onAway: () -> Unit,
 ) {
-    val palette = MaluTheme.palette
-    Surface(
+    FloatingNote(
+        text = stringResource(
+            when {
+                loginRequired -> R.string.hint_login_required
+                away -> R.string.hint_away
+                else -> R.string.hint_offline
+            },
+        ),
+        glyph = Icons.Offline,
         // Away from home with only a local address, the connection settings are where the user can say otherwise.
         onClick = when {
             loginRequired -> onSignIn
             away -> onAway
             else -> onRetry
         },
-        shape = CircleShape,
-        color = palette.raised,
-        contentColor = palette.inkMuted,
-        shadowElevation = if (palette.isDark) 0.dp else 3.dp,
-        modifier = Modifier.heightIn(min = 48.dp).testTag("connection-hint"),
-    ) {
-        Row(
-            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
-        ) {
-            Icon(Icons.Offline, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(
-                stringResource(
-                    when {
-                        loginRequired -> R.string.hint_login_required
-                        away -> R.string.hint_away
-                        else -> R.string.hint_offline
-                    },
-                ),
-                style = MaterialTheme.typography.labelLarge,
-            )
-        }
-    }
+        modifier = Modifier.testTag("connection-hint"),
+    )
 }
 
 @Composable
@@ -624,9 +679,7 @@ private const val COVERED_REBUILD_WAIT = 750L
 private const val BAR_MUTED = 0.55f
 // The class or id of a page's own element for the settings.
 private const val SETTINGS_MARK = "malu-settings"
-private val SETTINGS_BUTTON = 48.dp
-// Room the page leaves at its bottom for the settings button and the space around it, in CSS pixels.
-private const val SETTINGS_ROOM = 72
-// Room for the bars above and below the page while it is edited, in CSS pixels.
-private const val EDIT_ROOM = 84
-private const val ADD_ROOM = 88
+// The rooms the page leaves for what floats over it, in CSS pixels, which are as many dp.
+private val SETTINGS_ROOM = Sizes.settingsRoom.value.roundToInt()
+private val EDIT_ROOM = Sizes.editRoom.value.roundToInt()
+private val ADD_ROOM = Sizes.addRoom.value.roundToInt()

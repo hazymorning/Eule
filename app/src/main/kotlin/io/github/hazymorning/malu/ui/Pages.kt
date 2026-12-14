@@ -1,0 +1,203 @@
+package io.github.hazymorning.malu.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.ZeroCornerSize
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetState
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.design.Elevation
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
+import io.github.hazymorning.malu.ui.theme.Icons
+import io.github.hazymorning.malu.ui.theme.MaluTheme
+import kotlinx.coroutines.launch
+
+/** The top of a page: the way back, then its title and an optional sentence about it. */
+@Composable
+fun PageHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, hint: String? = null) {
+    Column(modifier.fillMaxWidth()) {
+        Spacer(Modifier.height(Spacing.aroundBar))
+        Row(Modifier.fillMaxWidth().height(Sizes.bar).padding(start = Spacing.controlInset), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                IconButton(onClick = onBack, modifier = Modifier.size(Sizes.touch)) {
+                    Icon(Icons.Back, contentDescription = stringResource(R.string.action_back), modifier = Modifier.size(Sizes.glyph))
+                }
+            }
+        }
+        Spacer(Modifier.height(Spacing.aroundBar))
+        Column(Modifier.padding(horizontal = Spacing.inset), verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
+            Text(title, style = MaterialTheme.typography.headlineMedium, modifier = Modifier.semantics { heading() })
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = MaluTheme.palette.inkMuted)
+        }
+    }
+}
+
+/**
+ * A page of groups: the header, then each group a section apart, then what closes the page, such as the sign-off.
+ * [bottomBar] stays below what scrolls; toasts show above it.
+ */
+@Composable
+fun GroupedPage(
+    title: String,
+    onBack: (() -> Unit)?,
+    modifier: Modifier = Modifier,
+    hint: String? = null,
+    toasts: SnackbarHostState? = null,
+    bottomBar: (@Composable () -> Unit)? = null,
+    foot: (@Composable () -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Box(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .statusBarsPadding()
+                    .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
+                    .padding(horizontal = Spacing.edge)
+                    .padding(bottom = Spacing.foot),
+                verticalArrangement = Arrangement.spacedBy(Spacing.foot),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
+                    PageHeader(title, onBack, hint = hint)
+                    content()
+                }
+                foot?.invoke()
+            }
+            bottomBar?.invoke()
+        }
+        if (toasts != null) {
+            Toasts(
+                toasts,
+                Modifier.align(Alignment.BottomCenter).then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier),
+            )
+        }
+    }
+}
+
+/** The state of a sheet that opens all the way, without a stop halfway. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun rememberSheetState(): SheetState =
+    rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
+
+/** A sheet from the bottom, a layer above the page, without a handle: back, the scrim and a swipe close it. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MaluSheet(
+    onDismiss: () -> Unit,
+    state: SheetState = rememberSheetState(),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val palette = MaluTheme.palette
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = state,
+        sheetMaxWidth = Sizes.reading,
+        shape = MaterialTheme.shapes.extraLarge.copy(bottomStart = ZeroCornerSize, bottomEnd = ZeroCornerSize),
+        containerColor = palette.raised,
+        contentColor = palette.ink,
+        tonalElevation = Elevation.none,
+        dragHandle = null,
+        contentWindowInsets = { WindowInsets(0) },
+    ) {
+        Column(Modifier.fillMaxWidth().padding(top = Spacing.inset).padding(bottom = Spacing.inset)) {
+            content()
+            Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
+        }
+    }
+}
+
+/** The title of a sheet. */
+@Composable
+fun SheetTitle(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleLarge,
+        modifier = Modifier.padding(horizontal = Spacing.inset).semantics { heading() },
+    )
+}
+
+/** A sheet of options of which one is chosen; choosing one closes it, and only a different one changes anything. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun <T> ChoiceSheet(title: String, options: List<Pair<T, String>>, selected: T, onChoose: (T) -> Unit, onDismiss: () -> Unit) {
+    val state = rememberSheetState()
+    val scope = rememberCoroutineScope()
+    MaluSheet(onDismiss = onDismiss, state = state) {
+        Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
+            SheetTitle(title)
+            Column(Modifier.selectableGroup()) {
+                options.forEach { (value, label) ->
+                    OptionRow(
+                        title = label,
+                        selected = value == selected,
+                        inBand = false,
+                        onSelect = {
+                            // Either choice may recreate the screen: it is made once the sheet is gone.
+                            scope.launch { state.hide() }.invokeOnCompletion {
+                                onDismiss()
+                                if (value != selected) onChoose(value)
+                            }
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A band that says something needs a word from the person, with what they can do about it. */
+@Composable
+fun NoticeBand(title: String, message: String, actions: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
+    val palette = MaluTheme.palette
+    Surface(shape = bandShape(), color = palette.accentSoft, contentColor = palette.onAccentSoft, modifier = modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(start = Spacing.inset, end = Spacing.inset, top = Spacing.inset, bottom = Spacing.row),
+            verticalArrangement = Arrangement.spacedBy(Spacing.heading),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
+                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
+            }
+            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+                actions.forEach { (label, action) -> QuietButton(label, action) }
+            }
+        }
+    }
+}

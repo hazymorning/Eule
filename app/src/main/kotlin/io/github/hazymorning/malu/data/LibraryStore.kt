@@ -72,6 +72,9 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
 
     fun replaceAll(blocks: List<Block>) = change { Library(blocks) }
 
+    /** Changes the library in one step, from the state it has right then. */
+    fun update(transform: (Library) -> Library) = change(transform)
+
     fun rename(id: String, name: String) = edit(id) { it.copy(name = name) }
 
     fun setContent(id: String, content: String) = edit(id) { it.copy(content = content) }

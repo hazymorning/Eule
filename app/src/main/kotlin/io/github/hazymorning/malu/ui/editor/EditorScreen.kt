@@ -68,7 +68,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -77,6 +76,8 @@ import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.DiscardDialog
 import io.github.hazymorning.malu.ui.SaveBar
 import io.github.hazymorning.malu.ui.StateMessage
@@ -87,7 +88,6 @@ import io.github.hazymorning.malu.ui.settings.singular
 import io.github.hazymorning.malu.ui.theme.CodeStyle
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
-import io.github.hazymorning.malu.ui.theme.Space
 import io.github.hazymorning.malu.web.EntityRefs
 import io.github.hazymorning.malu.web.PageBuilder
 import io.github.hazymorning.malu.web.PageFonts
@@ -210,7 +210,11 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
-            Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Space.s, vertical = Space.s).heightIn(min = 64.dp),
+            Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = Spacing.edge, vertical = Spacing.aroundBar)
+                .heightIn(min = Sizes.bar),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             IconButton(onClick = leave) { Icon(Icons.Back, contentDescription = stringResource(R.string.action_back)) }
@@ -221,7 +225,7 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                         renameText = name
                         renaming = true
                     }
-                    .padding(horizontal = Space.s, vertical = Space.xs),
+                    .padding(horizontal = Spacing.afterControl, vertical = Spacing.reach),
             ) {
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(stringResource(kind.singular), style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
@@ -254,7 +258,7 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
         }
 
         BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-            val wide = maxWidth > 720.dp
+            val wide = maxWidth > Sizes.sideBySide
             val previewHeight = maxHeight * PREVIEW_SHARE
             val code: @Composable (Modifier) -> Unit = { modifier ->
                 Surface(modifier, shape = MaterialTheme.shapes.large, color = palette.surface, shadowElevation = palette.cardElevation) {
@@ -273,20 +277,26 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                 Preview(graph, host, initial.copy(content = text, name = name), modifier)
             }
             if (wide) {
-                Row(Modifier.fillMaxSize().padding(horizontal = Space.l), horizontalArrangement = Arrangement.spacedBy(Space.l)) {
-                    code(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.m))
-                    if (showPreview) preview(Modifier.weight(1f).fillMaxHeight().padding(bottom = Space.m))
+                Row(
+                    Modifier.fillMaxSize().padding(horizontal = Spacing.edge),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.sibling),
+                ) {
+                    code(Modifier.weight(1f).fillMaxHeight())
+                    if (showPreview) preview(Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
                 // On a phone the keyboard takes half the screen, so the preview steps aside while it is open.
                 val typing = WindowInsets.isImeVisible
-                Column(Modifier.fillMaxSize().padding(horizontal = Space.m)) {
+                Column(Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
                     AnimatedVisibility(
                         visible = showPreview && !typing,
                         enter = fadeIn() + expandVertically(),
                         exit = fadeOut() + shrinkVertically(),
                     ) {
-                        preview(Modifier.fillMaxWidth().height(previewHeight).padding(bottom = Space.m))
+                        Column {
+                            preview(Modifier.fillMaxWidth().height(previewHeight))
+                            Spacer(Modifier.height(Spacing.sibling))
+                        }
                     }
                     code(Modifier.fillMaxWidth().weight(1f))
                 }
@@ -349,10 +359,9 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
         NameDialog(
             title = stringResource(R.string.block_rename),
             confirm = stringResource(R.string.action_rename),
-            value = renameText,
-            onValueChange = { renameText = it },
-            onConfirm = {
-                graph.library.rename(id, renameText.trim())
+            initial = renameText,
+            onConfirm = { name ->
+                graph.library.rename(id, name)
                 renaming = false
             },
             onDismiss = { renaming = false },
@@ -448,7 +457,7 @@ private fun ProblemBar(
     if (problems.isEmpty()) return
     val palette = MaluTheme.palette
     val errors = problems.count { it.severity == Severity.ERROR }
-    Column(Modifier.fillMaxWidth().padding(horizontal = Space.m, vertical = Space.s)) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = Spacing.edge).padding(top = Spacing.sibling)) {
         Surface(
             onClick = onToggle,
             shape = MaterialTheme.shapes.medium,
@@ -457,41 +466,43 @@ private fun ProblemBar(
             modifier = Modifier.fillMaxWidth(),
         ) {
             Row(
-                Modifier.padding(horizontal = Space.l, vertical = Space.m),
+                Modifier.padding(horizontal = Spacing.inset, vertical = Spacing.row),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(Space.m),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
             ) {
-                Icon(Icons.Warning, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Warning, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
                 Text(
                     pluralStringResource(R.plurals.editor_problems, problems.size, problems.size),
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                 )
-                Icon(if (open) Icons.MoveDown else Icons.MoveUp, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(if (open) Icons.MoveDown else Icons.MoveUp, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
             }
         }
         AnimatedVisibility(open) {
-            LazyColumn(Modifier.fillMaxWidth().heightIn(max = 220.dp).padding(top = Space.s)) {
+            LazyColumn(Modifier.fillMaxWidth().heightIn(max = Sizes.problems)) {
                 items(problems) { problem ->
                     val line = lineOf(text, problem)
-                    Row(
+                    // The message first, where it is read; its line under it, as every row's second line.
+                    Column(
                         Modifier
                             .fillMaxWidth()
                             .clickable { onPick(problem.located(text)) }
-                            .padding(horizontal = Space.l, vertical = Space.m),
-                        horizontalArrangement = Arrangement.spacedBy(Space.m),
+                            .padding(horizontal = Spacing.inset, vertical = Spacing.row),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.line),
                     ) {
-                        Text(
-                            if (line > 0) stringResource(R.string.editor_line, line) else "",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.inkFaint,
-                            modifier = Modifier.widthIn(min = 64.dp),
-                        )
                         Text(
                             describe(problem),
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (problem.severity == Severity.ERROR) palette.danger else palette.warning,
                         )
+                        if (line > 0) {
+                            Text(
+                                stringResource(R.string.editor_line, line),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = palette.inkFaint,
+                            )
+                        }
                     }
                 }
             }
@@ -511,8 +522,8 @@ private fun SuggestionBar(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = Space.m, vertical = Space.s),
-        horizontalArrangement = Arrangement.spacedBy(Space.s),
+            .padding(horizontal = Spacing.edge, vertical = Spacing.aroundBar),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.buttons),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (suggestions.isNotEmpty()) {
@@ -522,9 +533,12 @@ private fun SuggestionBar(
                     shape = CircleShape,
                     color = palette.accentSoft,
                     contentColor = palette.onAccentSoft,
-                    modifier = Modifier.heightIn(min = 44.dp),
+                    modifier = Modifier.heightIn(min = Sizes.touch),
                 ) {
-                    Column(Modifier.padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.Center) {
+                    Column(
+                        Modifier.padding(horizontal = Spacing.textButton, vertical = Spacing.line),
+                        verticalArrangement = Arrangement.Center,
+                    ) {
                         Text(suggestion.label, style = CodeStyle, maxLines = 1)
                         suggestion.detail?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = palette.inkMuted, maxLines = 1)
@@ -538,15 +552,14 @@ private fun SuggestionBar(
                     onClick = { onSymbol(symbol) },
                     shape = CircleShape,
                     color = palette.sunken,
-                    modifier = Modifier.heightIn(min = 44.dp).widthIn(min = 44.dp),
+                    modifier = Modifier.heightIn(min = Sizes.touch).widthIn(min = Sizes.touch),
                 ) {
-                    Box(Modifier.padding(horizontal = Space.m + Space.xs, vertical = Space.s), contentAlignment = Alignment.Center) {
+                    Box(Modifier.padding(horizontal = Spacing.textButton, vertical = Spacing.line), contentAlignment = Alignment.Center) {
                         Text(symbol, style = CodeStyle)
                     }
                 }
             }
         }
-        Spacer(Modifier.size(Space.s))
     }
 }
 

@@ -57,8 +57,8 @@ jobs:
       - name: Fetch the build's plugins
         # The plugin repositories are flaky; retry before failing.
         run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
-      - name: Lint, format tests, connection tests
-        run: ./gradlew --stacktrace lintDebug jsTest testDebugUnitTest
+      - name: Spacing roles, lint, format tests, connection tests
+        run: ./gradlew --stacktrace designCheck lintDebug jsTest testDebugUnitTest
       - name: Keep the reports
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4

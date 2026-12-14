@@ -27,8 +27,11 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.hazymorning.malu.data.DashboardLook
+import io.github.hazymorning.malu.design.Elevation
+import io.github.hazymorning.malu.design.Radius
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.TypeTokens
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -92,7 +95,7 @@ internal val Light = Palette(
     codeNumber = Color(0xFFB3261E),
     codeComment = Color(0xFF747775),
     codePlaceholder = Color.Unspecified,
-    cardElevation = 1.dp,
+    cardElevation = Elevation.card,
     isDark = false,
 ).monochrome()
 
@@ -122,7 +125,7 @@ internal val Dark = Palette(
     codeNumber = Color(0xFFF2B8B5),
     codeComment = Color(0xFF8E918F),
     codePlaceholder = Color.Unspecified,
-    cardElevation = 0.dp,
+    cardElevation = Elevation.none,
     isDark = true,
 ).monochrome()
 
@@ -169,28 +172,50 @@ private fun Palette.scheme(): ColorScheme {
 
 private val MaluTypography = Typography().let { base ->
     base.copy(
-        displaySmall = base.displaySmall.copy(fontSize = 32.sp, lineHeight = 40.sp, fontWeight = FontWeight.Normal),
-        headlineMedium = base.headlineMedium.copy(fontSize = 28.sp, lineHeight = 36.sp, fontWeight = FontWeight.Normal),
-        headlineSmall = base.headlineSmall.copy(fontSize = 22.sp, lineHeight = 30.sp, fontWeight = FontWeight.Normal),
-        titleLarge = base.titleLarge.copy(fontSize = 20.sp, lineHeight = 28.sp, fontWeight = FontWeight.Medium),
-        titleMedium = base.titleMedium.copy(fontSize = 17.sp, lineHeight = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.sp),
-        bodyLarge = base.bodyLarge.copy(fontSize = 16.sp, lineHeight = 24.sp, letterSpacing = 0.1.sp),
-        bodyMedium = base.bodyMedium.copy(fontSize = 15.sp, lineHeight = 22.sp, letterSpacing = 0.1.sp),
-        labelLarge = base.labelLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium, letterSpacing = 0.2.sp),
+        displaySmall = base.displaySmall.copy(
+            fontSize = TypeTokens.displaySize,
+            lineHeight = TypeTokens.displayLine,
+            fontWeight = FontWeight.Normal,
+        ),
+        headlineMedium = base.headlineMedium.copy(
+            fontSize = TypeTokens.headlineSize,
+            lineHeight = TypeTokens.headlineLine,
+            fontWeight = FontWeight.Normal,
+        ),
+        headlineSmall = base.headlineSmall.copy(
+            fontSize = TypeTokens.headlineSmallSize,
+            lineHeight = TypeTokens.headlineSmallLine,
+            fontWeight = FontWeight.Normal,
+        ),
+        titleLarge = base.titleLarge.copy(fontSize = TypeTokens.titleLargeSize, lineHeight = TypeTokens.titleLargeLine, fontWeight = FontWeight.Medium),
+        titleMedium = base.titleMedium.copy(
+            fontSize = TypeTokens.titleSize,
+            lineHeight = TypeTokens.titleLine,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = TypeTokens.tracking,
+        ),
+        bodyLarge = base.bodyLarge.copy(fontSize = TypeTokens.bodyLargeSize, lineHeight = TypeTokens.bodyLargeLine, letterSpacing = TypeTokens.bodyTracking),
+        bodyMedium = base.bodyMedium.copy(fontSize = TypeTokens.bodySize, lineHeight = TypeTokens.bodyLine, letterSpacing = TypeTokens.bodyTracking),
+        labelLarge = base.labelLarge.copy(
+            fontSize = TypeTokens.labelSize,
+            lineHeight = TypeTokens.labelLine,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = TypeTokens.labelTracking,
+        ),
     )
 }
 
-val CodeStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = 14.sp, lineHeight = 22.sp)
+val CodeStyle = TextStyle(fontFamily = FontFamily.Monospace, fontSize = TypeTokens.codeSize, lineHeight = TypeTokens.codeLine)
 
 internal val MaluShapes = Shapes(
-    extraSmall = RoundedCornerShape(10.dp),
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(30.dp),
+    extraSmall = RoundedCornerShape(Radius.extraSmall),
+    small = RoundedCornerShape(Radius.small),
+    medium = RoundedCornerShape(Radius.medium),
+    large = RoundedCornerShape(Radius.large),
+    extraLarge = RoundedCornerShape(Radius.extraLarge),
 )
 
-internal val FieldShape = RoundedCornerShape(18.dp)
+internal val FieldShape = RoundedCornerShape(Radius.field)
 
 object Motion {
     const val ENTER = 220
@@ -214,7 +239,10 @@ object Space {
 }
 
 /** Screens of words and switches keep to this width, a bottom sheet's, in the middle of a wider window. */
-val ReadingWidth = 640.dp
+val ReadingWidth = Sizes.reading
+
+/** The outer corner of a group of bands: the look's card corner, at most [Radius.groupMax]. */
+val LocalGroupCorner = staticCompositionLocalOf { Radius.groupMax }
 
 val LocalPalette = staticCompositionLocalOf { Light }
 
@@ -247,7 +275,9 @@ fun SettingsTheme(look: DashboardLook?, content: @Composable () -> Unit) {
     val palette = rememberSettingsPalette(look)
     val scheme = remember(palette) { palette.scheme() }
     val shapes = remember(look?.radius) { settingsShapes(look?.radius) }
-    CompositionLocalProvider(LocalPalette provides palette, LocalFieldShape provides fieldShape(shapes)) {
+    val corner = look?.radius?.takeIf { it.isFinite() }?.coerceIn(0f, MOST_RADIUS)?.let(Radius::fromLook)?.coerceAtMost(Radius.groupMax)
+        ?: Radius.groupMax
+    CompositionLocalProvider(LocalPalette provides palette, LocalFieldShape provides fieldShape(shapes), LocalGroupCorner provides corner) {
         MaterialTheme(colorScheme = scheme, typography = MaluTypography, shapes = shapes, content = content)
     }
 }
@@ -345,7 +375,7 @@ private fun contrast(a: Color, b: Color): Float {
 
 fun settingsShapes(radius: Float?): Shapes {
     val card = radius?.takeIf { it.isFinite() }?.coerceIn(0f, MOST_RADIUS) ?: return MaluShapes
-    fun corner(value: Float) = RoundedCornerShape(value.coerceAtLeast(0f).dp)
+    fun corner(value: Float) = RoundedCornerShape(Radius.fromLook(value.coerceAtLeast(0f)))
     return Shapes(
         extraSmall = corner(max(4f, card - 14f)),
         small = corner(card - 10f),

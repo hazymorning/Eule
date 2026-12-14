@@ -76,7 +76,11 @@ tasks.register<Exec>("jsTest") {
     commandLine("sh", "-c", "npm ci --ignore-scripts --no-audit --no-fund --silent && node --test")
 }
 
+// Every gap and size is a role from :design; the app's own checks include that one.
+tasks.named("check") { dependsOn(":designCheck") }
+
 dependencies {
+    implementation(project(":design"))
     implementation(libs.androidx.core)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)

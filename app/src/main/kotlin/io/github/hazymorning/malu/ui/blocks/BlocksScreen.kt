@@ -19,8 +19,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -63,7 +63,10 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.content.Cards
+import io.github.hazymorning.malu.content.MaluStyle
 import io.github.hazymorning.malu.content.Transfer
+import io.github.hazymorning.malu.content.withMaluStyle
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.ui.Card
@@ -126,6 +129,12 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         if (kind == BlockKind.MODULE) return onAddCard()
         naming = NEW
         namingText = resources.getString(kind.defaultName, blocks.size + 1)
+    }
+
+    // An empty list of stylesheets offers first the style that Malu's cards are made for.
+    fun addMaluStyle() {
+        graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context))) }
+        say(resources.getString(R.string.card_style_added))
     }
 
     fun delete(block: Block) {
@@ -198,8 +207,16 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                         title = stringResource(kind.emptyTitle),
                         message = stringResource(kind.emptyMessage),
                         icon = kind.icon,
-                        action = stringResource(kind.create) to ::create,
-                        secondary = stringResource(R.string.import_file) to transfer::pick,
+                        action = if (kind == BlockKind.STYLE) {
+                            stringResource(R.string.card_style_add) to ::addMaluStyle
+                        } else {
+                            stringResource(kind.create) to ::create
+                        },
+                        secondary = if (kind == BlockKind.STYLE) {
+                            stringResource(R.string.styles_new) to ::create
+                        } else {
+                            stringResource(R.string.import_file) to transfer::pick
+                        },
                         modifier = Modifier.heightIn(min = 360.dp),
                     )
                 }
@@ -270,10 +287,8 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         NameDialog(
             title = stringResource(if (target == NEW) kind.create else R.string.block_rename),
             confirm = stringResource(if (target == NEW) R.string.action_create else R.string.action_rename),
-            value = namingText,
-            onValueChange = { namingText = it },
-            onConfirm = {
-                val name = namingText.trim()
+            initial = namingText,
+            onConfirm = { name ->
                 naming = null
                 if (target == NEW) {
                     val block = graph.library.add(kind, name, resources.getString(kind.starter))
@@ -385,16 +400,18 @@ private fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
     )
 }
 
+/** Asks for a name, starting from [initial]; [onConfirm] gets it trimmed, and only when it is not empty. */
 @Composable
 fun NameDialog(
     title: String,
     confirm: String,
-    value: String,
-    onValueChange: (String) -> Unit,
-    onConfirm: () -> Unit,
+    initial: String,
+    onConfirm: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val valid = value.isNotBlank()
+    val name = rememberTextFieldState(initial)
+    val valid = name.text.isNotBlank()
+    val done = { if (name.text.isNotBlank()) onConfirm(name.text.toString().trim()) }
     AlertDialog(
         onDismissRequest = onDismiss,
         // A dialog is a window of its own, outside the root that exposes test tags.
@@ -402,15 +419,14 @@ fun NameDialog(
         title = { Text(title) },
         text = {
             Field(
-                value = value,
-                onValueChange = onValueChange,
+                state = name,
                 label = stringResource(R.string.block_name),
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { if (valid) onConfirm() }),
+                onKeyboardAction = { done() },
                 fieldModifier = Modifier.testTag("block-name"),
             )
         },
-        confirmButton = { QuietButton(confirm, onConfirm, enabled = valid, modifier = Modifier.testTag("confirm-name")) },
+        confirmButton = { QuietButton(confirm, done, enabled = valid, modifier = Modifier.testTag("confirm-name")) },
         dismissButton = { QuietButton(stringResource(R.string.action_cancel), onDismiss) },
     )
 }
@@ -441,7 +457,7 @@ private val BlockKind.emptyMessage: Int
 private val BlockKind.create: Int
     get() = when (this) {
         BlockKind.STYLE -> R.string.styles_new
-        BlockKind.MODULE -> R.string.modules_new
+        BlockKind.MODULE -> R.string.card_add
         BlockKind.SCRIPT -> R.string.scripts_new
     }
 

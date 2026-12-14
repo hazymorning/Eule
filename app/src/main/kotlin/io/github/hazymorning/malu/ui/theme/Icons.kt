@@ -4,7 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
-import androidx.compose.ui.unit.dp
+import io.github.hazymorning.malu.design.Sizes
 
 /** The few icons the app needs, drawn from path data instead of a whole icon library. */
 object Icons {
@@ -107,6 +107,7 @@ object Icons {
             "6.41V10h2V3h-7z",
     )
     val Fonts by icon("M2.5 4v3h5v12h3V7h5V4H2.5zm19 5h-9v3h3v7h3v-7h3V9z")
+    val Check by icon("M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41L9 16.17z")
     val Search by icon(
         "M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-" +
             ".59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 " +
@@ -117,7 +118,7 @@ object Icons {
 
     fun symbol(name: String): ImageVector = symbols.getOrPut(name) {
         // Material Symbols paths lie on a 960 square whose y runs from -960 to 0.
-        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 960f, viewportHeight = 960f)
+        ImageVector.Builder(defaultWidth = Sizes.glyph, defaultHeight = Sizes.glyph, viewportWidth = 960f, viewportHeight = 960f)
             .addGroup(translationY = 960f)
             .addPath(addPathNodes(SYMBOLS.getValue(name)), fill = SolidColor(Color.Black))
             .clearGroup()
@@ -153,7 +154,8 @@ object Icons {
             "13 47Z",
         "camera" to "M160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h480q33 0 56.5 23.5T720-720v180l160-160v440L72" +
             "0-420v180q0 33-23.5 56.5T640-160H160Zm0-80h480v-480H160v480Zm0 0v-480 480Z",
-        "add" to "M440-440H200v-80h240v-240h80v240h240v80H520v240h-80v-240Z",
+        "title" to "M420-160v-520H200v-120h560v120H540v520H420Z",
+        "code" to "M320-240 80-480l240-240 57 57-184 184 183 183-56 56Zm320 0-57-57 184-184-183-183 56-56 240 240-240 240Z",
         "fan" to "M424-80q-51 0-77.5-30.5T320-180q0-26 11.5-50.5T367-271q22-14 35.5-36t18.5-47l-12-6q-6-3-11-7l-92 33q-17 6-33" +
             " 10t-33 4q-63 0-111-55.5T80-536q0-51 30.5-77.5T179-640q26 0 51 11.5t41 35.5q14 22 36 35.5t47 18.5l6-12" +
             "q3-6 7-11l-33-92q-6-17-10-33t-4-32q0-64 55.5-112T536-880q51 0 77.5 30.5T640-781q0 26-11.5 51T593-689q-" +
@@ -184,7 +186,7 @@ object Icons {
     )
 
     private fun icon(path: String) = lazy {
-        ImageVector.Builder(defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
+        ImageVector.Builder(defaultWidth = Sizes.glyph, defaultHeight = Sizes.glyph, viewportWidth = 24f, viewportHeight = 24f)
             .addPath(addPathNodes(path), fill = SolidColor(Color.Black))
             .build()
     }

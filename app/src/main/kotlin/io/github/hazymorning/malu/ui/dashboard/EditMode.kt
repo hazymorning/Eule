@@ -16,14 +16,11 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -32,51 +29,54 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.design.Elevation
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
+import io.github.hazymorning.malu.ui.MaluSheet
 import io.github.hazymorning.malu.ui.PrimaryButton
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
-import io.github.hazymorning.malu.ui.theme.Space
 import io.github.hazymorning.malu.web.EntityRefs
 
 @Composable
 internal fun EditBar(background: Color, ink: Color, muted: Color, onDone: () -> Unit) {
     val palette = MaluTheme.palette
-    Surface(color = background, contentColor = ink, shadowElevation = if (palette.isDark) 0.dp else 2.dp) {
+    Surface(color = background, contentColor = ink, shadowElevation = if (palette.isDark) Elevation.none else Elevation.bar) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                .heightIn(min = 72.dp)
-                .padding(start = Space.screen, end = Space.m),
+                .heightIn(min = Sizes.row)
+                .padding(start = Spacing.screen, end = Spacing.edge)
+                .padding(vertical = Spacing.row),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(stringResource(R.string.edit_title), style = MaterialTheme.typography.titleMedium)
                 Text(
                     stringResource(R.string.edit_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = muted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Spacer(Modifier.size(Space.m))
+            Spacer(Modifier.size(Spacing.trail))
             Surface(
                 onClick = onDone,
                 shape = CircleShape,
                 color = palette.accent,
                 contentColor = palette.onAccent,
-                modifier = Modifier.heightIn(min = 44.dp),
+                modifier = Modifier.heightIn(min = Sizes.touch),
             ) {
                 Text(
                     stringResource(R.string.edit_done),
                     style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = Space.xl, vertical = Space.m),
+                    modifier = Modifier.padding(horizontal = Spacing.inset, vertical = Spacing.reach),
                 )
             }
         }
@@ -86,7 +86,7 @@ internal fun EditBar(background: Color, ink: Color, muted: Color, onDone: () -> 
 @Composable
 internal fun AddBar(background: Color, onAdd: () -> Unit) {
     val palette = MaluTheme.palette
-    Surface(color = background, shadowElevation = if (palette.isDark) 0.dp else 2.dp) {
+    Surface(color = background, shadowElevation = if (palette.isDark) Elevation.none else Elevation.bar) {
         PrimaryButton(
             text = stringResource(R.string.card_add),
             onClick = onAdd,
@@ -94,7 +94,7 @@ internal fun AddBar(background: Color, onAdd: () -> Unit) {
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = Space.l, vertical = Space.m),
+                .padding(horizontal = Spacing.edge, vertical = Spacing.row),
         )
     }
 }
@@ -104,21 +104,21 @@ internal fun BinBar(background: Color, over: Boolean) {
     val palette = MaluTheme.palette
     // No warning red: over the bin the pill takes the ink, as everything chosen does.
     val tone by animateColorAsState(if (over) palette.ink else palette.surface)
-    Surface(color = background, shadowElevation = if (palette.isDark) 0.dp else 2.dp) {
-        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Space.l, vertical = Space.m)) {
+    Surface(color = background, shadowElevation = if (palette.isDark) Elevation.none else Elevation.bar) {
+        Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.edge, vertical = Spacing.row)) {
             Surface(
                 shape = CircleShape,
                 color = tone,
                 contentColor = if (over) palette.canvas else palette.inkMuted,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
+                modifier = Modifier.fillMaxWidth().heightIn(min = Sizes.button),
             ) {
                 Row(
-                    Modifier.padding(horizontal = Space.xl, vertical = Space.m),
+                    Modifier.padding(horizontal = Spacing.inset, vertical = Spacing.row),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center,
                 ) {
-                    Icon(Icons.Delete, contentDescription = null, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.size(Space.s + Space.xs))
+                    Icon(Icons.Delete, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
+                    Spacer(Modifier.size(Spacing.inline))
                     Text(
                         stringResource(if (over) R.string.edit_bin_release else R.string.edit_bin),
                         style = MaterialTheme.typography.labelLarge,
@@ -149,19 +149,9 @@ internal fun ModuleSheet(
     onDismiss: () -> Unit,
 ) {
     val palette = MaluTheme.palette
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
-        containerColor = palette.raised,
-        contentColor = palette.ink,
-        tonalElevation = 0.dp,
-        dragHandle = { BottomSheetDefaults.DragHandle(color = palette.inkFaint.copy(alpha = 0.4f)) },
-    ) {
-        Column(Modifier.verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.l)) {
-            Column(
-                Modifier.padding(start = Space.screen, end = Space.screen, bottom = Space.l),
-                verticalArrangement = Arrangement.spacedBy(Space.xs),
-            ) {
+    MaluSheet(onDismiss = onDismiss) {
+        Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
+            Column(Modifier.padding(horizontal = Spacing.inset), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(block.name, style = MaterialTheme.typography.titleLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (uses != null) {
                     Text(
@@ -175,17 +165,14 @@ internal fun ModuleSheet(
             }
             if (leads.isNotEmpty()) {
                 FlowRow(
-                    Modifier.padding(horizontal = Space.screen).padding(bottom = Space.xl),
-                    horizontalArrangement = Arrangement.spacedBy(Space.s),
-                    verticalArrangement = Arrangement.spacedBy(Space.s),
+                    Modifier.padding(horizontal = Spacing.inset),
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.buttons),
+                    verticalArrangement = Arrangement.spacedBy(Spacing.buttons),
                 ) {
                     leads.forEachIndexed { index, name -> LeadButton(name) { onLead(index) } }
                 }
             }
-            Row(
-                Modifier.padding(horizontal = Space.screen).padding(bottom = Space.m),
-                horizontalArrangement = Arrangement.spacedBy(Space.m),
-            ) {
+            Row(Modifier.padding(horizontal = Spacing.inset), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
                 MoveButton(stringResource(R.string.block_move_up), Icons.MoveUp, canMoveUp, Modifier.weight(1f)) {
                     onMove(true)
                 }
@@ -193,12 +180,14 @@ internal fun ModuleSheet(
                     onMove(false)
                 }
             }
-            SheetRow(stringResource(R.string.module_edit), Icons.Edit, onEdit)
-            SheetRow(stringResource(R.string.module_add_below), Icons.Add, onAddBelow)
-            SheetRow(stringResource(R.string.block_rename), Icons.Rename, onRename)
-            SheetRow(stringResource(R.string.block_duplicate), Icons.Copy, onDuplicate)
-            SheetRow(stringResource(R.string.module_hide), Icons.Hide, onHide)
-            SheetRow(stringResource(R.string.action_delete), Icons.Delete, onDelete)
+            Column {
+                SheetRow(stringResource(R.string.module_edit), Icons.Edit, onEdit)
+                SheetRow(stringResource(R.string.module_add_below), Icons.Add, onAddBelow)
+                SheetRow(stringResource(R.string.block_rename), Icons.Rename, onRename)
+                SheetRow(stringResource(R.string.block_duplicate), Icons.Copy, onDuplicate)
+                SheetRow(stringResource(R.string.module_hide), Icons.Hide, onHide)
+                SheetRow(stringResource(R.string.action_delete), Icons.Delete, onDelete)
+            }
         }
     }
 }
@@ -211,15 +200,15 @@ private fun LeadButton(name: String, onClick: () -> Unit) {
         shape = CircleShape,
         color = palette.surface,
         contentColor = palette.ink,
-        modifier = Modifier.heightIn(min = 44.dp),
+        modifier = Modifier.heightIn(min = Sizes.touch),
     ) {
         Row(
-            Modifier.padding(start = Space.l, end = Space.m, top = Space.s + Space.xs, bottom = Space.s + Space.xs),
+            Modifier.padding(horizontal = Spacing.textButton, vertical = Spacing.reach),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(name, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.size(Space.xs))
-            Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkMuted, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.size(Spacing.inline))
+            Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkMuted, modifier = Modifier.size(Sizes.glyphSmall))
         }
     }
 }
@@ -233,15 +222,15 @@ private fun MoveButton(text: String, icon: ImageVector, enabled: Boolean, modifi
         shape = CircleShape,
         color = palette.surface,
         contentColor = if (enabled) palette.ink else palette.inkFaint,
-        modifier = modifier.heightIn(min = 52.dp),
+        modifier = modifier.heightIn(min = Sizes.button),
     ) {
         Row(
-            Modifier.padding(horizontal = Space.l, vertical = Space.m),
+            Modifier.padding(horizontal = Spacing.inset, vertical = Spacing.row),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center,
         ) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.size(Space.s))
+            Icon(icon, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
+            Spacer(Modifier.size(Spacing.inline))
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
@@ -252,11 +241,11 @@ private fun SheetRow(text: String, icon: ImageVector, onClick: () -> Unit) {
     val palette = MaluTheme.palette
     Surface(onClick = onClick, color = Color.Transparent, contentColor = palette.ink, modifier = Modifier.fillMaxWidth()) {
         Row(
-            Modifier.heightIn(min = 56.dp).padding(horizontal = Space.screen, vertical = Space.m),
+            Modifier.heightIn(min = Sizes.option).padding(horizontal = Spacing.inset, vertical = Spacing.row),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(icon, contentDescription = null, tint = palette.inkMuted)
-            Spacer(Modifier.size(Space.l + Space.xs))
+            Icon(icon, contentDescription = null, tint = palette.inkMuted, modifier = Modifier.size(Sizes.glyph))
+            Spacer(Modifier.size(Spacing.glyph))
             Text(text, style = MaterialTheme.typography.bodyLarge)
         }
     }

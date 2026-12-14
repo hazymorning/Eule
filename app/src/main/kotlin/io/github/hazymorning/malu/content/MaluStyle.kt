@@ -1,5 +1,9 @@
 package io.github.hazymorning.malu.content
 
+import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.data.Block
+import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.data.Library
 import java.security.MessageDigest
 
 /** The default dashboard style, shipped as resources and copied into a library as ordinary blocks. */
@@ -12,6 +16,26 @@ object MaluStyle {
 
     /** Tells the Malu stylesheet apart from the user's own. */
     const val MARK = "Malu style:"
+
+    /** Tells the Malu script apart from the user's own. */
+    const val SCRIPT_MARK = "Malu script:"
+
+    /** The Malu style as blocks of a library: the stylesheet, the script and the icons. */
+    fun blocks(texts: Cards.Texts): List<Block> = listOf(
+        Block(kind = BlockKind.STYLE, name = texts.string(R.string.example_style), content = STYLESHEET),
+        Block(kind = BlockKind.SCRIPT, name = texts.string(R.string.example_script), content = SCRIPT),
+        Block(kind = BlockKind.MODULE, name = texts.string(R.string.example_icons), content = ICONS),
+    )
+
+    /** Whether [block] is a part of the Malu style, as [blocks] makes them. */
+    fun isMalu(block: Block): Boolean = when (block.kind) {
+        BlockKind.STYLE -> MARK in block.content
+        BlockKind.SCRIPT -> SCRIPT_MARK in block.content
+        BlockKind.MODULE -> isSprite(block.content)
+    }
+
+    /** Whether a module holds only the icons, which the page draws nowhere of their own. */
+    fun isSprite(content: String): Boolean = content.trimStart().startsWith("<svg class=\"sprite\"")
 
     /**
      * SHA-256 hashes of the stylesheets and scripts that earlier releases wrote into libraries. When a file changes,
@@ -51,4 +75,24 @@ object MaluStyle {
         val stream = checkNotNull(MaluStyle::class.java.classLoader?.getResourceAsStream("malu/$name")) { "malu/$name is missing" }
         return stream.use { it.readBytes().decodeToString() }
     }
+}
+
+/** The modules that show on the dashboard. */
+fun Library.cards(): List<Block> = enabled(BlockKind.MODULE).filterNot { MaluStyle.isSprite(it.content) }
+
+/**
+ * This library with the whole Malu style on: a part that is there but switched off goes on, a missing part comes from
+ * [parts], and a part that is on stays as it is, so that the script never runs twice.
+ */
+fun Library.withMaluStyle(parts: List<Block>): Library {
+    var blocks = blocks
+    for (part in parts) {
+        val present = blocks.filter { it.kind == part.kind && MaluStyle.isMalu(it) }
+        blocks = when {
+            present.any { it.enabled } -> blocks
+            present.isNotEmpty() -> blocks.map { if (it.id == present.first().id) it.copy(enabled = true) else it }
+            else -> blocks + part
+        }
+    }
+    return copy(blocks = blocks)
 }

@@ -15,12 +15,15 @@ import android.webkit.WebResourceResponse
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -40,17 +43,18 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ha.AuthRejectedException
-import io.github.hazymorning.malu.ui.Header
+import io.github.hazymorning.malu.ui.PageHeader
 import io.github.hazymorning.malu.ui.StateMessage
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.launch
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.ByteArrayInputStream
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
 private enum class LoginPhase { LOADING, SHOWN, SIGNING_IN, PAGE_FAILED, REJECTED, FAILED }
 
@@ -102,11 +106,12 @@ fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: (
     }
 
     val address = base
-    Column(Modifier.fillMaxSize()) {
-        Header(
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
+        PageHeader(
             title = stringResource(R.string.login_title),
-            subtitle = address?.host,
+            hint = address?.host?.let { stringResource(R.string.login_subtitle, it) },
             onBack = onBack,
+            modifier = Modifier.statusBarsPadding().padding(horizontal = Spacing.edge),
         )
         Box(Modifier.fillMaxWidth().weight(1f).imePadding().navigationBarsPadding()) {
             if (address != null && phase != LoginPhase.PAGE_FAILED) {

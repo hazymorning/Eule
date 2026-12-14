@@ -16,6 +16,7 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -34,11 +35,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.KeyboardActionHandler
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -91,14 +96,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.design.Elevation
+import io.github.hazymorning.malu.design.Gestures
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.ReadingWidth
 import io.github.hazymorning.malu.ui.theme.Space
+import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
 /**
  * A screen of words and switches: on a tablet or a phone on its side it keeps to [ReadingWidth] in the middle, and
@@ -261,6 +270,7 @@ fun SectionTitle(text: String, modifier: Modifier = Modifier) {
     )
 }
 
+/** The one main action of a screen. While [busy] it keeps its full color, shows a spinner and takes no taps. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -268,18 +278,29 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     icon: ImageVector? = null,
     enabled: Boolean = true,
+    busy: Boolean = false,
 ) {
     Button(
-        onClick = onClick,
-        modifier = modifier.heightIn(min = 52.dp),
+        onClick = { if (!busy) onClick() },
+        modifier = modifier.heightIn(min = Sizes.button),
         enabled = enabled,
         shape = CircleShape,
-        contentPadding = PaddingValues(horizontal = Space.xl, vertical = Space.m + Space.xs),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp, pressedElevation = 0.dp),
+        contentPadding = PaddingValues(horizontal = Spacing.inset, vertical = Spacing.row),
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = Elevation.none, pressedElevation = Elevation.none),
     ) {
-        if (icon != null) {
-            Icon(icon, contentDescription = null, modifier = Modifier.size(20.dp))
-            Spacer(Modifier.size(Space.s + Space.xs))
+        when {
+            busy -> {
+                CircularProgressIndicator(
+                    color = MaluTheme.palette.onAccent,
+                    strokeWidth = Sizes.stroke,
+                    modifier = Modifier.size(Sizes.spinner),
+                )
+                Spacer(Modifier.size(Spacing.inline))
+            }
+            icon != null -> {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
+                Spacer(Modifier.size(Spacing.inline))
+            }
         }
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
@@ -325,7 +346,7 @@ fun <T> ChoiceRow(options: List<Pair<T, String>>, selected: T, onSelect: (T) -> 
 
 @Composable
 fun SaveBar(dirty: Boolean, onSave: () -> Unit, modifier: Modifier = Modifier, label: String? = null) {
-    Box(modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m)) {
+    Box(modifier.fillMaxWidth().padding(horizontal = Spacing.edge, vertical = Spacing.row)) {
         PrimaryButton(
             text = if (dirty) label ?: stringResource(R.string.action_save) else stringResource(R.string.action_saved),
             onClick = onSave,
@@ -350,62 +371,131 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     TextButton(
         onClick = onClick,
-        modifier = modifier.heightIn(min = 48.dp),
+        modifier = modifier.heightIn(min = Sizes.touch),
         enabled = enabled,
         shape = CircleShape,
-        contentPadding = PaddingValues(horizontal = Space.l + Space.xs, vertical = Space.m),
+        contentPadding = PaddingValues(horizontal = Spacing.textButton, vertical = Spacing.reach),
     ) {
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }
 
+/**
+ * A labelled text field: the label above, a helper or the error below, both in line with the text inside it, so that
+ * the words of a field share one edge.
+ */
 @Composable
 fun Field(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     label: String,
     modifier: Modifier = Modifier,
     placeholder: String? = null,
     error: String? = null,
     hint: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
-    keyboardActions: KeyboardActions = KeyboardActions.Default,
+    onKeyboardAction: KeyboardActionHandler? = null,
     fieldModifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val palette = MaluTheme.palette
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(Space.s)) {
+    val colors = TextFieldDefaults.colors(
+        focusedTextColor = palette.ink,
+        unfocusedTextColor = palette.ink,
+        disabledTextColor = palette.inkMuted,
+        errorTextColor = palette.ink,
+        focusedContainerColor = palette.sunken,
+        unfocusedContainerColor = palette.sunken,
+        disabledContainerColor = palette.sunken,
+        errorContainerColor = palette.dangerSoft,
+        focusedIndicatorColor = Color.Transparent,
+        unfocusedIndicatorColor = Color.Transparent,
+        errorIndicatorColor = Color.Transparent,
+        disabledIndicatorColor = Color.Transparent,
+        cursorColor = palette.accent,
+        errorCursorColor = palette.danger,
+    )
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         // Screen readers hear the label as the field's own name instead of as separate text.
-        Text(label, style = MaterialTheme.typography.labelLarge, color = palette.inkMuted, modifier = Modifier.clearAndSetSemantics {})
+        Text(
+            label,
+            style = MaterialTheme.typography.labelLarge,
+            color = palette.inkMuted,
+            modifier = Modifier.padding(horizontal = Spacing.inset).clearAndSetSemantics {},
+        )
         TextField(
-            value = value,
-            onValueChange = onValueChange,
+            state = state,
             modifier = fieldModifier.fillMaxWidth().semantics {
                 contentDescription = label
                 if (error != null) error(error)
             },
-            singleLine = true,
-            isError = error != null,
-            placeholder = placeholder?.let { { Text(it, color = palette.inkFaint) } },
-            keyboardOptions = keyboardOptions,
-            keyboardActions = keyboardActions,
-            shape = MaluTheme.fieldShape,
+            enabled = enabled,
             textStyle = MaterialTheme.typography.bodyLarge,
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = palette.sunken,
-                unfocusedContainerColor = palette.sunken,
-                errorContainerColor = palette.dangerSoft,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                errorIndicatorColor = Color.Transparent,
-                disabledIndicatorColor = Color.Transparent,
-                cursorColor = palette.accent,
-                errorCursorColor = palette.danger,
-            ),
+            placeholder = placeholder?.let { { Text(it, style = MaterialTheme.typography.bodyLarge, color = palette.inkFaint) } },
+            isError = error != null,
+            keyboardOptions = keyboardOptions,
+            onKeyboardAction = onKeyboardAction,
+            lineLimits = TextFieldLineLimits.SingleLine,
+            shape = MaluTheme.fieldShape,
+            colors = colors,
+            contentPadding = PaddingValues(horizontal = Spacing.inset, vertical = Spacing.row),
         )
         when {
-            error != null -> Text(error, style = MaterialTheme.typography.bodyMedium, color = palette.danger)
-            hint != null -> Text(hint, style = MaterialTheme.typography.bodyMedium, color = palette.inkFaint)
+            error != null -> Text(
+                error,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.danger,
+                modifier = Modifier.padding(horizontal = Spacing.inset),
+            )
+            hint != null -> Text(
+                hint,
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.inkMuted,
+                modifier = Modifier.padding(horizontal = Spacing.inset),
+            )
         }
+    }
+}
+
+/** A short note in a pill that floats above the page, such as being offline; a tap does what it says. */
+@Composable
+fun FloatingNote(
+    text: String,
+    glyph: ImageVector,
+    modifier: Modifier = Modifier,
+    contentColor: Color = MaluTheme.palette.inkMuted,
+    onClick: (() -> Unit)? = null,
+) {
+    val palette = MaluTheme.palette
+    val content: @Composable () -> Unit = {
+        Row(
+            Modifier.padding(horizontal = Spacing.textButton, vertical = Spacing.reach),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
+        ) {
+            Icon(glyph, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
+            Text(text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+    val elevation = if (palette.isDark) Elevation.none else Elevation.float
+    if (onClick != null) {
+        Surface(
+            onClick = onClick,
+            shape = CircleShape,
+            color = palette.raised,
+            contentColor = contentColor,
+            shadowElevation = elevation,
+            modifier = modifier.heightIn(min = Sizes.touch),
+            content = content,
+        )
+    } else {
+        Surface(
+            shape = CircleShape,
+            color = palette.raised,
+            contentColor = contentColor,
+            shadowElevation = elevation,
+            modifier = modifier.heightIn(min = Sizes.touch),
+            content = content,
+        )
     }
 }
 
@@ -418,10 +508,14 @@ fun switchColors(): SwitchColors {
         checkedBorderColor = Color.Transparent,
         uncheckedThumbColor = palette.inkFaint,
         uncheckedTrackColor = palette.sunken,
-        uncheckedBorderColor = Color.Transparent,
+        uncheckedBorderColor = palette.inkFaint,
     )
 }
 
+/**
+ * A whole screen's message, in the middle of the room [modifier] leaves it: a glyph or a spinner, a title, what it
+ * means, and what to do about it. It scrolls where the room is short, so that nothing it says is cut off.
+ */
 @Composable
 fun StateMessage(
     title: String,
@@ -433,30 +527,51 @@ fun StateMessage(
     secondary: Pair<String, () -> Unit>? = null,
 ) {
     val palette = MaluTheme.palette
-    Box(modifier.fillMaxSize().padding(Space.screen), contentAlignment = Alignment.Center) {
+    BoxWithConstraints(modifier.fillMaxSize()) {
+        // On a screen of its own the message scrolls, so that a large font never cuts it off; in a list, which scrolls
+        // already, it takes the room the list gives it.
+        val room = if (constraints.hasBoundedHeight) {
+            Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+        } else {
+            Modifier.heightIn(min = minHeight)
+        }
         Column(
-            Modifier.widthIn(max = 420.dp),
+            Modifier
+                .fillMaxWidth()
+                .then(room)
+                .padding(Spacing.screen),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(Space.l),
+            verticalArrangement = Arrangement.Center,
         ) {
-            when {
-                loading -> CircularProgressIndicator(color = palette.accent, strokeWidth = 3.dp, modifier = Modifier.size(36.dp))
-                icon != null -> Surface(shape = CircleShape, color = palette.accentSoft) {
-                    Icon(icon, contentDescription = null, tint = palette.onAccentSoft, modifier = Modifier.padding(Space.l).size(28.dp))
+            Column(
+                Modifier.widthIn(max = Sizes.message),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(Spacing.section),
+            ) {
+                when {
+                    loading -> CircularProgressIndicator(color = palette.accent, strokeWidth = Sizes.strokeLarge, modifier = Modifier.size(Sizes.spinnerLarge))
+                    icon != null -> Surface(shape = CircleShape, color = palette.accentSoft, modifier = Modifier.size(Sizes.stateMark)) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(icon, contentDescription = null, tint = palette.onAccentSoft, modifier = Modifier.size(Sizes.stateGlyph))
+                        }
+                    }
+                }
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
+                    Text(
+                        title,
+                        style = MaterialTheme.typography.headlineSmall,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    Text(message, style = MaterialTheme.typography.bodyLarge, color = palette.inkMuted, textAlign = TextAlign.Center)
                 }
             }
-            Spacer(Modifier.size(Space.xs))
-            Text(
-                title,
-                style = MaterialTheme.typography.headlineSmall,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(message, style = MaterialTheme.typography.bodyLarge, color = palette.inkMuted, textAlign = TextAlign.Center)
             if (action != null || secondary != null) {
-                Spacer(Modifier.size(Space.s))
-                if (action != null) PrimaryButton(action.first, action.second)
-                if (secondary != null) QuietButton(secondary.first, secondary.second)
+                Spacer(Modifier.size(Spacing.action))
+                Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Spacing.sibling)) {
+                    if (action != null) PrimaryButton(action.first, action.second)
+                    if (secondary != null) QuietButton(secondary.first, secondary.second)
+                }
             }
         }
     }
@@ -495,14 +610,14 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
     val offset = remember { Animatable(0f) }
     var width by remember { mutableIntStateOf(1) }
     val dismiss = stringResource(R.string.action_dismiss)
-    Box(Modifier.fillMaxWidth().padding(horizontal = Space.l, vertical = Space.m), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.edge, vertical = Spacing.row), contentAlignment = Alignment.BottomCenter) {
         Surface(
             shape = MaterialTheme.shapes.medium,
             color = palette.toast,
             contentColor = palette.onToast,
-            shadowElevation = if (palette.isDark) 0.dp else 6.dp,
+            shadowElevation = if (palette.isDark) Elevation.none else Elevation.toast,
             modifier = Modifier
-                .widthIn(max = 560.dp)
+                .widthIn(max = Sizes.toast)
                 .fillMaxWidth()
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
                 // Outside the layer that moves, so that the finger is measured on the screen.
@@ -529,7 +644,7 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
                         onHold(false)
                         if (dragging) {
                             val speed = tracker.calculateVelocity().x
-                            val away = abs(offset.value) > width * TOAST_AWAY || abs(speed) > TOAST_FLING.toPx()
+                            val away = abs(offset.value) > width * TOAST_AWAY || abs(speed) > Gestures.TOAST_FLING * density
                             scope.launch {
                                 if (away) {
                                     val side = if (offset.value + speed * 0.05f >= 0f) 1f else -1f
@@ -551,29 +666,29 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
                     customActions = listOf(CustomAccessibilityAction(dismiss) { data.dismiss(); true })
                 },
         ) {
+            val action = data.visuals.actionLabel
             Row(
-                Modifier.heightIn(min = 56.dp).padding(start = Space.xl, end = Space.s),
+                Modifier
+                    .heightIn(min = Sizes.bar)
+                    .padding(start = Spacing.inset, end = if (action != null) Spacing.controlInset else Spacing.inset),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
                     data.visuals.message,
                     style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f).padding(vertical = Space.m + Space.xs),
+                    modifier = Modifier.weight(1f).padding(vertical = Spacing.row),
                 )
-                val action = data.visuals.actionLabel
                 if (action != null) {
-                    Spacer(Modifier.size(Space.s))
+                    Spacer(Modifier.size(Spacing.trail))
                     TextButton(
                         onClick = data::performAction,
                         shape = CircleShape,
                         colors = ButtonDefaults.textButtonColors(contentColor = palette.toastAction),
-                        contentPadding = PaddingValues(horizontal = Space.l, vertical = Space.m),
-                        modifier = Modifier.heightIn(min = 48.dp),
+                        contentPadding = PaddingValues(horizontal = Spacing.textButton, vertical = Spacing.reach),
+                        modifier = Modifier.heightIn(min = Sizes.touch),
                     ) {
                         Text(action, style = MaterialTheme.typography.labelLarge)
                     }
-                } else {
-                    Spacer(Modifier.size(Space.l))
                 }
             }
         }
@@ -583,5 +698,4 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
 private const val TOAST_SHORT = 4_000L
 private const val TOAST_WITH_ACTION = 7_000L
 private const val TOAST_AWAY = 0.35f
-private val TOAST_FLING = 900.dp
 private const val TOAST_FADE = 0.8f

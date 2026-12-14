@@ -204,7 +204,7 @@ class ExamplesTest {
         for (part in listOf("Living Room · Header", "Living Room · Media", "Living Room · Lights", "Living Room · Climate", "Living Room · Devices", "Kitchen · Header", "Bedroom · Lights")) {
             assertTrue(part, part in names)
         }
-        assertEquals(listOf("Icons", "Back", "Top bar", "Greeting", "Rooms", "Favorites · Header", "Favorites"), names.take(7))
+        assertEquals(listOf("Malu icons", "Back", "Top bar", "Greeting", "Rooms", "Favorites · Header", "Favorites"), names.take(7))
         assertEquals(listOf("More info", "Mini player", "Menu"), names.takeLast(3))
         assertTrue(html.contains("""<span class="name">Ceiling</span>"""))
         assertTrue(html.contains("""<span class="name">Room climate</span>"""))
@@ -309,7 +309,7 @@ class ExamplesTest {
         val blocks = Examples.create(english, Catalog(listOf(lamp)), Rooms.NONE, null)
         assertEquals(listOf("Malu style", "Malu script"), blocks.filter { it.kind != BlockKind.MODULE }.map { it.name })
         assertEquals(
-            listOf("Icons", "Back", "Greeting", "Rooms", "Favorites · Header", "Favorites", "Lights · Header", "Home · Header", "Home · Lights", "More info", "Menu"),
+            listOf("Malu icons", "Back", "Greeting", "Rooms", "Favorites · Header", "Favorites", "Lights · Header", "Home · Header", "Home · Lights", "More info", "Menu"),
             modules(blocks).map { it.name },
         )
         val html = page(blocks)
@@ -319,7 +319,7 @@ class ExamplesTest {
         checkViews(blocks, entities = listOf(lamp))
 
         val empty = Examples.create(english, Catalog(), Rooms.NONE, "Flat")
-        assertEquals(listOf("Icons", "Back", "Greeting", "Favorites · Header", "Favorites", "More info", "Menu"), modules(empty).map { it.name })
+        assertEquals(listOf("Malu icons", "Back", "Greeting", "Favorites · Header", "Favorites", "More info", "Menu"), modules(empty).map { it.name })
     }
 
     @Test

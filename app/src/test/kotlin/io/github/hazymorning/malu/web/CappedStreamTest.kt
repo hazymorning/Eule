@@ -3,6 +3,7 @@ package io.github.hazymorning.malu.web
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows
+import org.junit.Assert.fail
 import org.junit.Test
 import java.io.ByteArrayInputStream
 import java.io.IOException
@@ -20,7 +21,7 @@ class CappedStreamTest {
 
     @Test
     fun aLongerBodyEndsInAnError() {
-        assertThrows(IOException::class.java) { CappedStream(body(101), 100).readBytes() }
+        assertThrows(IOException::class.java) { CappedStream(body(101), 100).readBytes().let { fail("read ${it.size} bytes past the cap") } }
         val single = CappedStream(body(2), 1)
         single.read()
         assertThrows(IOException::class.java) { single.read() }

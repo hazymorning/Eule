@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
@@ -28,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
@@ -64,10 +67,15 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     val snackbars = remember { SnackbarHostState() }
     val server by graph.servers.server.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
-    var internal by rememberSaveable { mutableStateOf(server?.internalUrl.orEmpty()) }
-    var external by rememberSaveable { mutableStateOf(server?.externalUrl.orEmpty()) }
+    val internalField = rememberTextFieldState(server?.internalUrl.orEmpty())
+    val externalField = rememberTextFieldState(server?.externalUrl.orEmpty())
+    val internal = internalField.text.toString()
+    val external = externalField.text.toString()
     var internalError by remember { mutableStateOf<String?>(null) }
     var externalError by remember { mutableStateOf<String?>(null) }
+    // A changed address is a new question: the old answer goes.
+    LaunchedEffect(internalField) { snapshotFlow { internalField.text.toString() }.collect { internalError = null } }
+    LaunchedEffect(externalField) { snapshotFlow { externalField.text.toString() }.collect { externalError = null } }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
     // The network the dialog asks about: confirming goes to that network or to none.
     var confirmHome by rememberSaveable { mutableStateOf<String?>(null) }
@@ -115,8 +123,8 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     addressesSet = true,
                 )
             }
-            internal = local?.toString().orEmpty()
-            external = outside?.toString().orEmpty()
+            internalField.setTextAndPlaceCursorAtEnd(local?.toString().orEmpty())
+            externalField.setTextAndPlaceCursorAtEnd(outside?.toString().orEmpty())
             graph.connectNow()
             snackbars.showSnackbar(resources.getString(R.string.addresses_saved))
         }
@@ -153,22 +161,14 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                 SectionTitle(stringResource(R.string.connection_addresses))
                 Column(Modifier.padding(horizontal = Space.screen), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
                     Field(
-                        value = internal,
-                        onValueChange = {
-                            internal = it
-                            internalError = null
-                        },
+                        state = internalField,
                         label = stringResource(R.string.connection_internal),
                         placeholder = stringResource(R.string.connection_internal_placeholder),
                         error = internalError,
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
                     )
                     Field(
-                        value = external,
-                        onValueChange = {
-                            external = it
-                            externalError = null
-                        },
+                        state = externalField,
                         label = stringResource(R.string.connection_external),
                         placeholder = stringResource(R.string.connection_external_placeholder),
                         error = externalError,

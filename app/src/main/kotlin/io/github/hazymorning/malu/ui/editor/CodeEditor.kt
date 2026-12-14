@@ -41,8 +41,8 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.theme.CodeStyle
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
@@ -190,15 +190,19 @@ fun CodeEditor(
     val lines = remember(text) { text.count { it == '\n' } + 1 }
     val digits = lines.toString().length.coerceAtLeast(2)
     val gutterStyle = CodeStyle.copy(color = palette.inkFaint)
-    val gutterWidth = with(density) { (measurer.measure("0".repeat(digits), gutterStyle).size.width.toDp()) } + 20.dp
+    // The numbers stand right-aligned in the gutter, which keeps its room before them and towards the code.
+    val numbers = with(density) { measurer.measure("0".repeat(digits), gutterStyle).size.width.toDp() }
+    val before = Spacing.gutter
+    val gap = Spacing.gutterGap
+    val gutterWidth = numbers + before + gap
 
     Box(
         modifier
             .verticalScroll(scroll)
             .drawBehind {
                 val tops = layout?.tops ?: return@drawBehind
-                val right = gutterWidth.toPx() - 12.dp.toPx()
-                val top = 12.dp.toPx()
+                val right = gutterWidth.toPx() - gap.toPx()
+                val top = Spacing.codeTop.toPx()
                 val first = scroll.value - top
                 val last = scroll.value + scroll.viewportSize.toFloat()
                 for (index in tops.indices) {
@@ -224,7 +228,7 @@ fun CodeEditor(
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = gutterWidth, end = 16.dp, top = 12.dp, bottom = 48.dp)
+                .padding(start = gutterWidth, end = Spacing.codeEnd, top = Spacing.codeTop, bottom = Spacing.codeBottom)
                 // The placeholders' background, drawn before the field draws its selection and text over it.
                 .drawBehind { layout?.placeholderBackgrounds?.forEach { drawPath(it, palette.accentSoft) } }
                 .focusRequester(focusRequester)

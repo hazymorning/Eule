@@ -7,23 +7,18 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -35,12 +30,13 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.Setup
+import io.github.hazymorning.malu.content.cards
 import io.github.hazymorning.malu.data.Block
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.blocks.BlocksScreen
 import io.github.hazymorning.malu.ui.cards.AddCardScreen
 import io.github.hazymorning.malu.ui.dashboard.DashboardScreen
@@ -59,8 +55,8 @@ import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.SettingsTheme
-import io.github.hazymorning.malu.ui.theme.Space
 import io.github.hazymorning.malu.ui.theme.rememberSettingsPalette
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 
 /**
@@ -131,11 +127,25 @@ fun MaluUi(
         back()
         navigate(Route.Editor(block.id))
     }
-    val covered = top != null || setup != Setup.Done
+    // The start's layer stays until the page has drawn what the start brought, so that no half-drawn page shows.
+    var revealing by remember { mutableStateOf(false) }
+    LaunchedEffect(setup) {
+        if (setup != Setup.Done) {
+            revealing = true
+        } else if (revealing) {
+            if (graph.library.library.value.cards().isNotEmpty()) delay(REVEAL_WAIT)
+            revealing = false
+        }
+    }
+    // While the layer fades out, it keeps what it showed last.
+    var lastStart by remember { mutableStateOf<Setup>(Setup.Choose) }
+    SideEffect { if (setup != Setup.Done) lastStart = setup }
+    val layer = setup != Setup.Done || revealing
+    val covered = top != null || layer
     LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
     // A screen above the dashboard may be darker or lighter than the app; the system's bars follow it.
     val canvas = rememberSettingsPalette(look).canvas.toArgb()
-    val screenBackground = canvas.takeIf { signedIn && setup == Setup.Done && top != null }
+    val screenBackground = canvas.takeIf { signedIn && !layer && top != null }
     LaunchedEffect(screenBackground) { onScreenBackground(screenBackground) }
 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaluTheme.palette.canvas) {
@@ -161,13 +171,19 @@ fun MaluUi(
                 onFocused = { added = null },
                 onNavigate = navigate,
                 opening = opening,
-                onReady = onDashboardReady,
+                onReady = {
+                    if (graph.setup.value == Setup.Done) revealing = false
+                    onDashboardReady()
+                },
                 onBackground = onDashboardBackground,
             )
-            if (setup != Setup.Done) {
+            AnimatedVisibility(layer, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
                 // Its own surface covers the dashboard; the column only holds its words.
-                Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) { ReadingColumn { SetupScreen(graph, setup) } }
-            } else {
+                Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
+                    ReadingColumn { SetupScreen(graph, if (setup == Setup.Done) lastStart else setup) }
+                }
+            }
+            if (!layer) {
                 SettingsTheme(look) {
                     AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
                         if (route != null) {
@@ -184,7 +200,7 @@ fun MaluUi(
                 visible = saveFailed,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Space.m),
+                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Spacing.float),
             ) {
                 SaveFailedNotice()
             }
@@ -194,23 +210,12 @@ fun MaluUi(
 
 @Composable
 private fun SaveFailedNotice() {
-    val palette = MaluTheme.palette
-    Surface(
-        shape = CircleShape,
-        color = palette.raised,
-        contentColor = palette.danger,
-        shadowElevation = palette.cardElevation,
-        modifier = Modifier.padding(horizontal = Space.l).semantics { liveRegion = LiveRegionMode.Polite },
-    ) {
-        Row(
-            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
-        ) {
-            Icon(Icons.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(R.string.save_failed), style = MaterialTheme.typography.labelLarge)
-        }
-    }
+    FloatingNote(
+        text = stringResource(R.string.save_failed),
+        glyph = Icons.Warning,
+        contentColor = MaluTheme.palette.danger,
+        modifier = Modifier.padding(horizontal = Spacing.edge).semantics { liveRegion = LiveRegionMode.Polite },
+    )
 }
 
 /** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
@@ -260,3 +265,6 @@ private fun Page(graph: AppGraph, route: Route, moves: Moves) {
         is Route.Login -> LoginScreen(graph, route.url, onBack = back, onSignedIn = back)
     }
 }
+
+// The page normally reports itself drawn sooner.
+private const val REVEAL_WAIT = 1_500L

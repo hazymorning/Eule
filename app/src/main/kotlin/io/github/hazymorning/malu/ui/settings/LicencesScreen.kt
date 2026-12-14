@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,6 +34,7 @@ import androidx.core.net.toUri
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.ui.Card
 import io.github.hazymorning.malu.ui.ListRow
+import io.github.hazymorning.malu.ui.rememberSheetState
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Space
@@ -112,7 +112,7 @@ private fun LicenceSheet(part: ThirdParty, onDismiss: () -> Unit) {
     val text = remember(part) { paragraphs(assets.open(part.file).bufferedReader().use { it.readText() }) }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        sheetState = rememberSheetState(),
         containerColor = palette.raised,
         contentColor = palette.ink,
         tonalElevation = 0.dp,

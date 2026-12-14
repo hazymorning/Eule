@@ -129,13 +129,17 @@ fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, Stri
     )
 }
 
-private fun installFonts(graph: AppGraph, backup: Imported.Everything) {
+internal fun installFonts(graph: AppGraph, backup: Imported.Everything) {
     if (backup.fonts.isEmpty()) return
     graph.scope.launch(Dispatchers.IO) {
         // A broken or unwritable font is left out; it must not take the app down with it.
         for ((font, bytes) in Transfer.unpack(backup.fonts)) {
             val face = FontInfo.Face(font.family, font.weight, font.italic, font.format)
-            runCatching { graph.fonts.add(bytes, "${font.family}.${font.format}", face) }
+            try {
+                graph.fonts.add(bytes, "${font.family}.${font.format}", face)
+            } catch (e: Exception) {
+                continue
+            }
         }
     }
 }

@@ -12,7 +12,7 @@ enum class LanguageChoice(val tag: String?) { SYSTEM(null), ENGLISH("en"), GERMA
 
 @Serializable
 data class Settings(
-    /** The examples are created once, after the first login, and never again. */
+    /** How the dashboard starts was chosen, once after the first login; the name stays for the stored settings. */
     val examplesCreated: Boolean = false,
     /** The dashboard's background, so that the window matches it before the page is drawn. */
     val dashboardBackground: Int? = null,

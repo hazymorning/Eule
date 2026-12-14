@@ -16,20 +16,19 @@
     <string name="action_undo">Undo</string>
 
     <string name="welcome_title">Welcome to Malu</string>
-    <string name="welcome_message">Your Home Assistant as a dashboard you design yourself.</string>
+    <string name="welcome_message">A dashboard for your Home\u00A0Assistant. Design it yourself or take a ready-made one.</string>
     <string name="welcome_found">Found in your home network</string>
-    <string name="welcome_searching">Looking in your home network</string>
-    <string name="welcome_nothing_found">No Home Assistant found. Enter its address below.</string>
-    <string name="welcome_address">Or enter the address</string>
+    <string name="welcome_searching">Looking for Home\u00A0Assistant in your home network</string>
+    <string name="welcome_nothing_found">Nothing found in your home network</string>
     <string name="address_label">Address</string>
     <string name="address_placeholder" translatable="false">homeassistant.local:8123</string>
-    <string name="address_hint">At home http is fine; from outside it needs https.</string>
-    <string name="address_continue">Continue</string>
-    <string name="address_checking">Checking the address</string>
+    <string name="address_hint">The address you open Home\u00A0Assistant with in a browser.</string>
+    <string name="address_continue">Connect</string>
+    <string name="address_checking">Connecting</string>
     <string name="address_invalid">This doesn’t look like an address.</string>
     <string name="address_insecure">This address needs https. Plain http only works at home.</string>
     <string name="address_unreachable">%1$s can’t be reached. Check the address and that you’re on the same network.</string>
-    <string name="address_not_home_assistant">%1$s answers, but it isn’t Home Assistant.</string>
+    <string name="address_not_home_assistant">%1$s answers, but it isn’t Home\u00A0Assistant.</string>
     <string name="address_external_https">Addresses from outside need https.</string>
     <string name="address_required">Enter at least one address.</string>
 
@@ -43,10 +42,7 @@
     <string name="login_failed">Sign-in didn’t finish</string>
     <string name="login_failed_message">Try again.</string>
 
-    <string name="setup_running">Setting up your dashboard</string>
-    <string name="setup_running_message">From your rooms and devices.</string>
-    <string name="setup_failed">The dashboard couldn’t be created</string>
-    <string name="setup_failed_message">Home Assistant isn’t answering. Try again, or start empty.</string>
+    <string name="setup_failed">Home\u00A0Assistant isn’t answering</string>
     <string name="setup_skip">Start empty</string>
 
     <string name="dashboard_description" translatable="false">Dashboard</string>
@@ -57,8 +53,8 @@
     <string name="webview_missing_title">WebView is missing</string>
     <string name="webview_missing_message">The dashboard needs an up-to-date Android System WebView.</string>
     <string name="webview_missing_action">Open in Play Store</string>
-    <string name="dashboard_empty_title">Nothing here yet</string>
-    <string name="dashboard_empty_message">Add a card.</string>
+    <string name="dashboard_empty_title">No cards yet</string>
+    <string name="dashboard_empty_message">Add your first card or take the ready-made Malu dashboard.</string>
     <string name="dashboard_empty_action">Add a card</string>
 
     <string name="problem_entity">%1$s doesn’t exist in Home Assistant.</string>
@@ -119,7 +115,7 @@
 
     <string name="template_copy">Copy template for an AI</string>
     <string name="template_label">Malu template</string>
-    <string name="template_copied">Template copied</string>
+    <string name="template_copied">Template copied. Paste it into an AI chat and add what you’d like.</string>
     <string name="template_copied_without_entities">Template copied, without devices: Malu isn’t connected.</string>
     <string name="template_unknown">unknown</string>
     <string name="template_no_fonts">none yet</string>
@@ -221,7 +217,7 @@
     <string name="block_move_down">Move down</string>
     <string name="block_duplicate">Duplicate</string>
     <string name="edit_title">Edit dashboard</string>
-    <string name="edit_hint">Hold to move</string>
+    <string name="edit_hint">Tap to change, hold to move</string>
     <string name="edit_done">Done</string>
     <string name="edit_bin">Drag here to delete</string>
     <string name="edit_bin_release">Release to delete</string>
@@ -255,7 +251,7 @@
     <string name="card_none_found_message">No matching device.</string>
     <string name="card_no_catalog">Not connected</string>
     <string name="card_no_catalog_message">Devices appear once Malu is connected.</string>
-    <string name="card_style_missing">These cards need the Malu style, or they look plain.</string>
+    <string name="card_style_missing">Without it, these cards look plain.</string>
     <string name="card_style_add">Add the Malu style</string>
     <string name="card_style_added">Malu style added</string>
     <string name="block_export">Save as file</string>
@@ -276,8 +272,7 @@
     <string name="styles_starter">/* Applies to every module. */\n</string>
     <string name="modules_description">HTML for one card on the dashboard.</string>
     <string name="modules_empty">No modules yet</string>
-    <string name="modules_empty_message">Create your first card, or import a file.</string>
-    <string name="modules_new">New module</string>
+    <string name="modules_empty_message">Every card on the dashboard is a module.</string>
     <string name="modules_default_name">Module %1$d</string>
     <string name="modules_starter">&lt;h2>New module&lt;/h2>\n</string>
     <string name="scripts_description">JavaScript for the dashboard, with access to window.ha.</string>
@@ -320,15 +315,15 @@
     <string name="lint_placeholder_in_style">Placeholders only work in modules.</string>
     <string name="lint_script_error">Script error: %1$s</string>
 
-    <string name="examples_use">Load the default dashboard</string>
-    <string name="examples_title">Load the default dashboard?</string>
+    <string name="examples_use">Load the Malu dashboard</string>
+    <string name="examples_title">Load the Malu dashboard?</string>
     <string name="examples_message">It replaces your dashboard. Your current entries stay, switched off.</string>
     <string name="examples_confirm">Load</string>
-    <string name="examples_done">Default dashboard loaded</string>
+    <string name="examples_done">Malu dashboard loaded</string>
     <string name="examples_failed">This needs Malu to be connected</string>
     <string name="example_style">Malu style</string>
     <string name="example_script">Malu script</string>
-    <string name="example_icons">Icons</string>
+    <string name="example_icons">Malu icons</string>
     <string name="example_home">Home</string>
     <string name="example_back">Back</string>
     <string name="example_top">Top bar</string>

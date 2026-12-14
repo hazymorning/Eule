@@ -1,36 +1,180 @@
 package io.github.hazymorning.malu.ui.onboarding
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.Setup
-import io.github.hazymorning.malu.ui.StateMessage
+import io.github.hazymorning.malu.content.Imported
+import io.github.hazymorning.malu.content.Transfer
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
+import io.github.hazymorning.malu.ui.BandRow
+import io.github.hazymorning.malu.ui.QuietButton
+import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.settings.installFonts
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
+import kotlinx.coroutines.launch
 
-/** Shown once, while the examples are made from the user's entities. */
+/**
+ * Asked once, after the first login: start with the ready Malu dashboard, with an empty one, or with a backup.
+ * Everything can be made by hand, but nothing has to be.
+ */
 @Composable
 fun SetupScreen(graph: AppGraph, setup: Setup) {
-    Surface(Modifier.fillMaxSize().testTag("setup"), color = MaluTheme.palette.canvas) {
-        if (setup == Setup.Failed) {
-            StateMessage(
-                title = stringResource(R.string.setup_failed),
-                message = stringResource(R.string.setup_failed_message),
-                icon = Icons.Offline,
-                action = stringResource(R.string.action_try_again) to graph::runSetup,
-                secondary = stringResource(R.string.setup_skip) to graph::skipSetup,
-            )
-        } else {
-            StateMessage(
-                title = stringResource(R.string.setup_running),
-                message = stringResource(R.string.setup_running_message),
-                loading = true,
-            )
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val scope = rememberCoroutineScope()
+    val toasts = remember { SnackbarHostState() }
+    val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri == null) return@rememberLauncherForActivityResult
+        scope.launch {
+            fun say(message: Int) {
+                scope.launch { toasts.showSnackbar(resources.getString(message)) }
+            }
+            when (val imported = runCatching { Transfer.read(context, uri) }.getOrNull()) {
+                null -> say(R.string.import_unknown)
+                Imported.TooLarge -> say(R.string.import_too_large)
+                is Imported.Everything -> if (imported.blocks.isEmpty()) {
+                    say(R.string.import_unknown)
+                } else {
+                    installFonts(graph, imported)
+                    graph.startWith(imported.blocks)
+                }
+                is Imported.Single -> graph.startWith(listOf(imported.block))
+            }
         }
+    }
+    StartChoice(
+        setup = setup,
+        onMalu = graph::buildMaluDashboard,
+        onEmpty = graph::startEmpty,
+        onImport = { pick.launch(arrayOf("*/*")) },
+        toasts = toasts,
+    )
+}
+
+/** The choice itself, apart from what it does, so that each of its states can be looked at. */
+@Composable
+fun StartChoice(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit, onImport: () -> Unit, toasts: SnackbarHostState? = null) {
+    val building = setup is Setup.Building
+    Box(Modifier.fillMaxSize().testTag("setup")) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight)
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = Spacing.screen)
+                    .padding(top = Spacing.top, bottom = Spacing.section),
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) { Question(setup, onMalu, onEmpty) }
+                // The import waits at the bottom where there is room, and follows the choice where there is not.
+                Spacer(Modifier.weight(1f))
+                Spacer(Modifier.size(Spacing.section))
+                QuietButton(
+                    stringResource(R.string.import_backup_title),
+                    onClick = onImport,
+                    enabled = !building,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).testTag("start-import"),
+                )
+            }
+        }
+        if (toasts != null) Toasts(toasts, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
+}
+
+@Composable
+private fun Question(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit) {
+    val palette = MaluTheme.palette
+    val building = setup is Setup.Building
+    Image(
+        painterResource(R.drawable.brand_mark),
+        contentDescription = null,
+        colorFilter = ColorFilter.tint(palette.ink),
+        modifier = Modifier.size(Sizes.mark),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
+        Text(
+            stringResource(R.string.setup_title),
+            style = MaterialTheme.typography.headlineMedium,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(stringResource(R.string.setup_concept), style = MaterialTheme.typography.bodyLarge, color = palette.inkMuted)
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.sibling)) {
+        BandRow(
+            title = stringResource(R.string.setup_malu),
+            state = stringResource(
+                when (setup) {
+                    is Setup.Building -> if (setup.connecting) R.string.setup_connecting else R.string.setup_building
+                    Setup.Failed -> R.string.setup_failed
+                    else -> R.string.examples_use_line
+                },
+            ),
+            stateColor = if (setup == Setup.Failed) palette.danger else palette.inkMuted,
+            glyph = Icons.Modules,
+            busy = building,
+            onClick = onMalu,
+            onClickLabel = if (setup == Setup.Failed) stringResource(R.string.action_try_again) else null,
+            tag = if (setup == Setup.Choose) stringResource(R.string.setup_recommended) else null,
+            trailing = if (setup == Setup.Failed) {
+                { Icon(Icons.Refresh, contentDescription = null, tint = palette.inkMuted, modifier = Modifier.size(Sizes.glyph)) }
+            } else {
+                null
+            },
+            modifier = Modifier.testTag("start-malu").semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        BandRow(
+            title = stringResource(R.string.setup_skip),
+            state = stringResource(R.string.setup_skip_line),
+            glyph = Icons.Add,
+            enabled = !building,
+            onClick = onEmpty,
+            modifier = Modifier.testTag("start-empty"),
+        )
+        Text(
+            stringResource(R.string.setup_later),
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.inkMuted,
+            modifier = Modifier.padding(horizontal = Spacing.inset),
+        )
     }
 }

@@ -17,6 +17,7 @@ import io.github.hazymorning.malu.appupdate.UpdateController
 import io.github.hazymorning.malu.content.Cards
 import io.github.hazymorning.malu.content.Examples
 import io.github.hazymorning.malu.content.MaluStyle
+import io.github.hazymorning.malu.content.cards
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.CatalogStore
 import io.github.hazymorning.malu.data.DraftStore
@@ -45,6 +46,10 @@ import io.github.hazymorning.malu.ha.normalizeServerUrl
 import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.web.Following
 import io.github.hazymorning.malu.web.StorageCarry
+import java.io.File
+import java.io.IOException
+import java.time.Duration
+import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -73,16 +78,30 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
-import java.io.File
-import java.io.IOException
-import java.time.Duration
-import java.util.concurrent.TimeUnit
 
-/** What happens right after the first login. */
+/** How the dashboard starts, asked once after the first login. */
 sealed interface Setup {
+    /** Nothing to ask: the dashboard shows. */
     data object Done : Setup
-    data object Running : Setup
+
+    /** Signed in for the first time with an empty library: the person chooses how to start. */
+    data object Choose : Setup
+
+    /** The Malu dashboard is being built; [connecting] while Home Assistant is not connected yet. */
+    data class Building(val connecting: Boolean) : Setup
+
+    /** Building failed; the choice stays open. */
     data object Failed : Setup
+}
+
+/** What the dashboard says once, right after the start was chosen. */
+sealed interface StartNotice {
+    data object Built : StartNotice
+
+    /** The library was there before the first login, as Android restores it on a new phone. */
+    data object Restored : StartNotice
+
+    data class Imported(val count: Int) : StartNotice
 }
 
 /** Everything the app holds while it runs; one instance per process. */
@@ -154,6 +173,10 @@ class AppGraph(private val app: Application) {
     private val setupState = MutableStateFlow<Setup>(Setup.Done)
     val setup: StateFlow<Setup> = setupState.asStateFlow()
 
+    private val noticeState = MutableStateFlow<StartNotice?>(null)
+    /** What the dashboard says once the start is chosen, until it said it. */
+    val startNotice: StateFlow<StartNotice?> = noticeState.asStateFlow()
+
     private val tokenLock = Mutex()
     private var stopping: Job? = null
     @Volatile private var catalogFetchedAt = 0L
@@ -192,9 +215,9 @@ class AppGraph(private val app: Application) {
             // Unchanged copies of the style get its current release; dashboards from before the rename, its names.
             library.renew { block -> FormerName.rename(MaluStyle.renewal(block.content)?.let { block.copy(content = it) } ?: block) }
             if (FormerName.storagePending(app)) carryStorage()
+            // The app may have ended between the login and the choice; the question comes before the dashboard.
+            askStart()
             readyState.value = true
-            // The app may have ended between the login and the examples.
-            if (signedIn.value && !settings.settings.value.examplesCreated) runSetup()
         }
         scope.launch { connection.status.collect(::onStatus) }
         watchNetwork()
@@ -278,7 +301,7 @@ class AppGraph(private val app: Application) {
         connection.stop()
         signedInState.value = true
         connection.start()
-        if (!settings.settings.value.examplesCreated) runSetup()
+        askStart()
     }
 
     /** Logs out and forgets the server; the stylesheets, modules and scripts stay. */
@@ -313,6 +336,7 @@ class AppGraph(private val app: Application) {
         refusedPlain = null
         awayState.value = false
         setupState.value = Setup.Done
+        noticeState.value = null
         signedInState.value = false
     }
 
@@ -356,12 +380,28 @@ class AppGraph(private val app: Application) {
         return chain.proceed(request.newBuilder().url(next).build())
     }
 
-    fun runSetup() {
-        if (setupState.value == Setup.Running) return
-        setupState.value = Setup.Running
+    /**
+     * Asks once, after the first login, how the dashboard starts. A library that is already there, as Android restores
+     * it on a new phone, stays as it is; so does one that could not be read, which the dashboard explains.
+     */
+    private fun askStart() {
+        if (!signedIn.value || !library.loaded.value || settings.settings.value.examplesCreated || setupState.value != Setup.Done) return
+        val current = library.library.value
+        if (current.blocks.isEmpty() && !library.loadFailed.value) {
+            setupState.value = Setup.Choose
+            return
+        }
+        settings.update { it.copy(examplesCreated = true) }
+        if (current.cards().isNotEmpty()) noticeState.value = StartNotice.Restored
+    }
+
+    /** Starts with the Malu dashboard, built from the home's rooms and devices. */
+    fun buildMaluDashboard() {
+        if (setupState.value is Setup.Building) return
+        setupState.value = Setup.Building(connecting = connection.status.value !is ConnectionStatus.Connected)
         scope.launch {
             setupState.value = try {
-                createExamples()
+                if (createExamples()) noticeState.value = StartNotice.Built
                 Setup.Done
             } catch (e: CancellationException) {
                 throw e
@@ -371,21 +411,45 @@ class AppGraph(private val app: Application) {
         }
     }
 
-    fun skipSetup() {
+    /** Starts with an empty dashboard; the Malu dashboard stays a tap away. */
+    fun startEmpty() {
+        if (setupState.value is Setup.Building) return
         settings.update { it.copy(examplesCreated = true) }
         setupState.value = Setup.Done
     }
 
-    private suspend fun createExamples() {
-        if (settings.settings.value.examplesCreated) return
-        if (library.library.value.blocks.isEmpty()) {
-            withTimeoutOrNull(CONNECT_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
-            val known = catalog.refresh()
-            catalogFetchedAt = System.currentTimeMillis()
-            library.addAll(Examples.create(Cards.Texts(texts()), known, HomeReads.rooms(connection), locationName()))
-            library.flush()
-        }
+    /** Starts with the blocks of a backup or of a single file. */
+    fun startWith(blocks: List<Block>) {
+        if (setupState.value is Setup.Building || blocks.isEmpty()) return
+        library.addAll(blocks)
         settings.update { it.copy(examplesCreated = true) }
+        noticeState.value = StartNotice.Imported(blocks.size)
+        setupState.value = Setup.Done
+    }
+
+    /** The dashboard said what [startNotice] held. */
+    fun noticeShown() {
+        noticeState.value = null
+    }
+
+    /** Builds the Malu dashboard into an empty library; false when there was something in it, which then stays. */
+    private suspend fun createExamples(): Boolean {
+        if (settings.settings.value.examplesCreated) return false
+        if (library.library.value.blocks.isNotEmpty()) {
+            settings.update { it.copy(examplesCreated = true) }
+            return false
+        }
+        if (connection.status.value !is ConnectionStatus.Connected) {
+            setupState.value = Setup.Building(connecting = true)
+            withTimeoutOrNull(CONNECT_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
+        }
+        setupState.value = Setup.Building(connecting = false)
+        val known = catalog.refresh()
+        catalogFetchedAt = System.currentTimeMillis()
+        library.addAll(Examples.create(Cards.Texts(texts()), known, HomeReads.rooms(connection), locationName()))
+        library.flush()
+        settings.update { it.copy(examplesCreated = true) }
+        return true
     }
 
     /** Puts the example dashboard in place, keeping the old blocks switched off; returns them for undo. */
