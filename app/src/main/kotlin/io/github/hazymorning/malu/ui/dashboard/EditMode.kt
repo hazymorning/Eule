@@ -27,8 +27,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.data.Block
@@ -43,13 +46,16 @@ import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.web.EntityRefs
 
 @Composable
-internal fun EditBar(background: Color, ink: Color, muted: Color, onDone: () -> Unit) {
+internal fun EditBar(background: Color, ink: Color, muted: Color, onHeight: (Dp) -> Unit, onDone: () -> Unit) {
     val palette = MaluTheme.palette
+    val density = LocalDensity.current
     Surface(color = background, contentColor = ink, shadowElevation = if (palette.isDark) Elevation.none else Elevation.bar) {
         Row(
             Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
+                // Measured below the status bar: the page keeps as much room under the bar, also at a large font.
+                .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
                 .heightIn(min = Sizes.row)
                 .padding(start = Spacing.screen, end = Spacing.edge)
                 .padding(vertical = Spacing.row),

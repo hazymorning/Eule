@@ -6,7 +6,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -15,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.content.AiTemplate
@@ -36,15 +36,14 @@ internal typealias Say = (text: String, action: String?, onAction: () -> Unit) -
 internal fun LoadMaluDashboardRow(graph: AppGraph, say: Say) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    // The job ends with the screen and with the process, and so does the state that shows it.
-    var building by remember { mutableStateOf(false) }
+    // The job ends with the screen; one started elsewhere, such as on the empty dashboard, shows here too.
+    val building by graph.buildingExamples.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
 
     fun load() {
-        building = true
         scope.launch {
             try {
-                val previous = graph.useExamples()
+                val previous = graph.useExamples() ?: return@launch
                 say(resources.getString(R.string.examples_done), resources.getString(R.string.action_undo)) {
                     graph.library.replaceAll(previous)
                 }
@@ -52,8 +51,6 @@ internal fun LoadMaluDashboardRow(graph: AppGraph, say: Say) {
                 throw e
             } catch (e: Exception) {
                 say(resources.getString(R.string.examples_failed), null) {}
-            } finally {
-                building = false
             }
         }
     }

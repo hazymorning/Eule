@@ -109,6 +109,8 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.ceil
+import kotlin.math.max
 import kotlin.math.roundToInt
 
 @Composable
@@ -148,7 +150,8 @@ fun DashboardScreen(
     var chosen by rememberSaveable { mutableStateOf<String?>(null) }
     // A card just added: outlined on the page, its sheet closed, so that the person sees what they made.
     var marked by rememberSaveable { mutableStateOf<String?>(null) }
-    var building by remember { mutableStateOf(false) }
+    val building by graph.buildingExamples.collectAsStateWithLifecycle()
+    var editBar by remember { mutableStateOf(Sizes.editRoom) }
     var chosenLeads by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
     var naming by remember { mutableStateOf<Pair<String, String>?>(null) }
     var popups by remember { mutableStateOf(false) }
@@ -276,8 +279,10 @@ fun DashboardScreen(
         listOf(BlockKind.MODULE, BlockKind.SCRIPT).any { kind -> library.enabled(kind).any { SETTINGS_MARK in it.content } }
     }
     val ownSettings = reportedOwn ?: guessedOwn
+    // The edit bar grows with the font; the page keeps room for all of it, so that it never covers the first card.
+    val editRoom = max(EDIT_ROOM, ceil(editBar.value).toInt())
     val pageInsets = when {
-        editing -> insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM)
+        editing -> insets.copy(top = insets.top + editRoom, bottom = insets.bottom + ADD_ROOM)
         !ownSettings -> insets.copy(bottom = insets.bottom + SETTINGS_ROOM, room = SETTINGS_ROOM)
         else -> insets
     }
@@ -340,17 +345,14 @@ fun DashboardScreen(
     }
     fun loadMalu() {
         if (building) return
-        building = true
         uiScope.launch {
             try {
-                val previous = graph.useExamples()
+                val previous = graph.useExamples() ?: return@launch
                 say(resources.getString(R.string.examples_done)) { graph.library.replaceAll(previous) }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
                 tell(resources.getString(R.string.examples_failed))
-            } finally {
-                building = false
             }
         }
     }
@@ -435,7 +437,7 @@ fun DashboardScreen(
             exit = fadeOut() + slideOutVertically { -it / 2 },
             modifier = Modifier.align(Alignment.TopCenter),
         ) {
-            SettingsTheme(look) { EditBar(Color(base), barInk, barMuted) { onEditingChange(false) } }
+            SettingsTheme(look) { EditBar(Color(base), barInk, barMuted, onHeight = { editBar = it }) { onEditingChange(false) } }
         }
         AnimatedVisibility(
             visible = editing && !covered,

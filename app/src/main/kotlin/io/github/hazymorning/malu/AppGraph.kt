@@ -52,6 +52,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -176,6 +177,10 @@ class AppGraph(private val app: Application) {
     private val noticeState = MutableStateFlow<StartNotice?>(null)
     /** What the dashboard says once the start is chosen, until it said it. */
     val startNotice: StateFlow<StartNotice?> = noticeState.asStateFlow()
+
+    private val examplesState = MutableStateFlow(false)
+    /** Whether the Malu dashboard is being put in place, from whichever screen asked for it. */
+    val buildingExamples: StateFlow<Boolean> = examplesState.asStateFlow()
 
     private val tokenLock = Mutex()
     private var stopping: Job? = null
@@ -395,9 +400,12 @@ class AppGraph(private val app: Application) {
         if (current.cards().isNotEmpty()) noticeState.value = StartNotice.Restored
     }
 
+    /** Whether the question how to start is open: a start is taken from it once, and from nowhere else. */
+    private val asking: Boolean get() = setupState.value.let { it == Setup.Choose || it == Setup.Failed }
+
     /** Starts with the Malu dashboard, built from the home's rooms and devices. */
     fun buildMaluDashboard() {
-        if (setupState.value is Setup.Building) return
+        if (!asking) return
         setupState.value = Setup.Building(connecting = connection.status.value !is ConnectionStatus.Connected)
         scope.launch {
             setupState.value = try {
@@ -413,18 +421,22 @@ class AppGraph(private val app: Application) {
 
     /** Starts with an empty dashboard; the Malu dashboard stays a tap away. */
     fun startEmpty() {
-        if (setupState.value is Setup.Building) return
+        if (!asking) return
         settings.update { it.copy(examplesCreated = true) }
         setupState.value = Setup.Done
     }
 
-    /** Starts with the blocks of a backup or of a single file. */
-    fun startWith(blocks: List<Block>) {
-        if (setupState.value is Setup.Building || blocks.isEmpty()) return
-        library.addAll(blocks)
+    /**
+     * Starts with the blocks of a backup or of a single file; false when the start was chosen already, so that a second
+     * pick of the same file never puts its blocks in twice.
+     */
+    fun startWith(blocks: List<Block>): Boolean {
+        if (!asking || blocks.isEmpty()) return false
+        library.replaceAll(blocks)
         settings.update { it.copy(examplesCreated = true) }
         noticeState.value = StartNotice.Imported(blocks.size)
         setupState.value = Setup.Done
+        return true
     }
 
     /** The dashboard said what [startNotice] held. */
@@ -452,16 +464,34 @@ class AppGraph(private val app: Application) {
         return true
     }
 
-    /** Puts the example dashboard in place, keeping the old blocks switched off; returns them for undo. */
-    suspend fun useExamples(): List<Block> = withContext(Dispatchers.Default) {
-        val fresh = runCatching { catalog.refresh() }.getOrNull()
-        val known = fresh ?: catalog.catalog.value ?: throw NotConnectedException()
-        // Without a connection the rooms stay unknown, and the home shows as one room.
-        val rooms = if (fresh != null) HomeReads.rooms(connection) else Rooms.NONE
-        val examples = Examples.create(Cards.Texts(texts()), known, rooms, locationName())
-        val previous = library.library.value.blocks
-        library.replaceAll(previous.map { it.copy(enabled = false) } + examples)
-        previous
+    /**
+     * Puts the example dashboard in place, keeping the old blocks switched off; returns them for undo. While it is being
+     * put in place already, from this screen or another, it returns null, so that it never lands twice.
+     */
+    suspend fun useExamples(): List<Block>? {
+        if (!examplesState.compareAndSet(expect = false, update = true)) return null
+        try {
+            return withContext(Dispatchers.Default) {
+                val fresh = try {
+                    catalog.refresh()
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    null
+                }
+                val known = fresh ?: catalog.catalog.value ?: throw NotConnectedException()
+                // Without a connection the rooms stay unknown, and the home shows as one room.
+                val rooms = if (fresh != null) HomeReads.rooms(connection) else Rooms.NONE
+                val examples = Examples.create(Cards.Texts(texts()), known, rooms, locationName())
+                // Whoever asked may have gone, such as a closed screen: then the dashboard stays as it was.
+                ensureActive()
+                val previous = library.library.value.blocks
+                library.replaceAll(previous.map { it.copy(enabled = false) } + examples)
+                previous
+            }
+        } finally {
+            examplesState.value = false
+        }
     }
 
     /** Texts in the app's language, which before Android 13 may differ from the system's. */
@@ -469,7 +499,13 @@ class AppGraph(private val app: Application) {
 
     /** The name the server gives its home, for the dashboard's title. */
     private suspend fun locationName(): String? {
-        val config = runCatching { connection.request(buildJsonObject { put("type", "get_config") }) as? JsonObject }.getOrNull()
+        val config = try {
+            connection.request(buildJsonObject { put("type", "get_config") }) as? JsonObject
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
         return (config?.get("location_name") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() } ?: servers.server.value?.name
     }
 

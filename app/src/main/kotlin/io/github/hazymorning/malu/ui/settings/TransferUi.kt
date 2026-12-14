@@ -30,8 +30,8 @@ import io.github.hazymorning.malu.content.FontInfo
 import io.github.hazymorning.malu.content.Imported
 import io.github.hazymorning.malu.content.Transfer
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.QuietButton
-import io.github.hazymorning.malu.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 
@@ -113,7 +113,7 @@ fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, Stri
             })
         },
         dismissButton = {
-            Row(horizontalArrangement = Arrangement.spacedBy(Space.xs)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
                 QuietButton(stringResource(R.string.action_cancel), waiting::done)
                 QuietButton(stringResource(R.string.import_replace), {
                     waiting.done()

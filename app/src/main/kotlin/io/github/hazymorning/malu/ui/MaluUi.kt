@@ -180,7 +180,7 @@ fun MaluUi(
             AnimatedVisibility(layer, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
                 // Its own surface covers the dashboard; the column only holds its words.
                 Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
-                    ReadingColumn { SetupScreen(graph, if (setup == Setup.Done) lastStart else setup) }
+                    ReadingColumn { SetupScreen(graph, if (setup == Setup.Done) lastStart else setup, interactive = setup != Setup.Done) }
                 }
             }
             if (!layer) {

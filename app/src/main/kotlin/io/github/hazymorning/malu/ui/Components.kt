@@ -368,14 +368,18 @@ fun DiscardDialog(onDiscard: () -> Unit, onKeep: () -> Unit) {
 }
 
 @Composable
-fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
+fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true, busy: Boolean = false) {
     TextButton(
-        onClick = onClick,
+        onClick = { if (!busy) onClick() },
         modifier = modifier.heightIn(min = Sizes.touch),
         enabled = enabled,
         shape = CircleShape,
         contentPadding = PaddingValues(horizontal = Spacing.textButton, vertical = Spacing.reach),
     ) {
+        if (busy) {
+            CircularProgressIndicator(color = MaluTheme.palette.accent, strokeWidth = Sizes.stroke, modifier = Modifier.size(Sizes.spinner))
+            Spacer(Modifier.size(Spacing.inline))
+        }
         Text(text, style = MaterialTheme.typography.labelLarge)
     }
 }

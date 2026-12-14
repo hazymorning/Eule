@@ -22,8 +22,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -53,45 +56,62 @@ import kotlinx.coroutines.launch
 
 /**
  * Asked once, after the first login: start with the ready Malu dashboard, with an empty one, or with a backup.
- * Everything can be made by hand, but nothing has to be.
+ * Everything can be made by hand, but nothing has to be. Once [interactive] is false, as while the screen fades out
+ * after the start, it only shows what it showed last.
  */
 @Composable
-fun SetupScreen(graph: AppGraph, setup: Setup) {
+fun SetupScreen(graph: AppGraph, setup: Setup, interactive: Boolean = true) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
     val toasts = remember { SnackbarHostState() }
+    var importing by remember { mutableStateOf(false) }
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
-        if (uri == null) return@rememberLauncherForActivityResult
+        if (uri == null || importing) return@rememberLauncherForActivityResult
+        importing = true
         scope.launch {
             fun say(message: Int) {
                 scope.launch { toasts.showSnackbar(resources.getString(message)) }
             }
-            when (val imported = runCatching { Transfer.read(context, uri) }.getOrNull()) {
-                null -> say(R.string.import_unknown)
-                Imported.TooLarge -> say(R.string.import_too_large)
-                is Imported.Everything -> if (imported.blocks.isEmpty()) {
-                    say(R.string.import_unknown)
-                } else {
-                    installFonts(graph, imported)
-                    graph.startWith(imported.blocks)
+            try {
+                when (val imported = runCatching { Transfer.read(context, uri) }.getOrNull()) {
+                    null -> say(R.string.import_unknown)
+                    Imported.TooLarge -> say(R.string.import_too_large)
+                    is Imported.Everything -> when {
+                        imported.blocks.isEmpty() -> say(R.string.import_unknown)
+                        // The fonts come only with the blocks they belong to.
+                        graph.startWith(imported.blocks) -> installFonts(graph, imported)
+                    }
+                    is Imported.Single -> graph.startWith(listOf(imported.block))
                 }
-                is Imported.Single -> graph.startWith(listOf(imported.block))
+            } finally {
+                importing = false
             }
         }
     }
     StartChoice(
         setup = setup,
-        onMalu = graph::buildMaluDashboard,
-        onEmpty = graph::startEmpty,
-        onImport = { pick.launch(arrayOf("*/*")) },
+        onMalu = { if (interactive) graph.buildMaluDashboard() },
+        onEmpty = { if (interactive) graph.startEmpty() },
+        onImport = { if (interactive && !importing) pick.launch(arrayOf("*/*")) },
+        importing = importing,
         toasts = toasts,
     )
 }
 
-/** The choice itself, apart from what it does, so that each of its states can be looked at. */
+/**
+ * The choice itself, apart from what it does, so that each of its states can be looked at. While a file is [importing],
+ * nothing else can be chosen.
+ */
 @Composable
-fun StartChoice(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit, onImport: () -> Unit, toasts: SnackbarHostState? = null) {
+fun StartChoice(
+    setup: Setup,
+    onMalu: () -> Unit,
+    onEmpty: () -> Unit,
+    onImport: () -> Unit,
+    importing: Boolean = false,
+    toasts: SnackbarHostState? = null,
+) {
     val building = setup is Setup.Building
     Box(Modifier.fillMaxSize().testTag("setup")) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -105,7 +125,7 @@ fun StartChoice(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit, onImport:
                     .padding(horizontal = Spacing.screen)
                     .padding(top = Spacing.top, bottom = Spacing.section),
             ) {
-                Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) { Question(setup, onMalu, onEmpty) }
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) { Question(setup, importing, onMalu, onEmpty) }
                 // The import waits at the bottom where there is room, and follows the choice where there is not.
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.size(Spacing.section))
@@ -113,6 +133,7 @@ fun StartChoice(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit, onImport:
                     stringResource(R.string.import_backup_title),
                     onClick = onImport,
                     enabled = !building,
+                    busy = importing,
                     modifier = Modifier.align(Alignment.CenterHorizontally).testTag("start-import"),
                 )
             }
@@ -122,7 +143,7 @@ fun StartChoice(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit, onImport:
 }
 
 @Composable
-private fun Question(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit) {
+private fun Question(setup: Setup, importing: Boolean, onMalu: () -> Unit, onEmpty: () -> Unit) {
     val palette = MaluTheme.palette
     val building = setup is Setup.Building
     Image(
@@ -152,6 +173,7 @@ private fun Question(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit) {
             stateColor = if (setup == Setup.Failed) palette.danger else palette.inkMuted,
             glyph = Icons.Modules,
             busy = building,
+            enabled = !importing,
             onClick = onMalu,
             onClickLabel = if (setup == Setup.Failed) stringResource(R.string.action_try_again) else null,
             tag = if (setup == Setup.Choose) stringResource(R.string.setup_recommended) else null,
@@ -166,7 +188,7 @@ private fun Question(setup: Setup, onMalu: () -> Unit, onEmpty: () -> Unit) {
             title = stringResource(R.string.setup_skip),
             state = stringResource(R.string.setup_skip_line),
             glyph = Icons.Add,
-            enabled = !building,
+            enabled = !building && !importing,
             onClick = onEmpty,
             modifier = Modifier.testTag("start-empty"),
         )

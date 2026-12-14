@@ -160,8 +160,9 @@ fun WelcomeContent(
     Column(
         Modifier
             .fillMaxSize()
-            .verticalScroll(rememberScrollState())
+            // Outside the scroll, so that the room it scrolls in ends at the keyboard.
             .imePadding()
+            .verticalScroll(rememberScrollState())
             .systemBarsPadding()
             .padding(horizontal = Spacing.screen)
             .padding(top = Spacing.top, bottom = Spacing.section),
