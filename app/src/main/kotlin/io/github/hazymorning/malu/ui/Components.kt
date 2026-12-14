@@ -302,7 +302,8 @@ fun PrimaryButton(
                 Spacer(Modifier.size(Spacing.inline))
             }
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        // A large font wraps the label: its lines stay centered, as one line is.
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 
@@ -380,7 +381,7 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
             CircularProgressIndicator(color = MaluTheme.palette.accent, strokeWidth = Sizes.stroke, modifier = Modifier.size(Sizes.spinner))
             Spacer(Modifier.size(Spacing.inline))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge)
+        Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
 

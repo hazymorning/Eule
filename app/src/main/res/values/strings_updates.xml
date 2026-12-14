@@ -9,7 +9,6 @@
     <string name="updates_failed">Can’t reach GitHub</string>
     <string name="updates_look">Check for updates</string>
     <string name="updates_install">Install update</string>
-    <string name="updates_downloading_percent">%1$d %%</string>
     <string name="updates_at_start">Check at start</string>
 
     <!-- Messages -->

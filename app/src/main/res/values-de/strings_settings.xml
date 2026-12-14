@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Gruppen der Einstellungen -->
+    <string name="settings_group_dashboard">Dashboard</string>
+    <string name="settings_group_code">Code</string>
+    <string name="settings_group_general">Allgemein</string>
+
+    <!-- Zweite Zeilen der Einstellungen -->
+    <string name="settings_edit_dashboard_detail">Karten anordnen und hinzufügen</string>
+    <string name="settings_backup_detail">Speichern, teilen oder importieren</string>
+    <string name="blocks_none">Noch keine</string>
+    <string name="blocks_in_use">%1$d im Dashboard</string>
+    <string name="cards_in_use_hidden">%1$d im Dashboard · %2$d ausgeblendet</string>
+    <string name="blocks_in_use_off">%1$d im Dashboard · %2$d aus</string>
+
+    <!-- Updates -->
+    <string name="settings_updates">Updates</string>
+    <string name="updates_downloading_progress">Malu %1$s wird geladen · %2$d %%</string>
+    <string name="updates_at_start_detail">Malu fragt dafür bei GitHub nach</string>
+</resources>

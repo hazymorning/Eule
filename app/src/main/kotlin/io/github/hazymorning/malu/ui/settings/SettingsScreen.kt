@@ -5,179 +5,194 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.os.PersistableBundle
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.appupdate.UpdateMessages
 import io.github.hazymorning.malu.appupdate.UpdateState
+import io.github.hazymorning.malu.content.MaluStyle
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.data.Library
 import io.github.hazymorning.malu.data.ThemeChoice
+import io.github.hazymorning.malu.design.Spacing
+import io.github.hazymorning.malu.design.TypeTokens
 import io.github.hazymorning.malu.ha.ConnectionStatus
-import io.github.hazymorning.malu.ui.Card
-import io.github.hazymorning.malu.ui.Header
-import io.github.hazymorning.malu.ui.ListRow
-import io.github.hazymorning.malu.ui.NavRow
+import io.github.hazymorning.malu.ui.BandRow
+import io.github.hazymorning.malu.ui.GroupedPage
 import io.github.hazymorning.malu.ui.Route
-import io.github.hazymorning.malu.ui.Toasts
-import io.github.hazymorning.malu.ui.switchColors
+import io.github.hazymorning.malu.ui.SettingsGroup
+import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
-import io.github.hazymorning.malu.ui.theme.Space
 
+/** The sheets the settings open over themselves. */
+enum class SettingsSheet { THEME, LANGUAGE, UPDATES }
+
+/**
+ * The settings: the connection first, then what shapes the dashboard, its code, and the app itself. Each row says
+ * where it stands in its second line, so that most questions are answered without opening anything.
+ */
 @Composable
 fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit, onEditDashboard: () -> Unit) {
+    val context = LocalContext.current
     val library by graph.library.library.collectAsStateWithLifecycle()
+    val ready by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val update by graph.updates.state.collectAsStateWithLifecycle()
+    val palette = MaluTheme.palette
+    val scope = rememberCoroutineScope()
     val toasts = remember { SnackbarHostState() }
+    val say = sayer(scope, toasts)
+    var sheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
     UpdateMessages(toasts)
 
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
-            Header(title = stringResource(R.string.settings_title), onBack = onBack)
-            Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
-                Card(Modifier.fillMaxWidth()) {
-                    ListRow(
-                        title = stringResource(R.string.settings_edit_dashboard),
-                        icon = Icons.Edit,
-                        onClick = onEditDashboard,
-                    )
-                }
-                Card(Modifier.fillMaxWidth()) {
-                    listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
-                        NavRow(
-                            title = stringResource(kind.title),
-                            icon = kind.icon,
-                            value = library.of(kind).size.toString(),
-                            onClick = { onNavigate(Route.Blocks(kind)) },
-                            modifier = Modifier.testTag("open-${kind.name.lowercase()}"),
-                        )
-                    }
-                }
-                Card(Modifier.fillMaxWidth()) {
-                    NavRow(
-                        title = stringResource(R.string.settings_appearance),
-                        icon = Icons.Appearance,
-                        value = stringResource(settings.theme.label),
-                        onClick = { onNavigate(Route.Appearance) },
-                    )
-                    NavRow(
-                        title = stringResource(R.string.settings_backup),
-                        icon = Icons.Backup,
-                        onClick = { onNavigate(Route.Backup) },
-                    )
-                    NavRow(
-                        title = stringResource(R.string.settings_templates),
-                        icon = Icons.Templates,
-                        onClick = { onNavigate(Route.Templates) },
-                    )
-                }
-                Card(Modifier.fillMaxWidth()) {
-                    NavRow(
-                        title = stringResource(R.string.settings_server),
-                        icon = Icons.Home,
-                        value = stringResource(status.short),
-                        onClick = { onNavigate(Route.Connection) },
-                    )
-                }
-                Updates(graph, settings.lookForUpdates)
-                Card(Modifier.fillMaxWidth()) {
-                    NavRow(
-                        title = stringResource(R.string.licences),
-                        subtitle = stringResource(R.string.licences_detail),
-                        icon = Icons.Privacy,
-                        onClick = { onNavigate(Route.Licences) },
+    GroupedPage(
+        title = stringResource(R.string.settings_title),
+        onBack = onBack,
+        toasts = toasts,
+        foot = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { SignOff() } },
+    ) {
+        SettingsGroup {
+            band {
+                BandRow(
+                    title = stringResource(R.string.settings_server),
+                    state = statusText(status),
+                    stateColor = if (status == ConnectionStatus.LoginRequired) palette.danger else Color.Unspecified,
+                    glyph = Icons.Home,
+                    onClick = { onNavigate(Route.Connection) },
+                )
+            }
+        }
+        SettingsGroup(label = stringResource(R.string.settings_group_dashboard)) {
+            band {
+                BandRow(
+                    title = stringResource(R.string.settings_edit_dashboard),
+                    state = stringResource(R.string.settings_edit_dashboard_detail),
+                    glyph = Icons.Edit,
+                    onClick = onEditDashboard,
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.fonts_title),
+                    state = settings.dashboardFont ?: stringResource(R.string.fonts_default),
+                    glyph = Icons.Fonts,
+                    onClick = { onNavigate(Route.Fonts) },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.settings_backup),
+                    state = stringResource(R.string.settings_backup_detail),
+                    glyph = Icons.Backup,
+                    onClick = { onNavigate(Route.Backup) },
+                )
+            }
+            band { LoadMaluDashboardRow(graph, say) }
+        }
+        SettingsGroup(label = stringResource(R.string.settings_group_code)) {
+            listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
+                band {
+                    BandRow(
+                        title = stringResource(kind.title),
+                        // Until the dashboard is read, no count rather than a wrong one.
+                        state = if (ready) countLine(library, kind) else null,
+                        glyph = kind.icon,
+                        onClick = { onNavigate(Route.Blocks(kind)) },
+                        modifier = Modifier.testTag("open-${kind.name.lowercase()}"),
                     )
                 }
             }
-
-            Spacer(Modifier.size(Space.xxxl))
-            SignOff(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Space.l))
+            band { CopyTemplateRow(graph, say) }
         }
-        Toasts(toasts, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        SettingsGroup(label = stringResource(R.string.settings_group_general)) {
+            band {
+                BandRow(
+                    title = stringResource(R.string.settings_theme),
+                    state = stringResource(settings.theme.label),
+                    glyph = Icons.Appearance,
+                    onClick = { sheet = SettingsSheet.THEME },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.settings_language),
+                    state = stringResource(remember(settings) { Appearance.language(context, settings) }.label),
+                    glyph = Icons.Language,
+                    onClick = { sheet = SettingsSheet.LANGUAGE },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.settings_updates),
+                    state = updateLine(update, graph.version),
+                    stateColor = if (update == UpdateState.Failed) palette.danger else Color.Unspecified,
+                    glyph = Icons.Download,
+                    busy = update.busy,
+                    onClick = { sheet = SettingsSheet.UPDATES },
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.licences),
+                    state = stringResource(R.string.licences_detail),
+                    glyph = Icons.Privacy,
+                    onClick = { onNavigate(Route.Licences) },
+                )
+            }
+        }
+    }
+
+    val close = { sheet = null }
+    when (sheet) {
+        SettingsSheet.THEME -> ThemeSheet(graph, close)
+        SettingsSheet.LANGUAGE -> LanguageSheet(graph, close)
+        SettingsSheet.UPDATES -> UpdatesSheet(graph, close)
+        null -> Unit
     }
 }
 
+/** How many of a kind the dashboard uses, and how many it keeps aside. The Malu icons count as no card. */
 @Composable
-private fun Updates(graph: AppGraph, lookAtStart: Boolean) {
-    val updates = graph.updates
-    val state by updates.state.collectAsStateWithLifecycle()
-    val version = graph.version
-    val busy = state == UpdateState.Checking || state is UpdateState.Downloading
-    val palette = MaluTheme.palette
-    Card(Modifier.fillMaxWidth()) {
-        ListRow(
-            title = when (val now = state) {
-                UpdateState.Checking -> stringResource(R.string.updates_looking)
-                is UpdateState.Available -> stringResource(R.string.updates_install)
-                is UpdateState.Downloading -> stringResource(R.string.updates_downloading, now.update.version)
-                else -> stringResource(R.string.updates_look)
-            },
-            subtitle = when (val now = state) {
-                UpdateState.Newest -> stringResource(R.string.updates_version_newest, version)
-                is UpdateState.Available -> stringResource(R.string.updates_available, now.version)
-                is UpdateState.Downloading -> stringResource(R.string.updates_downloading_percent, (now.progress * PERCENT).toInt())
-                UpdateState.Failed -> stringResource(R.string.updates_failed)
-                else -> stringResource(R.string.updates_version, version)
-            },
-            subtitleColor = if (state == UpdateState.Failed) palette.danger else null,
-            icon = Icons.Download,
-            onClick = when (val now = state) {
-                is UpdateState.Available -> ({ updates.install(now) })
-                else -> if (busy) null else updates::checkNow
-            },
-            trailing = if (busy) ({ CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp)) }) else null,
-            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-        )
-        ListRow(
-            title = stringResource(R.string.updates_at_start),
-            icon = Icons.Refresh,
-            modifier = Modifier.toggleable(
-                value = lookAtStart,
-                role = Role.Switch,
-                onValueChange = { on -> graph.settings.update { it.copy(lookForUpdates = on) } },
-            ),
-            trailing = { Switch(checked = lookAtStart, onCheckedChange = null, colors = switchColors()) },
-        )
+private fun countLine(library: Library, kind: BlockKind): String {
+    val all = library.of(kind).filterNot { kind == BlockKind.MODULE && MaluStyle.isSprite(it.content) }
+    val used = all.count { it.enabled }
+    val aside = all.size - used
+    return when {
+        all.isEmpty() -> stringResource(R.string.blocks_none)
+        aside == 0 -> stringResource(R.string.blocks_in_use, used)
+        kind == BlockKind.MODULE -> stringResource(R.string.cards_in_use_hidden, used, aside)
+        else -> stringResource(R.string.blocks_in_use_off, used, aside)
     }
 }
-
-private const val PERCENT = 100
 
 // The lettering is drawn exactly as wide as the by-line below it, whatever size the phone sets its type in.
 @Composable
@@ -194,7 +209,7 @@ private fun SignOff(modifier: Modifier = Modifier) {
             )
             Text(
                 stringResource(R.string.settings_by),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 10.sp, lineHeight = 14.sp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = TypeTokens.signatureSize, lineHeight = TypeTokens.signatureLine),
                 color = palette.inkFaint,
                 maxLines = 1,
             )
@@ -203,7 +218,7 @@ private fun SignOff(modifier: Modifier = Modifier) {
     ) { (name, by), constraints ->
         val line = by.measure(constraints.copy(minWidth = 0, minHeight = 0))
         val lettering = name.measure(Constraints.fixedWidth(line.width))
-        val gap = Space.s.roundToPx()
+        val gap = Spacing.signature.roundToPx()
         layout(line.width, lettering.height + gap + line.height) {
             lettering.place(0, 0)
             line.place(0, lettering.height + gap)
@@ -229,9 +244,12 @@ val ThemeChoice.label: Int
 
 @Composable
 fun statusText(status: ConnectionStatus): String = when (status) {
-    is ConnectionStatus.Connected -> stringResource(R.string.status_connected, status.baseUrl.host)
+    is ConnectionStatus.Connected -> stringResource(R.string.status_connected, status.baseUrl.host.replace(".", ".$WRAP"))
     else -> stringResource(status.short)
 }
+
+// A width of nothing after each dot of an address: a large font then breaks it there, not inside a word.
+private const val WRAP = '​'
 
 fun copyToClipboard(context: Context, label: String, text: String, sensitive: Boolean = false): Boolean = try {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
@@ -257,6 +275,6 @@ val BlockKind.title: Int
 val BlockKind.icon
     get() = when (this) {
         BlockKind.STYLE -> Icons.Palette
-        BlockKind.MODULE -> Icons.Modules
+        BlockKind.MODULE -> Icons.Cards
         BlockKind.SCRIPT -> Icons.Code
     }

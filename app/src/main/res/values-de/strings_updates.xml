@@ -9,7 +9,6 @@
     <string name="updates_failed">GitHub nicht erreichbar</string>
     <string name="updates_look">Nach Updates suchen</string>
     <string name="updates_install">Update installieren</string>
-    <string name="updates_downloading_percent">%1$d %%</string>
     <string name="updates_at_start">Beim Start suchen</string>
 
     <!-- Meldungen -->
