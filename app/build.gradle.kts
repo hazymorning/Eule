@@ -76,6 +76,15 @@ tasks.register<Exec>("jsTest") {
     commandLine("sh", "-c", "npm ci --ignore-scripts --no-audit --no-fund --silent && node --test")
 }
 
+// The connection tests talk to the Home Assistant that start.sh pins: another pin, or another server, runs them again
+// instead of taking their results from the build cache.
+tasks.withType<Test>().configureEach {
+    inputs.file(rootProject.file("testing/home-assistant/start.sh"))
+        .withPropertyName("homeAssistant")
+        .withPathSensitivity(PathSensitivity.NONE)
+    inputs.property("homeAssistantUrl", providers.environmentVariable("HA_URL").orElse(""))
+}
+
 // Every gap and size is a role from :design; the app's own checks include that one.
 tasks.named("check") { dependsOn(":designCheck") }
 

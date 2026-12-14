@@ -52,6 +52,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
+      - name: Home Assistant stays pinned by digest
+        run: |
+          grep -Eq '^image=ghcr\.io/home-assistant/home-assistant:[0-9.]+@sha256:[0-9a-f]{64}$' testing/home-assistant/start.sh &&
+            grep -Eq '^docker run .* "\$image" ' testing/home-assistant/start.sh ||
+            { echo "::error::Pin the Home Assistant image in testing/home-assistant/start.sh by version and digest."; exit 1; }
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
       - name: Fetch the build's plugins
@@ -234,7 +239,11 @@ jobs:
             gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Malu ${tag#v}" --notes ""
           fi
       - name: Take the apps out of the run
-        # The release holds the signed app now; the public run would otherwise offer it to anyone for a day.
+        # The release holds the signed app now; the public run would otherwise offer it to anyone for a day. A cancelled
+        # run takes it out too; a failed one keeps it for a re-run of the job.
+        if: ${{ success() || cancelled() }}
+        # With pipefail, a list that fails fails the step instead of deleting nothing in silence.
+        shell: bash
         run: |
           gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" \
             --jq '.artifacts[] | select(.name == "signed" or .name == "unsigned") | .id' |

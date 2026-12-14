@@ -178,7 +178,7 @@
     <string name="home_network_this">This network</string>
     <string name="home_network_none">No network</string>
     <string name="home_network_yes">Your home: Malu uses the local address</string>
-    <string name="home_network_not_carried">Doesn’t reach the local address. Through a VPN, only an address in numbers works, such as 100.101.102.103</string>
+    <string name="home_network_not_carried">Your home, but this VPN doesn’t reach the local address: Malu only uses one in numbers here, such as 100.101.102.103</string>
     <string name="home_network_no">Not confirmed: encrypted addresses only</string>
     <string name="home_network_never">Encrypted addresses only</string>
     <string name="home_network_confirm">Confirm</string>
