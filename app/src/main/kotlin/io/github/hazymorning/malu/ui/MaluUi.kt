@@ -44,13 +44,11 @@ import io.github.hazymorning.malu.ui.editor.EditorScreen
 import io.github.hazymorning.malu.ui.onboarding.LoginScreen
 import io.github.hazymorning.malu.ui.onboarding.SetupScreen
 import io.github.hazymorning.malu.ui.onboarding.WelcomeScreen
-import io.github.hazymorning.malu.ui.settings.AppearanceScreen
 import io.github.hazymorning.malu.ui.settings.BackupScreen
 import io.github.hazymorning.malu.ui.settings.ConnectionScreen
 import io.github.hazymorning.malu.ui.settings.FontsScreen
 import io.github.hazymorning.malu.ui.settings.LicencesScreen
 import io.github.hazymorning.malu.ui.settings.SettingsScreen
-import io.github.hazymorning.malu.ui.settings.TemplatesScreen
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
@@ -247,9 +245,7 @@ private fun Page(graph: AppGraph, route: Route, moves: Moves) {
     val back = moves.back
     when (route) {
         Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = moves.editDashboard)
-        Route.Appearance -> AppearanceScreen(graph, onBack = back, onNavigate = navigate)
         Route.Backup -> BackupScreen(graph, onBack = back)
-        Route.Templates -> TemplatesScreen(graph, onBack = back)
         is Route.Blocks -> BlocksScreen(
             graph,
             route.kind,

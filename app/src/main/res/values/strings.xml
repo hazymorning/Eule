@@ -76,7 +76,6 @@
     <string name="language_english" translatable="false">English</string>
     <string name="language_german" translatable="false">Deutsch</string>
     <string name="settings_edit_dashboard">Edit dashboard</string>
-    <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_language">Language</string>
     <string name="fonts_title">Font</string>
@@ -106,7 +105,6 @@
     <string name="choice_system">System default</string>
     <string name="choice_light">Light</string>
     <string name="choice_dark">Dark</string>
-    <string name="settings_templates">Templates</string>
     <string name="settings_backup">Backup</string>
     <string name="backup_what">Cards, styles, scripts and fonts in one file, without your sign-in. It may name your rooms and devices.</string>
     <string name="settings_server">Home Assistant</string>
