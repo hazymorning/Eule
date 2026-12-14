@@ -13,7 +13,9 @@ mkdir -p "$config"
 cp "$(dirname "$0")/configuration.yaml" "$config/"
 echo "[]" > "$config/scenes.yaml"
 docker rm -f "$name" >/dev/null 2>&1 || true
-docker run -d --name "$name" -p 127.0.0.1:8123:8123 -v "$config:/config" ghcr.io/home-assistant/home-assistant:stable >/dev/null
+# One release, fixed by its digest: a tag that moves cannot change what the tests run against. Raise it on purpose.
+image=ghcr.io/home-assistant/home-assistant:2026.12.2@sha256:03c0f60f78b6957be16883a996aca11ba3b8bb9cdde4110e6f926a85cdcb2c6d
+docker run -d --name "$name" -p 127.0.0.1:8123:8123 -v "$config:/config" "$image" >/dev/null
 
 for _ in $(seq 1 240); do
   curl -fs "$url/api/onboarding" >/dev/null 2>&1 && break

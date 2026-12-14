@@ -190,6 +190,8 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
+      # Only to take the run's signed app out once the release holds it.
+      actions: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
@@ -231,3 +233,9 @@ jobs:
           else
             gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Malu ${tag#v}" --notes ""
           fi
+      - name: Take the apps out of the run
+        # The release holds the signed app now; the public run would otherwise offer it to anyone for a day.
+        run: |
+          gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" \
+            --jq '.artifacts[] | select(.name == "signed" or .name == "unsigned") | .id' |
+            xargs -r -I{} gh api -X DELETE "repos/$GH_REPO/actions/artifacts/{}"
