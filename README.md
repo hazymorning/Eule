@@ -14,8 +14,6 @@ Malu is a free, open-source Android app for Home Assistant dashboards. Anyone wh
   </picture>
 </p>
 
-<br>
-
 The picture shows the dashboard that comes with Malu, which sets itself up automatically from the areas and devices in Home Assistant. It's a remix of Origami, Google Home and a few others and can simply be used as it is. But because it's still just a web page, it can also be changed or replaced completely, for example by one written by an AI from an image, one shared by someone else, or one built from scratch.
 
 ## But... Why?
