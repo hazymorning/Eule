@@ -141,7 +141,7 @@ class PageHost private constructor(
     private var selected: String? = null
     /** The scroll position of the replaced page in CSS pixels, where the new one starts. */
     private var scrollTo = 0
-    /** The last touch or key press on the page, in [SystemClock.uptimeMillis]. */
+    /** The last touch, key press or click through an accessibility service on the page, in [SystemClock.uptimeMillis]. */
     private var lastInput = 0L
     private val context: Context get() = webView.context
 
@@ -256,6 +256,7 @@ class PageHost private constructor(
             lastInput = SystemClock.uptimeMillis()
             false
         }
+        (webView as? PageView)?.onUserInput = { lastInput = SystemClock.uptimeMillis() }
         // What a page writes to its console may name the home's states: outside a debug build it stays out of the log.
         val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         webView.webChromeClient = object : WebChromeClient() {
@@ -302,8 +303,9 @@ class PageHost private constructor(
             }
             "call" -> call(message, replyProxy)
             "read" -> read(message, replyProxy)
+            // Settings opens, and the phone buzzes, only right after a touch: a page cannot do either by itself.
             "settings" -> when {
-                message.flag("open") -> listener.onSettings()
+                message.flag("open") -> if (inUse()) listener.onSettings()
                 message["own"] is JsonPrimitive -> listener.onOwnSettings(message.flag("own"))
             }
             "problem" -> listener.onProblem(
@@ -317,8 +319,8 @@ class PageHost private constructor(
                     line = (message["line"] as? JsonPrimitive)?.intOrNull ?: 0,
                 ),
             )
-            "tap" -> webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            // Choosing, moving and removing modules only counts while the user edits the dashboard.
+            "tap" -> if (inUse()) webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
+            // Choosing, moving and removing modules only counts while the user edits the dashboard, removing only after a touch.
             "module" -> if (editing) message.text("id")?.let { id -> listener.onModule(id, message.texts("leads")) }
             "popups" -> listener.onPopups(message.flag("open"))
             "look" -> listener.onLook(readLook(message), message.flag("dark"))
@@ -329,7 +331,7 @@ class PageHost private constructor(
                 arranged = ids
                 listener.onOrder(ids)
             }
-            "remove" -> if (editing) message.text("id")?.let(listener::onRemove)
+            "remove" -> if (editing && inUse()) message.text("id")?.let(listener::onRemove)
         }
     }
 
@@ -384,11 +386,14 @@ class PageHost private constructor(
             target = data["target"] as JsonObject
             data = JsonObject(data - "target")
         }
-        // Checked here as well: a script that posts to the app directly passes the page's own check.
+        // Checked here as well: a script that posts to the app directly passes the page's own check. A preview runs
+        // code that is not on the dashboard yet, perhaps only pasted to look at it, so it never opens the home.
+        val opens = action !in READ_ONLY && opensHome(action, data, target)
         val refused = when {
+            opens && served?.preview == true -> HaError("preview", context.getString(R.string.problem_preview_home))
             action in READ_ONLY || inUse() -> null
             served?.preview == true -> HaError("preview", context.getString(R.string.problem_preview, action))
-            opensHome(action, data, target) -> HaError("touch", context.getString(R.string.problem_touch))
+            opens -> HaError("touch", context.getString(R.string.problem_touch))
             else -> null
         }
         scope.launch {
@@ -406,7 +411,7 @@ class PageHost private constructor(
         }
     }
 
-    /** Whether the user touched the page or pressed a key on it a moment ago, or is typing into it. */
+    /** Whether the user touched the page, pressed a key or clicked through TalkBack on it a moment ago, or is typing into it. */
     private fun inUse(): Boolean = SystemClock.uptimeMillis() - lastInput <= INPUT_WINDOW ||
         webView.hasFocus() && ViewCompat.getRootWindowInsets(webView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
 
@@ -660,7 +665,10 @@ class PageHost private constructor(
         private const val MOST_MESSAGE = 1 shl 20
         private const val MOST_REDIRECTS = 3
         // A document from Home Assistant, such as a picture in an iframe, runs in an origin of its own, not the page's.
-        private val FORWARDED_GUARD = mapOf("Content-Security-Policy" to "sandbox allow-scripts allow-forms allow-popups")
+        private val FORWARDED_GUARD = mapOf(
+            "Content-Security-Policy" to "sandbox allow-scripts allow-forms allow-popups",
+            "X-Content-Type-Options" to "nosniff",
+        )
         // No conditional headers: a WebResourceResponse cannot carry a 304, and the HTTP cache revalidates by itself.
         private val FORWARDED_REQUEST_HEADERS = listOf("Accept", "Range")
         private val FORWARDED_RESPONSE_HEADERS =
@@ -670,7 +678,7 @@ class PageHost private constructor(
         fun create(context: Context, graph: AppGraph, scope: CoroutineScope, listener: Listener): PageHost? {
             val webView = try {
                 if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return null
-                WebView(context)
+                PageView(context)
             } catch (e: Exception) {
                 return null
             }
@@ -743,8 +751,8 @@ private fun JsonObject.texts(key: String): List<String> =
 
 /**
  * Whether an action may open the home: unlocking a door, disarming the alarm, moving a garage door or another cover,
- * also through an action of another domain that names one. A page's script runs these only right after a touch, never
- * on its own, such as while nobody is home.
+ * opening a water valve, also through an action of another domain that names one. A page's script runs these only right
+ * after a touch, never on its own, such as while nobody is home.
  */
 internal fun opensHome(action: String, data: JsonObject, target: JsonObject?): Boolean {
     val named = listOfNotNull(data["entity_id"], target?.get("entity_id")).flatMap { ids ->
@@ -757,7 +765,7 @@ internal fun opensHome(action: String, data: JsonObject, target: JsonObject?): B
     return (named + action).any { it.trim().substringBefore('.') in GUARDED }
 }
 
-private val GUARDED = setOf("lock", "alarm_control_panel", "cover")
+private val GUARDED = setOf("lock", "alarm_control_panel", "cover", "valve")
 
 /** The address of a picture a page asks the app to fetch: http or https with a host, nothing else. */
 internal fun imageTarget(source: String?): HttpUrl? = source?.trim()?.toHttpUrlOrNull()?.takeIf { it.host.isNotEmpty() }

@@ -64,12 +64,14 @@ import io.github.hazymorning.malu.ui.theme.rememberSettingsPalette
 
 /**
  * The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups.
- * [opening] says whether the app's window is still to show its first frame; [onDashboardReady] lets it.
+ * With [openSettings], a first start shows Settings above it. [opening] says whether the app's window is still to
+ * show its first frame; [onDashboardReady] lets it.
  * [onScreenBackground] receives the background color of a screen shown above the dashboard, or null.
  */
 @Composable
 fun MaluUi(
     graph: AppGraph,
+    openSettings: Boolean,
     opening: () -> Boolean,
     onDashboardReady: () -> Unit,
     onDashboardBackground: (Int?) -> Unit,
@@ -80,7 +82,9 @@ fun MaluUi(
     val setup by graph.setup.collectAsStateWithLifecycle()
     val saveFailed by graph.library.saveFailed.collectAsStateWithLifecycle()
     val look = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardLook(isSystemInDarkTheme())
-    val stack = rememberSaveable(saver = RouteStackSaver) { mutableStateListOf() }
+    val stack = rememberSaveable(saver = RouteStackSaver) {
+        mutableStateListOf<Route>().apply { if (openSettings && graph.signedIn.value) add(Route.Settings) }
+    }
     var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
     LaunchedEffect(signedIn) {
         if (stackOwner != signedIn) {

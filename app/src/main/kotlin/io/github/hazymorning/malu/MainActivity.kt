@@ -57,6 +57,8 @@ class MainActivity : ComponentActivity() {
         val startScreen = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (savedInstanceState == null || restarted)
         started = true
         if (!startScreen) holdFirstFrame()
+        // The launcher's shortcut opens Settings above the dashboard, a way there that no page can hide.
+        val openSettings = savedInstanceState == null && intent?.action == OPEN_SETTINGS
         setContent {
             MaluTheme {
                 val palette = MaluTheme.palette
@@ -74,6 +76,7 @@ class MainActivity : ComponentActivity() {
                 }
                 MaluUi(
                     graph = graph,
+                    openSettings = openSettings,
                     opening = { opening },
                     onDashboardReady = ::dashboardReady,
                     onDashboardBackground = { color ->
@@ -167,6 +170,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         /** This process has shown the app before: a screen created now has saved state from here, not from an earlier run. */
         private var started = false
+
+        /** The action of the launcher's shortcut to Settings, in res/xml/shortcuts.xml. */
+        private const val OPEN_SETTINGS = "io.github.hazymorning.malu.SETTINGS"
 
         /** How long the start waits for the dashboard; a page that takes longer appears in the open window. */
         const val FIRST_FRAME_LIMIT = 3_000L

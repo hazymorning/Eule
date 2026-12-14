@@ -14,10 +14,11 @@ class GuardedActionsTest {
     private fun target(vararg ids: String) = buildJsonObject { putJsonArray("entity_id") { ids.forEach { add(JsonPrimitive(it)) } } }
 
     @Test
-    fun locksAlarmsAndCoversWaitForATouch() {
+    fun locksAlarmsCoversAndValvesWaitForATouch() {
         assertTrue(opensHome("lock.unlock", none, target("lock.front_door")))
         assertTrue(opensHome("alarm_control_panel.alarm_disarm", none, null))
         assertTrue(opensHome("cover.open_cover", none, target("cover.garage")))
+        assertTrue(opensHome("valve.open_valve", none, target("valve.main_water")))
     }
 
     @Test

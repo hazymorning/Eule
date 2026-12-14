@@ -4,6 +4,7 @@ import { readFileSync } from "node:fs";
 import { JSDOM, requestInterceptor } from "jsdom";
 
 const runtime = readFileSync(new URL("../../main/assets/web/runtime.js", import.meta.url), "utf8");
+const style = readFileSync(new URL("../../main/resources/malu/script.js", import.meta.url), "utf8");
 
 function light(state, brightness) {
   return { entity_id: "light.kitchen", state, attributes: { brightness, friendly_name: "Kitchen" } };
@@ -324,6 +325,44 @@ test("a placeholder in data-params stays one value: a name can neither add a key
   page.$("#lamp").click();
   assert.deepEqual(plain(page.calls().at(-1).data), { name: note, brightness: 42.5, flash: note, rgb_color: [255, 160, 80], on: true });
   assert.deepEqual(plain(page.calls().at(-1).target), { entity_id: "light.kitchen" }, "the action stays with its entity");
+});
+
+test("the more-info view takes back from storage only what it stores itself, and never as markup", async () => {
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a>
+      <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
+        <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
+      </section>`],
+    { states: { "light.kitchen": light("on", 128) } },
+  );
+  const { window } = page;
+  const planted = `"><img src=x onerror="hit()">`;
+  const keep = (state) => window.sessionStorage.setItem("malu.info", JSON.stringify({ ids: ["light.kitchen"], from: "home", ...state }));
+  keep({ name: planted, where: planted, tint: `lamp${planted}`, icon: `bulb${planted}`, status: planted, format: planted, action: planted });
+  window.location.hash = "#info";
+  await settle();
+  window.eval(style);
+  await wait(40);
+
+  const body = page.$(".info-body");
+  const tile = body.querySelector(".tile");
+  assert.ok(tile, "the light shows");
+  assert.equal(page.document.querySelectorAll("img, [onerror]").length, 0, "nothing stored becomes an element");
+  assert.equal(page.$(".info-name").textContent, planted, "the name is text");
+  assert.deepEqual([...tile.classList].filter((name) => !["tile", "wide", "meter"].includes(name)), ["media"]);
+  assert.equal(tile.getAttribute("data-action"), "light.toggle", "a stored action that is none falls back");
+  const status = tile.querySelector(".status");
+  assert.deepEqual([...status.childNodes].map((node) => node.dataset?.show), ["light.kitchen light"], "a stored markup status gives way to the live one");
+  assert.notEqual(status.textContent, "");
+
+  // What the view stores itself, a status of text and live values, shows again.
+  keep({ name: "Kitchen", tint: "lamp", status: ["Bright ", { show: "light.kitchen:brightness raw" }], action: "light.turn_on" });
+  window.dispatchEvent(new window.HashChangeEvent("hashchange"));
+  await wait(40);
+  const again = page.$(".info-body .tile");
+  assert.ok(again.classList.contains("lamp"));
+  assert.equal(again.getAttribute("data-action"), "light.turn_on");
+  assert.equal(again.querySelector(".status").textContent, "Bright 128");
 });
 
 test("a script gets a copy of an entity of its own, which follows each new and each expected state", async () => {

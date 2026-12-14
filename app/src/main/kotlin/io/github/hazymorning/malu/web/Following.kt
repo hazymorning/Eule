@@ -72,11 +72,14 @@ class Following(
 
     fun closeDraft(key: String) = drafts.update { it - key }
 
-    /** What page [key] uses: added to what it named before, or with [replace] instead of it, as after a reload. */
+    /**
+     * What page [key] uses: added to what it named before, or with [replace] instead of it, as after a reload. A page
+     * names at most [MOST_PER_PAGE], more than any home has, so that a page gone wrong cannot flood the connection.
+     */
     fun pageUses(key: String, ids: Set<String>, replace: Boolean) {
-        val valid = ids.filterTo(HashSet()) { EntityIdPattern.matches(it) }
+        val valid = ids.asSequence().filter { EntityIdPattern.matches(it) }.take(MOST_PER_PAGE).toHashSet()
         pages.update { all ->
-            val next = if (replace) valid else all[key].orEmpty() + valid
+            val next = if (replace) valid else (all[key].orEmpty() + valid).take(MOST_PER_PAGE).toSet()
             if (next.isEmpty()) all - key else all + (key to next)
         }
     }
@@ -86,6 +89,7 @@ class Following(
         // Long enough for the page to ask for what it opens right after it appears.
         private const val EARLIER_GRACE = 5_000L
         private const val EARLIER_LIMIT = 30_000L
+        private const val MOST_PER_PAGE = 10_000
 
         /** What the enabled blocks of [library] use, from when it and the stored [catalog] are read. */
         fun inLibrary(library: LibraryStore, catalog: CatalogStore): Flow<Set<String>> = flow {

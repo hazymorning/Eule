@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings from the launcher, also when a dashboard hides its way there. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:icon="@drawable/shortcut_settings"
+        android:shortcutId="settings"
+        android:shortcutShortLabel="@string/settings_title">
+        <intent
+            android:action="io.github.hazymorning.malu.SETTINGS"
+            android:targetClass="io.github.hazymorning.malu.MainActivity"
+            android:targetPackage="io.github.hazymorning.zuhause" />
+    </shortcut>
+</shortcuts>

@@ -1054,15 +1054,47 @@
   };
   const HOLD = 480;
 
+  // Storage outlasts the page that wrote it, so the info view takes back only what it stores itself and never
+  // markup: a status is kept as its text and the live values in it.
+  const stored = (value) => (typeof value === "string" ? value : "");
+  function checked(state) {
+    return {
+      ids: state.ids,
+      name: stored(state.name),
+      where: stored(state.where),
+      tint: TINTS.includes(state.tint) ? state.tint : "media",
+      icon: /^[\da-z-]+$/.test(stored(state.icon)) ? state.icon : "",
+      status: Array.isArray(state.status) ? state.status.filter((part) => typeof part === "string" || typeof part?.show === "string") : [],
+      format: Object.hasOwn(FORMATS, stored(state.format)) ? state.format : "state",
+      action: valid(state.action) ? state.action : "",
+      params: stored(state.params),
+      from: stored(state.from),
+      scroll: Number.isFinite(state.scroll) ? state.scroll : 0,
+      stack: Array.isArray(state.stack) ? state.stack : [],
+    };
+  }
   const readInfo = () => {
     try {
       const state = JSON.parse(sessionStorage.getItem(INFO));
-      return state && Array.isArray(state.ids) && state.ids.every(valid) ? state : null;
+      return state && Array.isArray(state.ids) && state.ids.length && state.ids.every(valid) ? checked(state) : null;
     } catch (error) {
       return null;
     }
   };
   const writeInfo = (state) => sessionStorage.setItem(INFO, JSON.stringify(state));
+  function statusOf(element) {
+    const parts = [];
+    const walk = (node) => {
+      for (const child of node.childNodes) {
+        if (child.nodeType === Node.TEXT_NODE) parts.push(child.data);
+        else if (child.nodeType === Node.ELEMENT_NODE && child.dataset?.show) parts.push({ show: child.dataset.show });
+        else if (child.nodeType === Node.ELEMENT_NODE) walk(child);
+      }
+    };
+    if (element) walk(element);
+    return parts;
+  }
+  const statusMarkup = (parts) => parts.map((part) => (typeof part === "string" ? esc(part) : `<span data-show="${esc(part.show)}"></span>`)).join("");
 
   function placeOf(card, name) {
     const marked = card.closest("[data-where]")?.dataset.where;
@@ -1088,7 +1120,7 @@
       where: placeOf(card, name),
       tint: TINTS.find((tint) => card.classList.contains(tint)) || TINT_OF[domainOf(ids[0])] || "media",
       icon: card.querySelector(".icon use")?.getAttribute("href")?.slice(1) || "",
-      status: card.querySelector(".status")?.innerHTML || "",
+      status: statusOf(card.querySelector(".status")),
       format: shown[0]?.split(":")[0] === ids[0] ? shown[1] || "state" : "state",
       action: (source.dataset.action || card.dataset.action || "").trim(),
       params: source.dataset.params || card.dataset.params || "",
@@ -1233,7 +1265,7 @@
   function tile({ id, action, params, tint, icon, name, status, wide = true, fill, drag: dragged, meter, where, extra = {} }) {
     const tag = action ? "button" : "div";
     const classes = ["tile", tint, wide && "wide", meter && "meter"].filter(Boolean).join(" ");
-    return `<${tag} class="${classes}"${attributes({ "data-entity": id, "data-action": action, "data-params": params, "data-drag": dragged, "data-where": where, role: meter && dragged ? "slider" : null, ...extra })}>`
+    return `<${tag} class="${esc(classes)}"${attributes({ "data-entity": id, "data-action": action, "data-params": params, "data-drag": dragged, "data-where": where, role: meter && dragged ? "slider" : null, ...extra })}>`
       + `${fill ? `<span class="fill" style="${esc(fill)}"></span>` : ""}${svg(icon || "dots")}`
       + `<span class="text"><span class="name">${esc(name)}</span><span class="status">${status}</span></span></${tag}>`;
   }
@@ -1254,17 +1286,17 @@
   };
   function lineChart(id, tint) {
     const format = formatOf(ha.entity(id));
-    return `<div class="chart ${tint}" data-chart="${esc(id)}" data-kind="line" data-format="${format}">`
+    return `<div class="chart ${esc(tint)}" data-chart="${esc(id)}" data-kind="line" data-format="${format}">`
       + `<div class="head"><span class="value">${live(id, format)}</span><span class="range"></span></div>`
       + `<svg viewBox="0 0 300 96" preserveAspectRatio="none" aria-hidden="true"><path class="area"/><path class="line"/></svg>${axis()}</div>`;
   }
   function bandChart(id, tint, { word: active = T.onWord, none = T.alwaysOff, format = "state", states = "" } = {}) {
-    return `<div class="chart ${tint}"${attributes({ "data-chart": id, "data-kind": "band", "data-word": active, "data-none": none, "data-format": format, "data-states": states })}>`
+    return `<div class="chart ${esc(tint)}"${attributes({ "data-chart": id, "data-kind": "band", "data-word": active, "data-none": none, "data-format": format, "data-states": states })}>`
       + `<div class="head"><span class="value">–</span><span class="range">${esc(T.lastHours(HOURS))}</span></div>`
       + `<div class="band"><svg viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true"></svg></div>${axis()}<p class="changes"></p></div>`;
   }
   function listChart(id, tint) {
-    return `<div class="chart ${tint}" data-chart="${esc(id)}" data-kind="list" data-format="state">`
+    return `<div class="chart ${esc(tint)}" data-chart="${esc(id)}" data-kind="list" data-format="state">`
       + `<div class="head"><span class="value">${live(id, "state")}</span><span class="range"></span></div><p class="changes"></p></div>`;
   }
 
@@ -1449,7 +1481,7 @@
     }
     if (list.length) parts.push(block(T.speed, chips(list)));
     if (typeof a.oscillating === "boolean") {
-      parts.push(block(T.oscillate, grid([`<button class="tile wide ${state.tint}"${attributes({ "data-oscillate": id, "data-match": { attribute: "oscillating", value: true, of: id } })}>`
+      parts.push(block(T.oscillate, grid([`<button class="tile wide ${esc(state.tint)}"${attributes({ "data-oscillate": id, "data-match": { attribute: "oscillating", value: true, of: id } })}>`
         + `${svg("fan")}<span class="text"><span class="name">${esc(T.oscillate)}</span><span class="status">${live(`${id}:oscillating`, "yes")}</span></span></button>`])));
     }
     if (Array.isArray(a.preset_modes) && a.preset_modes.length) {
@@ -1462,7 +1494,7 @@
   function climateBlocks(state, entity) {
     const [id, ...sensors] = state.ids;
     const a = entity.attributes;
-    const parts = [block("", `<div class="grid"><div class="tile wide ${state.tint}" data-entity="${esc(id)}"><span class="press">${svg(state.icon || "heat")}`
+    const parts = [block("", `<div class="grid"><div class="tile wide ${esc(state.tint)}" data-entity="${esc(id)}"><span class="press">${svg(state.icon || "heat")}`
       + `<span class="text"><span class="name">${esc(state.name)}</span><span class="status">${live(id, "thermostat")}</span></span></span>`
       + (number(a.temperature) === null ? "" : `<span class="keys"><button class="round key" data-step="${esc(id)} -1" aria-label="${esc(T.cooler)}">${svg("minus")}</button>`
         + `<button class="round key" data-step="${esc(id)} 1" aria-label="${esc(T.warmer)}">${svg("plus")}</button></span>`)
@@ -1522,7 +1554,7 @@
         || (!numeric ? T.state : state.ids.length > 1 ? nameOf(id) : T.history);
       const tint = { temperature: "heat", humidity: "air", moisture: "air", battery: "life" }[a.device_class] || state.tint;
       if (a.device_class === "timestamp") {
-        return block(title, `<div class="chart ${tint}"><div class="head"><span class="value">${live(id, "when")}</span><span class="range">${live(id, "ago")}</span></div></div>`);
+        return block(title, `<div class="chart ${esc(tint)}"><div class="head"><span class="value">${live(id, "when")}</span><span class="range">${live(id, "ago")}</span></div></div>`);
       }
       return block(title, numeric ? lineChart(id, tint) : listChart(id, tint));
     });
@@ -1703,7 +1735,9 @@
     const [id] = state.ids;
     const entity = ha.entity(id);
     const build = BUILDERS[domainOf(id)] || plainBlocks;
-    body.innerHTML = entity ? build(state, entity).filter(Boolean).join("") : `<p class="hint" data-missing>${esc(T.missing)}</p>`;
+    body.innerHTML = entity
+      ? build({ ...state, status: statusMarkup(state.status) }, entity).filter(Boolean).join("")
+      : `<p class="hint" data-missing>${esc(T.missing)}</p>`;
     all("[data-forecast]", body).forEach(fillForecast);
     for (const holder of all("[data-todo]", body)) {
       fillTodo(holder);

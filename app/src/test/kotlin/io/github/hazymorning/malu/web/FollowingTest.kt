@@ -66,4 +66,16 @@ class FollowingTest {
         advanceTimeBy(1_000)
         assertEquals(listOf(blocks, blocks + "light.a" + "light.b"), followed)
     }
+
+    @Test
+    fun aPageThatNamesEverythingFollowsNoMoreThanAnyHomeHas() = runTest {
+        val following = following()
+        following.resume(emptySet())
+        runCurrent()
+        val named = (0 until 25_000).map { "sensor.s$it" }
+        following.pageUses("page", named.take(15_000).toSet(), replace = false)
+        following.pageUses("page", named.drop(15_000).toSet(), replace = false)
+        advanceTimeBy(1_000)
+        assertEquals(blocks.size + 10_000, followed.last().size)
+    }
 }

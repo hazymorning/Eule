@@ -71,6 +71,7 @@
     <string name="problem_failed">%1$s didn’t work: %2$s</string>
     <string name="problem_preview">The preview only runs %1$s after a tap.</string>
     <string name="problem_touch">It only runs right after a tap.</string>
+    <string name="problem_preview_home">The preview never switches locks, alarms, covers or valves.</string>
     <string name="problem_script">Script error: %1$s</string>
     <string name="problem_link">No app can open %1$s.</string>
     <string name="problem_not_connected">Not connected. Try again in a moment.</string>
