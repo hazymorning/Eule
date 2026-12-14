@@ -1,0 +1,48 @@
+package io.github.hazymorning.malu.content
+
+import java.security.MessageDigest
+
+/** The default dashboard style, shipped as resources and copied into a library as ordinary blocks. */
+object MaluStyle {
+    val STYLESHEET: String by lazy { read("style.css") }
+    val SCRIPT: String by lazy { read("script.js") }
+
+    /** SVG symbols that cards draw with `<use href="#name"/>`. */
+    val ICONS: String by lazy { read("icons.html") }
+
+    /** Tells the Malu stylesheet apart from the user's own. */
+    const val MARK = "Malu style:"
+
+    /**
+     * SHA-256 hashes of the stylesheets and scripts that earlier releases wrote into libraries. When a file changes,
+     * the hash of the version it replaces joins these, so that unchanged copies get the update.
+     */
+    private val EARLIER_STYLESHEETS = setOf(
+        "59c3b3ca3e75be9196782cfa377c35cf0df7651b760c3ccd285eadeef8a62e64", // 0.1.0
+        "c39d51805892385c832bbdbfc4b20b9f14fa73a13a8c1f1808659ca62692c7d7", // 0.1.1 test builds
+        "ea2041ba7e603f57eafcfce0690664efacef2245512af9c1d014390b2f004e82",
+    )
+    private val EARLIER_SCRIPTS = setOf(
+        "047971bf002271eca2e65058331eed277d4eee637c404b17092e1db2c8eb960a", // 0.1.0
+        "c29c48922ec861bb8809d63ef5a255dd67afb896900c4b32abd8feb4c0e94c1c", // 0.1.1 test builds
+        "fefe019b7cbd09d74756b7a351f32d2484318a15325cc691edb7e5599a52b796",
+        "bcb394badea644b4f238b607038c0ea7ef568601eade190785c18e4710347f67",
+        "777c5871980b3078253a151a0338a2023a6f6f966c9a3f931b5d5bc1c105f884",
+    )
+
+    /** The current text for [content] when it is an earlier release of the stylesheet or the script, unchanged. */
+    fun renewal(content: String): String? {
+        // Earlier releases began their files with the app's former name, so the hash alone decides.
+        val hash = MessageDigest.getInstance("SHA-256").digest(content.toByteArray()).toHexString()
+        return when (hash) {
+            in EARLIER_STYLESHEETS -> STYLESHEET
+            in EARLIER_SCRIPTS -> SCRIPT
+            else -> null
+        }?.takeIf { it != content }
+    }
+
+    private fun read(name: String): String {
+        val stream = checkNotNull(MaluStyle::class.java.classLoader?.getResourceAsStream("malu/$name")) { "malu/$name is missing" }
+        return stream.use { it.readBytes().decodeToString() }
+    }
+}

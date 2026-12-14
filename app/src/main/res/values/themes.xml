@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <style name="Base.Theme.Balm" parent="android:Theme.Material.Light.NoActionBar">
+    <style name="Base.Theme.Malu" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:windowBackground">@color/canvas</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
@@ -8,5 +8,5 @@
         <item name="android:windowLightNavigationBar">true</item>
     </style>
 
-    <style name="Theme.Balm" parent="Base.Theme.Balm" />
+    <style name="Theme.Malu" parent="Base.Theme.Malu" />
 </resources>

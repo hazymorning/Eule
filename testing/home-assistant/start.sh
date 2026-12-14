@@ -2,11 +2,11 @@
 # Starts Home Assistant with its demo entities in Docker on port 8123, onboarded with the test user.
 set -euo pipefail
 
-name=balm-ha
+name=malu-ha
 url=http://localhost:8123
-config="${HA_CONFIG_DIR:-${RUNNER_TEMP:-/tmp}/balm-ha-config}"
-user="${HA_USERNAME:-balm}"
-password="${HA_PASSWORD:-balm-test-password}"
+config="${HA_CONFIG_DIR:-${RUNNER_TEMP:-/tmp}/malu-ha-config}"
+user="${HA_USERNAME:-malu}"
+password="${HA_PASSWORD:-malu-test-password}"
 
 rm -rf "$config"
 mkdir -p "$config"
@@ -23,7 +23,7 @@ done
 json() { python3 -c "import json, sys; print(json.load(sys.stdin)['$1'])"; }
 post() { curl -fsS -X POST -H 'Content-Type: application/json' "$@"; }
 
-code=$(post -d "{\"client_id\": \"$url/\", \"name\": \"Balm Test\", \"username\": \"$user\", \"password\": \"$password\", \"language\": \"en\"}" \
+code=$(post -d "{\"client_id\": \"$url/\", \"name\": \"Malu Test\", \"username\": \"$user\", \"password\": \"$password\", \"language\": \"en\"}" \
   "$url/api/onboarding/users" | json auth_code)
 token=$(curl -fsS -X POST -d "grant_type=authorization_code&code=$code&client_id=$url/" "$url/auth/token" | json access_token)
 post -H "Authorization: Bearer $token" -d '{}' "$url/api/onboarding/core_config" >/dev/null

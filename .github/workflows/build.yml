@@ -15,8 +15,8 @@ concurrency:
 
 env:
   HA_URL: http://localhost:8123
-  HA_USERNAME: balm
-  HA_PASSWORD: balm-test-password
+  HA_USERNAME: malu
+  HA_PASSWORD: malu-test-password
 
 jobs:
   check:
@@ -28,17 +28,19 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
-      - name: Libraries get the changed Balm style
-        # A library keeps its copy of the style; BalmStyle renews an unchanged one only if it knows the release's hash.
-        # The newest release counts, whether or not this branch holds its tag.
+      - name: Libraries get the changed Malu style
+        # A library keeps its copy of the style; MaluStyle renews an unchanged one only if it knows the release's hash.
+        # The newest release counts, whether or not this branch holds its tag; its folder may have had another name.
         run: |
           release=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
           [ -n "$release" ] || exit 0
           for file in style.css script.js; do
-            old=$(git show "$release:app/src/main/resources/balm/$file" | sha256sum | cut -c1-64)
-            [ "$old" = "$(sha256sum < "app/src/main/resources/balm/$file" | cut -c1-64)" ] && continue
-            grep -q "\"$old\"" app/src/main/kotlin/io/github/hazymorning/balm/content/BalmStyle.kt ||
-              { echo "::error::$file changed since $release; add $old to BalmStyle."; exit 1; }
+            then=$(git ls-tree -r --name-only "$release" -- app/src/main/resources | grep "/$file\$" | head -n 1)
+            [ -n "$then" ] || continue
+            old=$(git show "$release:$then" | sha256sum | cut -c1-64)
+            [ "$old" = "$(sha256sum < "app/src/main/resources/malu/$file" | cut -c1-64)" ] && continue
+            grep -q "\"$old\"" app/src/main/kotlin/io/github/hazymorning/malu/content/MaluStyle.kt ||
+              { echo "::error::$file changed since $release; add $old to MaluStyle."; exit 1; }
           done
       - uses: actions/setup-java@v4
         with:
@@ -132,7 +134,7 @@ jobs:
           printf '%s' "$SIGNING_KEYSTORE" | base64 -d > "$key/release.p12"
           printf '%s' "$SIGNING_PASSWORD" | tr -d '\r\n' > "$key/release.password"
           version=$("$tools/aapt2" dump badging app-release-unsigned.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          apk="Balm-$version.apk"
+          apk="Malu-$version.apk"
           "$tools/zipalign" -p -f 4 app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" sign --ks "$key/release.p12" --ks-pass "file:$key/release.password" --ks-key-alias release \
             --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
@@ -144,11 +146,11 @@ jobs:
           [ -f previous.apk ] || exit 0
           tools="$ANDROID_HOME/build-tools/36.0.0"
           key() { "$tools/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256 digest'; }
-          [ "$(key previous.apk)" = "$(key Balm-*.apk)" ] || { echo "::error::The app is signed with another key than the previous release."; exit 1; }
+          [ "$(key previous.apk)" = "$(key Malu-*.apk)" ] || { echo "::error::The app is signed with another key than the previous release."; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: signed
-          path: Balm-*.apk
+          path: Malu-*.apk
           if-no-files-found: error
 
   publish:
@@ -170,22 +172,26 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
-            gh release upload "$GITHUB_REF_NAME" Balm-*.apk --clobber
+            gh release upload "$GITHUB_REF_NAME" Malu-*.apk --clobber
           else
-            gh release create "$GITHUB_REF_NAME" Balm-*.apk --verify-tag --title "Balm ${GITHUB_REF_NAME#v}" --notes ""
+            gh release create "$GITHUB_REF_NAME" Malu-*.apk --verify-tag --title "Malu ${GITHUB_REF_NAME#v}" --notes ""
           fi
       - name: Offer the app as the draft of its version
         # A branch's tested build waits as the draft release of its version; once published, its tag marks this commit.
         if: startsWith(github.ref, 'refs/heads/')
         run: |
-          apk=$(ls Balm-*.apk)
-          version=${apk#Balm-}
+          apk=$(ls Malu-*.apk)
+          version=${apk#Malu-}
           tag="v${version%.apk}"
           if [ "$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null)" = "false" ]; then
             echo "::notice::$tag is released already; a new test build needs a new version."
           elif gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "$apk" --clobber
-            gh release edit "$tag" --target "$GITHUB_SHA"
+            # The draft holds this one app only, under the app's current name.
+            for other in $(gh release view "$tag" --json assets --jq '.assets[].name | select(endswith(".apk"))'); do
+              [ "$other" = "$apk" ] || gh release delete-asset "$tag" "$other" --yes
+            done
+            gh release edit "$tag" --target "$GITHUB_SHA" --title "Malu ${tag#v}"
           else
-            gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Balm ${tag#v}" --notes ""
+            gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Malu ${tag#v}" --notes ""
           fi

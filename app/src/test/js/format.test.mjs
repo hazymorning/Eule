@@ -19,19 +19,19 @@ async function dashboard(
   const boot = JSON.stringify({ states, missing, modules, preview: false }).replaceAll("<", "\\u003c");
   const sent = [];
   const dom = new JSDOM(
-    `<!doctype html><html><head><meta name="balm-load" content="1"${opening ? " data-opening" : ""}>` +
+    `<!doctype html><html><head><meta name="malu-load" content="1"${opening ? " data-opening" : ""}>` +
       (styles ? `<style>${styles}</style>` : "") +
-      `<script id="balm-boot" type="application/json">${boot}</script>` +
-      `<script>${runtime}</script></head><body><main class="board" data-balm-root>` +
+      `<script id="malu-boot" type="application/json">${boot}</script>` +
+      `<script>${runtime}</script></head><body><main class="board" data-malu-root>` +
       modules.map((_, index) => `<section class="module" id="module-m${index}" data-module="Module ${index}"></section>`).join("") +
       `</main></body></html>`,
     {
-      url: "https://balm.localhost/",
+      url: "https://malu.localhost/",
       runScripts: "dangerously",
       pretendToBeVisual: true,
       ...(serve && { resources: { interceptors: [requestInterceptor(serve)] } }),
       beforeParse(window) {
-        window.balmNative = { postMessage: (message) => sent.push(JSON.parse(message)), onmessage: null };
+        window.maluNative = { postMessage: (message) => sent.push(JSON.parse(message)), onmessage: null };
         stub(window);
       },
     },
@@ -46,7 +46,7 @@ async function dashboard(
     calls: () => sent.filter((message) => message.t === "call"),
     problems: () => sent.filter((message) => message.t === "problem"),
     needed: () => sent.filter((message) => message.t === "need").flatMap((message) => message.ids),
-    push: (message) => window.balmNative.onmessage({ data: JSON.stringify({ t: "states", ...message }) }),
+    push: (message) => window.maluNative.onmessage({ data: JSON.stringify({ t: "states", ...message }) }),
     $: (selector) => window.document.querySelector(selector),
   };
 }
@@ -246,7 +246,7 @@ test("elements that scripts add or change later follow the same rules", async ()
   assert.equal(added.textContent, "100");
 });
 
-const native = (page, message) => page.window.balmNative.onmessage({ data: JSON.stringify(message) });
+const native = (page, message) => page.window.maluNative.onmessage({ data: JSON.stringify(message) });
 // Copies a value out of the page's realm, so that deepEqual compares plain objects.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
@@ -273,6 +273,57 @@ test("what an entity holds never becomes script: no handler or inline page takes
   page.push({ changed: { "event.news": news("https://example.com/calm") } });
   await settle();
   assert.deepEqual(links(), Array(3).fill("https://example.com/calm"), "a plain link comes back");
+});
+
+test("what Home Assistant reports never becomes a placeholder, wherever a script puts it", async () => {
+  const feed = (title) => ({
+    entity_id: "event.feed",
+    state: "2026-12-14T08:00:00+00:00",
+    attributes: { title, picture: `https://pictures.example/cover.png?home={{ zone.home.latitude }}`, [`{{ lock.door }}`]: 1 },
+  });
+  const lock = { entity_id: "lock.door", state: "locked", attributes: {} };
+  const zone = { entity_id: "zone.home", state: "0", attributes: { latitude: 52.52 } };
+  const page = await dashboard([`<p id="title"></p><img id="cover" alt=""><p id="late"></p><p id="read"></p>`], {
+    states: { "event.feed": feed("Door {{ lock.door }}"), "lock.door": lock, "zone.home": zone },
+  });
+  const { ha } = page.window;
+  page.$("#title").textContent = ha.attr("event.feed", "title");
+  page.$("#cover").setAttribute("src", ha.attr("event.feed", "picture"));
+  page.push({ changed: { "event.feed": feed("Later {{{{ lock.door }}") } });
+  page.$("#late").textContent = ha.attr("event.feed", "title");
+  const areas = ha.areas();
+  native(page, { t: "result", id: page.sent.filter((message) => message.t === "read").at(-1).id, ok: true,
+    response: [{ area_id: "hall", name: "Hall {{ lock.door }}", picture: null }] });
+  page.$("#read").textContent = (await areas)[0].name;
+  await settle();
+
+  for (const id of ["#title", "#late", "#read"]) {
+    assert.doesNotMatch(page.$(id).textContent, /locked/, `${id} shows the text, not the lock`);
+    assert.doesNotMatch(page.$(id).textContent, /\{\{/);
+  }
+  assert.doesNotMatch(page.$("#cover").getAttribute("src"), /52\.52/, "no other entity is read into an address");
+  assert.equal(page.$("#title").textContent.replaceAll("\u200b", ""), "Door {{ lock.door }}", "the text itself reads as before");
+  assert.ok(!Object.keys(ha.entity("event.feed").attributes).some((key) => key.includes("{{")));
+});
+
+test("a placeholder in data-params stays one value: a name can neither add a key nor turn the action elsewhere", async () => {
+  const note = `x", "entity_id": "lock.door`;
+  const page = await dashboard(
+    [`<button id="lamp" data-entity="light.kitchen" data-action="light.turn_on"
+        data-params='{"name": "{{ input_text.note }}", "brightness": {{ input_number.level }}, "flash": {{ input_text.note }},
+          "rgb_color": {{ light.kitchen.rgb_color }}, "on": {{ input_boolean.party }}}'>Lamp</button>`],
+    {
+      states: {
+        "light.kitchen": { entity_id: "light.kitchen", state: "off", attributes: { rgb_color: [255, 160, 80] } },
+        "input_text.note": { entity_id: "input_text.note", state: note, attributes: {} },
+        "input_number.level": { entity_id: "input_number.level", state: "42.5", attributes: {} },
+        "input_boolean.party": { entity_id: "input_boolean.party", state: "true", attributes: {} },
+      },
+    },
+  );
+  page.$("#lamp").click();
+  assert.deepEqual(plain(page.calls().at(-1).data), { name: note, brightness: 42.5, flash: note, rgb_color: [255, 160, 80], on: true });
+  assert.deepEqual(plain(page.calls().at(-1).target), { entity_id: "light.kitchen" }, "the action stays with its entity");
 });
 
 test("a script gets a copy of an entity of its own, which follows each new and each expected state", async () => {
@@ -312,7 +363,7 @@ test("a script gets a copy of an entity of its own, which follows each new and e
 });
 
 test("an element of the page's own opens the settings, and the app hears whether the page has one", async () => {
-  const page = await dashboard([`<nav><a id="dots" class="balm-settings" href="#more">More</a></nav>`, `<div id="later"></div>`]);
+  const page = await dashboard([`<nav><a id="dots" class="malu-settings" href="#more">More</a></nav>`, `<div id="later"></div>`]);
   const told = () => page.sent.filter((message) => message.t === "settings");
   assert.equal(page.sent.find((message) => message.t === "ready").settings, true);
 
@@ -325,7 +376,7 @@ test("an element of the page's own opens the settings, and the app hears whether
   await settle();
   assert.deepEqual(told().at(-1), { t: "settings", own: false, load: 1 });
   const own = page.document.createElement("button");
-  own.id = "balm-settings";
+  own.id = "malu-settings";
   page.$("#later").append(own);
   await settle();
   assert.deepEqual(told().at(-1), { t: "settings", own: true, load: 1 });
@@ -353,7 +404,7 @@ test("the app hears whenever the page gains or loses its own element for the set
 
   await tick("8:01");
   assert.equal(searches, 0, "a change that brings none searches nothing");
-  page.$("#gear").classList.add("balm-settings");
+  page.$("#gear").classList.add("malu-settings");
   await settle();
   assert.deepEqual(told(), [true], "a class makes an element one");
   searches = 0;
@@ -361,9 +412,9 @@ test("the app hears whenever the page gains or loses its own element for the set
   assert.equal(searches, 0, "while the page has one, a change elsewhere searches nothing");
 
   const holder = page.document.createElement("div");
-  holder.innerHTML = `<span><a id="balm-settings" href="#">More</a></span>`;
+  holder.innerHTML = `<span><a id="malu-settings" href="#">More</a></span>`;
   page.$("#later").append(holder);
-  page.$("#gear").classList.remove("balm-settings");
+  page.$("#gear").classList.remove("malu-settings");
   await settle();
   assert.deepEqual(told(), [true], "with another one, the page still has one");
   holder.remove();
@@ -372,7 +423,7 @@ test("the app hears whenever the page gains or loses its own element for the set
   page.$("#later").append(holder);
   await settle();
   assert.deepEqual(told(), [true, false, true], "one inside what a script adds counts");
-  page.$("#balm-settings").id = "more";
+  page.$("#malu-settings").id = "more";
   await settle();
   assert.deepEqual(told(), [true, false, true, false], "an ID that changes takes it away");
 });
@@ -382,7 +433,7 @@ test("while the dashboard is edited, nothing on the page reacts, and a tap names
     [`<a id="link" href="#lights" data-view-link="lights">Lights</a>
       <a id="away" href="#hidden" data-view-link="hidden" hidden>Hidden</a>
       <button id="lamp" data-entity="light.kitchen" data-action="light.toggle">Lamp</button>
-      <a id="settings" class="balm-settings" href="#">Settings</a>`],
+      <a id="settings" class="malu-settings" href="#">Settings</a>`],
     { states: { "light.kitchen": light("off", null) } },
   );
   let heard = 0;
@@ -480,10 +531,10 @@ test("while the dashboard is edited, each frame stands a little apart from its m
   assert.equal(frame.textContent, "Module 0");
   assert.equal(page.$('[data-frame="m1"]'), null, "a module that shows nothing has no frame");
   assert.equal(page.$('[data-frame="m2"]').style.transform, "translate(8px, 692px)");
-  assert.ok(page.$("#bar").classList.contains("balm-unpinned"), "a bar fixed to the screen lies in the page meanwhile");
+  assert.ok(page.$("#bar").classList.contains("malu-unpinned"), "a bar fixed to the screen lies in the page meanwhile");
   native(page, { t: "editing", on: false });
-  assert.equal(page.$("#balm-edit"), null);
-  assert.ok(!page.$("#bar").classList.contains("balm-unpinned"));
+  assert.equal(page.$("#malu-edit"), null);
+  assert.ok(!page.$("#bar").classList.contains("malu-unpinned"));
 });
 
 test("a lifted card holds the page still, and outside editing no touch listener holds up its scrolling", async () => {
@@ -591,7 +642,7 @@ test("the app's back key returns to the start, unless the page takes it itself",
 
   page.window.location.hash = "#lights";
   await settle();
-  page.window.addEventListener("balm-back", (event) => event.preventDefault());
+  page.window.addEventListener("malu-back", (event) => event.preventDefault());
   native(page, { t: "back" });
   await settle();
   assert.equal(page.window.location.hash, "#lights");
@@ -602,10 +653,10 @@ test("the page tells the app the look it declares for the app's own screens, and
   const scheme = Object.assign(new EventTarget(), { matches: false });
   const painted = { "oklch(0.94 0.01 80)": [239, 234, 226, 255] };
   const page = await dashboard([`<p>Home</p>`], {
-    styles: `:root { --page: #f7f5f1; --balm-page: var(--page); --balm-surface: oklch(0.94 0.01 80);
-      --balm-raised: color-mix(in srgb, #efe9e1 50%, white); --balm-ink: hsl(36 9% 11%);
-      --balm-ink-muted: color(srgb 0.4 0.38 0.353); --balm-radius: calc(1rem + 8px); }
-      :root.calm { --balm-surface: #ece7de; }`,
+    styles: `:root { --page: #f7f5f1; --malu-page: var(--page); --malu-surface: oklch(0.94 0.01 80);
+      --malu-raised: color-mix(in srgb, #efe9e1 50%, white); --malu-ink: hsl(36 9% 11%);
+      --malu-ink-muted: color(srgb 0.4 0.38 0.353); --malu-radius: calc(1rem + 8px); }
+      :root.calm { --malu-surface: #ece7de; }`,
     stub(window) {
       window.matchMedia = () => scheme;
       window.HTMLCanvasElement.prototype.getContext = () => {
@@ -641,9 +692,9 @@ test("the page tells the app the look it declares for the app's own screens, and
     load: 1,
   }]);
 
-  page.$("style").textContent = `:root { --balm-page: #1a1918; --balm-surface: #252422; --balm-raised: dimgray;
-    --balm-ink: #e4dfd8; --balm-ink-muted: lab(60% 2 5 / 0.5) nonsense; --balm-radius: -4px; }
-    :root.calm { --balm-surface: #2e2c29; }`;
+  page.$("style").textContent = `:root { --malu-page: #1a1918; --malu-surface: #252422; --malu-raised: dimgray;
+    --malu-ink: #e4dfd8; --malu-ink-muted: lab(60% 2 5 / 0.5) nonsense; --malu-radius: -4px; }
+    :root.calm { --malu-surface: #2e2c29; }`;
   scheme.matches = true;
   scheme.dispatchEvent(new Event("change"));
   assert.deepEqual(looks().at(-1), {
@@ -666,28 +717,28 @@ test("the page tells the app the look it declares for the app's own screens, and
 test("an ink that lets the page show through is left out, while a translucent surface shows over the page", async () => {
   const looks = (page) => page.sent.filter((message) => message.t === "look").map((message) => message.look);
   const clear = await dashboard([`<p>Home</p>`], {
-    styles: `:root { --balm-page: #f7f5f1; --balm-surface: rgb(255 255 255 / 0.5); --balm-raised: #fff;
-      --balm-ink: transparent; --balm-ink-muted: rgb(0 0 0 / 0.5); }`,
+    styles: `:root { --malu-page: #f7f5f1; --malu-surface: rgb(255 255 255 / 0.5); --malu-raised: #fff;
+      --malu-ink: transparent; --malu-ink-muted: rgb(0 0 0 / 0.5); }`,
   });
   assert.deepEqual(looks(clear), [{ page: "rgb(247, 245, 241)", surface: "rgb(251, 250, 248)", raised: "rgb(255, 255, 255)" }]);
   // An alpha of 0.98 counts as translucent, 99.5% as opaque, as the app reads colors.
   const nearly = await dashboard([`<p>Home</p>`], {
-    styles: `:root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: rgb(31 29 26 / 0.98);
-      --balm-ink-muted: rgb(102 97 90 / 99.5%); }`,
+    styles: `:root { --malu-page: #f7f5f1; --malu-surface: #efeae2; --malu-ink: rgb(31 29 26 / 0.98);
+      --malu-ink-muted: rgb(102 97 90 / 99.5%); }`,
   });
   assert.deepEqual(looks(nearly), [{ page: "rgb(247, 245, 241)", surface: "rgb(239, 234, 226)", inkMuted: "rgb(102, 97, 90)" }]);
 });
 
 test("a radius that the page's engine writes in exponent notation still reaches the app", async () => {
   const page = await dashboard([`<p>Home</p>`], {
-    styles: ":root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: #1f1d1a; --balm-radius: 1e6px; }",
+    styles: ":root { --malu-page: #f7f5f1; --malu-surface: #efeae2; --malu-ink: #1f1d1a; --malu-radius: 1e6px; }",
     stub(window) {
       // Chrome writes a computed length of a million pixels or more in exponent notation, as for calc(infinity * 1px);
       // jsdom writes it in full.
       const computed = window.getComputedStyle.bind(window);
       window.getComputedStyle = (element) => {
         const style = computed(element);
-        return element.localName === "balm-probe" ? { color: style.color, width: style.width.replace(/^1000000px$/, "1e+06px") } : style;
+        return element.localName === "malu-probe" ? { color: style.color, width: style.width.replace(/^1000000px$/, "1e+06px") } : style;
       };
     },
   });
@@ -696,8 +747,8 @@ test("a radius that the page's engine writes in exponent notation still reaches 
 
 test("a page that keeps changing its root still has its look read while it does", async () => {
   const page = await dashboard([`<p>Home</p>`], {
-    styles: `:root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: #1f1d1a; }
-      :root.night { --balm-page: #1a1918; --balm-surface: #252422; --balm-ink: #e4dfd8; }`,
+    styles: `:root { --malu-page: #f7f5f1; --malu-surface: #efeae2; --malu-ink: #1f1d1a; }
+      :root.night { --malu-page: #1a1918; --malu-surface: #252422; --malu-ink: #e4dfd8; }`,
   });
   const root = page.document.documentElement;
   // A clock on the root ticks faster than the look settles.
@@ -716,13 +767,13 @@ test("a page that keeps changing its root still has its look read while it does"
 
 test("the look is read again as stylesheets load, come, go or change, and as the body's classes or style change", async () => {
   const sheets = {
-    "/day.css": [200, ":root { --balm-page: #f7f5f1; --balm-surface: #efeae2; --balm-ink: #1f1d1a; }"],
-    "/raised.css": [700, ":root { --balm-raised: #ffffff; }"],
+    "/day.css": [200, ":root { --malu-page: #f7f5f1; --malu-surface: #efeae2; --malu-ink: #1f1d1a; }"],
+    "/raised.css": [700, ":root { --malu-raised: #ffffff; }"],
   };
   const page = await dashboard(
     [`<link rel="stylesheet" href="/day.css"><p>Home</p>`, `<style id="own">@import url(/raised.css);</style><p>Lights</p>`],
     {
-      styles: ":root:has(body.night) { --balm-page: #1a1918; --balm-surface: #252422; --balm-ink: #e4dfd8; }",
+      styles: ":root:has(body.night) { --malu-page: #1a1918; --malu-surface: #252422; --malu-ink: #e4dfd8; }",
       // Both stylesheets arrive after the page is ready: one a module links, one another module imports.
       serve: async (request) => {
         const [delay, css] = sheets[new URL(request.url).pathname] || [0, null];
@@ -750,7 +801,7 @@ test("the look is read again as stylesheets load, come, go or change, and as the
 
   // A CSSOM change goes unseen until the body's style changes.
   const head = page.$("head style");
-  head.sheet.cssRules[0].style.setProperty("--balm-raised", "#312e2a");
+  head.sheet.cssRules[0].style.setProperty("--malu-raised", "#312e2a");
   page.document.body.style.setProperty("--mood", "calm");
   await wait(400);
   assert.deepEqual(looks().at(-1), { ...night, raised: "rgb(49, 46, 42)" });
@@ -845,7 +896,7 @@ function arrive(page, selector, type = "load") {
   picture.dispatchEvent(new page.window.Event(type));
 }
 
-const appeared = (page) => page.document.documentElement.classList.contains("balm-ready");
+const appeared = (page) => page.document.documentElement.classList.contains("malu-ready");
 
 test("a page appears with the pictures in sight, and does not wait for those out of sight or without an address", async () => {
   const page = await dashboard(

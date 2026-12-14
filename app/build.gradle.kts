@@ -7,7 +7,7 @@ plugins {
 }
 
 android {
-    namespace = "io.github.hazymorning.balm"
+    namespace = "io.github.hazymorning.malu"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }

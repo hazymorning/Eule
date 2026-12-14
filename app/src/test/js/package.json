@@ -1,5 +1,5 @@
 {
-  "name": "balm-format-tests",
+  "name": "malu-format-tests",
   "private": true,
   "scripts": {
     "test": "node --test"

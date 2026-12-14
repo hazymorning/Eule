@@ -14,23 +14,23 @@ html, body {
 
 body {
   min-height: 100vh;
-  padding: var(--balm-inset-top, 0) var(--balm-inset-right, 0) var(--balm-inset-bottom, 0) var(--balm-inset-left, 0);
+  padding: var(--malu-inset-top, 0) var(--malu-inset-right, 0) var(--malu-inset-bottom, 0) var(--malu-inset-left, 0);
   -webkit-tap-highlight-color: transparent;
   /* The app makes room for its bar above the page while the dashboard is edited; only that top padding animates. */
   transition: padding-top 220ms ease-out;
 }
 
-[data-balm-root] {
+[data-malu-root] {
   transition: opacity 180ms ease-out, row-gap 220ms ease-out, column-gap 220ms ease-out, margin-top 220ms ease-out;
 }
 
-html:not(.balm-ready) [data-balm-root] {
+html:not(.malu-ready) [data-malu-root] {
   visibility: hidden;
   opacity: 0;
 }
 
 /* A module hidden by a script, as for views, takes no room whatever its stylesheet sets. */
-[data-balm-root] > [data-module][hidden] {
+[data-malu-root] > [data-module][hidden] {
   display: none !important;
 }
 
@@ -58,14 +58,14 @@ html:not(.balm-ready) [data-balm-root] {
 }
 
 :where([data-error]) {
-  animation: balm-refuse 320ms ease-in-out;
+  animation: malu-refuse 320ms ease-in-out;
 }
 
-.balm-popover-fallback [popover]:not(.balm-popover-open) {
+.malu-popover-fallback [popover]:not(.malu-popover-open) {
   display: none;
 }
 
-.balm-popover-fallback [popover].balm-popover-open {
+.malu-popover-fallback [popover].malu-popover-open {
   position: fixed;
   inset: 0;
   z-index: 100;
@@ -78,43 +78,43 @@ html:not(.balm-ready) [data-balm-root] {
 }
 
 /* Room below the last card, so that it can scroll above the app's sheet while the dashboard is edited. */
-html.balm-editing body {
-  padding-bottom: calc(var(--balm-inset-bottom, 0px) + 50vh);
+html.malu-editing body {
+  padding-bottom: calc(var(--malu-inset-bottom, 0px) + 50vh);
 }
 
 /* Holding or dragging a card while editing never selects text, whatever a module sets. */
-html.balm-editing,
-html.balm-editing * {
+html.malu-editing,
+html.malu-editing * {
   -webkit-user-select: none !important;
   user-select: none !important;
 }
 
 /* While editing, the dashboard's controls keep still: no slider moves and no list opens. */
-html.balm-editing [data-balm-root] :is(input, select, textarea, label) {
+html.malu-editing [data-malu-root] :is(input, select, textarea, label) {
   pointer-events: none !important;
 }
 
 /* While editing, modules stand further apart, with room above each for its name, and are clipped to their frames. */
-html.balm-editing [data-balm-root] {
+html.malu-editing [data-malu-root] {
   row-gap: 72px !important;
   column-gap: 32px !important;
   margin-top: 32px !important;
 }
 
-html.balm-editing [data-balm-root] > [data-module] {
+html.malu-editing [data-malu-root] > [data-module] {
   overflow: clip !important;
   overflow-clip-margin: 8px;
 }
 
 /* While editing, fixed and sticky parts of modules, such as a bar at the bottom, lie in the page flow, so that no
    module covers another. */
-html.balm-editing .balm-unpinned {
+html.malu-editing .malu-unpinned {
   position: relative !important;
   inset: auto !important;
 }
 
 /* The edit frames lie on the document, so that they scroll with the page as smoothly as the page itself. */
-#balm-edit {
+#malu-edit {
   all: initial;
   position: absolute;
   top: 0;
@@ -125,7 +125,7 @@ html.balm-editing .balm-unpinned {
   pointer-events: none;
 }
 
-.balm-frame {
+.malu-frame {
   all: initial;
   position: absolute;
   top: 0;
@@ -135,39 +135,39 @@ html.balm-editing .balm-unpinned {
   user-select: none;
   -webkit-touch-callout: none;
   border-radius: 20px;
-  background: color-mix(in srgb, var(--balm-ink, #1f1f1f) 6%, transparent);
+  background: color-mix(in srgb, var(--malu-ink, #1f1f1f) 6%, transparent);
   pointer-events: auto;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
   transition: background-color 160ms ease-out;
 }
 
-.balm-frame.balm-selected {
-  background: color-mix(in srgb, var(--balm-ink, #1f1f1f) 14%, transparent);
+.malu-frame.malu-selected {
+  background: color-mix(in srgb, var(--malu-ink, #1f1f1f) 14%, transparent);
 }
 
-.balm-frame.balm-fixed {
+.malu-frame.malu-fixed {
   position: fixed;
 }
 
 /* A card being dragged; over the app's bin it fades. */
-.balm-lifted {
+.malu-lifted {
   position: relative;
   z-index: 2147483000;
   filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.22));
   transition: opacity 160ms ease-out;
 }
 
-.balm-lifted.balm-binned {
+.malu-lifted.malu-binned {
   opacity: 0.45;
 }
 
-.balm-frame[hidden] {
+.malu-frame[hidden] {
   display: none;
 }
 
 /* The module's name above its frame. */
-.balm-frame > span {
+.malu-frame > span {
   all: initial;
   position: absolute;
   bottom: 100%;
@@ -175,7 +175,7 @@ html.balm-editing .balm-unpinned {
   max-width: calc(100% - 16px);
   box-sizing: border-box;
   padding-bottom: 6px;
-  color: color-mix(in srgb, var(--balm-ink, #1f1f1f) 62%, transparent);
+  color: color-mix(in srgb, var(--malu-ink, #1f1f1f) 62%, transparent);
   font: 500 13px/18px system-ui, sans-serif;
   white-space: nowrap;
   overflow: hidden;
@@ -184,29 +184,29 @@ html.balm-editing .balm-unpinned {
   transition: color 160ms ease-out;
 }
 
-.balm-frame.balm-selected > span {
-  color: var(--balm-ink, #1f1f1f);
+.malu-frame.malu-selected > span {
+  color: var(--malu-ink, #1f1f1f);
 }
 
 @media (prefers-color-scheme: dark) {
-  .balm-frame {
-    background: color-mix(in srgb, var(--balm-ink, #e3e3e3) 8%, transparent);
+  .malu-frame {
+    background: color-mix(in srgb, var(--malu-ink, #e3e3e3) 8%, transparent);
   }
 
-  .balm-frame.balm-selected {
-    background: color-mix(in srgb, var(--balm-ink, #e3e3e3) 16%, transparent);
+  .malu-frame.malu-selected {
+    background: color-mix(in srgb, var(--malu-ink, #e3e3e3) 16%, transparent);
   }
 
-  .balm-frame > span {
-    color: color-mix(in srgb, var(--balm-ink, #e3e3e3) 62%, transparent);
+  .malu-frame > span {
+    color: color-mix(in srgb, var(--malu-ink, #e3e3e3) 62%, transparent);
   }
 
-  .balm-frame.balm-selected > span {
-    color: var(--balm-ink, #e3e3e3);
+  .malu-frame.malu-selected > span {
+    color: var(--malu-ink, #e3e3e3);
   }
 }
 
-@keyframes balm-refuse {
+@keyframes malu-refuse {
   0%, 100% { translate: 0; }
   25% { translate: -4px; }
   75% { translate: 4px; }
@@ -217,7 +217,7 @@ html.balm-editing .balm-unpinned {
     animation: none;
   }
 
-  [data-balm-root] {
+  [data-malu-root] {
     transition: none;
   }
 }

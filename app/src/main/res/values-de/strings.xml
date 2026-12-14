@@ -15,7 +15,7 @@
     <string name="action_try_again">Erneut versuchen</string>
     <string name="action_undo">Rückgängig</string>
 
-    <string name="welcome_title">Willkommen bei Balm</string>
+    <string name="welcome_title">Willkommen bei Malu</string>
     <string name="welcome_message">Dein Home Assistant als Dashboard, das du selbst gestaltest.</string>
     <string name="welcome_found">Im Heimnetz gefunden</string>
     <string name="welcome_searching">Suche im Heimnetz</string>
@@ -68,6 +68,7 @@
     <string name="problem_action_empty">Dieses Element hat data-action ohne Aktion.</string>
     <string name="problem_failed">%1$s hat nicht geklappt: %2$s</string>
     <string name="problem_preview">Die Vorschau führt %1$s nur nach einem Tippen aus.</string>
+    <string name="problem_touch">Das geht nur direkt nach einem Tippen.</string>
     <string name="problem_script">Skriptfehler: %1$s</string>
     <string name="problem_link">Keine App kann %1$s öffnen.</string>
     <string name="problem_not_connected">Nicht verbunden. Versuche es gleich noch einmal.</string>
@@ -91,7 +92,7 @@
     <string name="fonts_unreadable">Diese Schrift kann das Dashboard nicht nutzen</string>
     <string name="fonts_deleted">%1$s gelöscht</string>
     <string name="fonts_delete">%1$s löschen</string>
-    <string name="fonts_use" tools:ignore="TypographyDashes">In Stylesheets: font-family: \"%1$s\" oder var(--balm-font)</string>
+    <string name="fonts_use" tools:ignore="TypographyDashes">In Stylesheets: font-family: \"%1$s\" oder var(--malu-font)</string>
     <string name="fonts_italic">Kursiv</string>
     <string name="fonts_weight_100">Dünn</string>
     <string name="fonts_weight_200">Extraleicht</string>
@@ -111,9 +112,9 @@
     <string name="settings_server">Home Assistant</string>
 
     <string name="template_copy">Vorlage für KI kopieren</string>
-    <string name="template_label">Balm-Vorlage</string>
+    <string name="template_label">Malu-Vorlage</string>
     <string name="template_copied">Vorlage kopiert</string>
-    <string name="template_copied_without_entities">Vorlage kopiert, ohne Geräte: Balm ist nicht verbunden.</string>
+    <string name="template_copied_without_entities">Vorlage kopiert, ohne Geräte: Malu ist nicht verbunden.</string>
     <string name="template_unknown">unbekannt</string>
     <string name="template_no_fonts">noch keine</string>
     <string name="copy_failed">Konnte nicht in die Zwischenablage kopieren</string>
@@ -130,7 +131,7 @@
     <string name="save_failed">Speichern geht gerade nicht. Gib etwas Speicher frei.</string>
     <string name="share_failed">Teilen hat nicht geklappt.</string>
     <string name="import_file">Datei importieren</string>
-    <string name="import_unknown">Diese Datei kann Balm nicht importieren.</string>
+    <string name="import_unknown">Diese Datei kann Malu nicht importieren.</string>
     <string name="import_single">%2$s „%1$s“ hinzugefügt</string>
     <string name="import_replaced">Bibliothek ersetzt</string>
     <string name="import_backup_title">Sicherung importieren</string>
@@ -174,7 +175,7 @@
     <string name="logout_message">Dein Dashboard bleibt auf diesem Handy.</string>
 
     <string name="library_unreadable">Die Bibliothek ließ sich nicht lesen</string>
-    <string name="library_unreadable_message">Balm hat neu begonnen und die alte Datei aufbewahrt. Mit einer Sicherung holst du alles zurück.</string>
+    <string name="library_unreadable_message">Malu hat neu begonnen und die alte Datei aufbewahrt. Mit einer Sicherung holst du alles zurück.</string>
     <string name="library_loading">Bibliothek wird geöffnet</string>
     <string name="library_loading_message">Einen Moment.</string>
 
@@ -219,10 +220,10 @@
     <string name="card_none_found">Nichts gefunden</string>
     <string name="card_none_found_message">Kein passendes Gerät.</string>
     <string name="card_no_catalog">Nicht verbunden</string>
-    <string name="card_no_catalog_message">Die Geräte erscheinen, sobald Balm verbunden ist.</string>
-    <string name="card_style_missing">Diese Karten brauchen den Balm-Stil, sonst sehen sie schlicht aus.</string>
-    <string name="card_style_add">Balm-Stil hinzufügen</string>
-    <string name="card_style_added">Balm-Stil hinzugefügt</string>
+    <string name="card_no_catalog_message">Die Geräte erscheinen, sobald Malu verbunden ist.</string>
+    <string name="card_style_missing">Diese Karten brauchen den Malu-Stil, sonst sehen sie schlicht aus.</string>
+    <string name="card_style_add">Malu-Stil hinzufügen</string>
+    <string name="card_style_added">Malu-Stil hinzugefügt</string>
     <string name="block_export">Als Datei speichern</string>
     <string name="block_share">Teilen</string>
     <string name="block_enabled">%1$s im Dashboard verwenden</string>
@@ -290,9 +291,9 @@
     <string name="examples_message">Es ersetzt dein Dashboard. Deine bisherigen Einträge bleiben ausgeschaltet erhalten.</string>
     <string name="examples_confirm">Laden</string>
     <string name="examples_done">Standard-Dashboard geladen</string>
-    <string name="examples_failed">Dafür muss Balm verbunden sein</string>
-    <string name="example_style">Balm-Stil</string>
-    <string name="example_script">Balm-Skript</string>
+    <string name="examples_failed">Dafür muss Malu verbunden sein</string>
+    <string name="example_style">Malu-Stil</string>
+    <string name="example_script">Malu-Skript</string>
     <string name="example_icons">Icons</string>
     <string name="example_home">Zuhause</string>
     <string name="example_back">Zurück</string>

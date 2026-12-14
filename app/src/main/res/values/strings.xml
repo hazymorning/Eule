@@ -15,7 +15,7 @@
     <string name="action_try_again">Try again</string>
     <string name="action_undo">Undo</string>
 
-    <string name="welcome_title">Welcome to Balm</string>
+    <string name="welcome_title">Welcome to Malu</string>
     <string name="welcome_message">Your Home Assistant as a dashboard you design yourself.</string>
     <string name="welcome_found">Found in your home network</string>
     <string name="welcome_searching">Looking in your home network</string>
@@ -70,6 +70,7 @@
     <string name="problem_action_empty">This element has data-action without an action.</string>
     <string name="problem_failed">%1$s didn’t work: %2$s</string>
     <string name="problem_preview">The preview only runs %1$s after a tap.</string>
+    <string name="problem_touch">It only runs right after a tap.</string>
     <string name="problem_script">Script error: %1$s</string>
     <string name="problem_link">No app can open %1$s.</string>
     <string name="problem_not_connected">Not connected. Try again in a moment.</string>
@@ -95,7 +96,7 @@
     <string name="fonts_unreadable">The dashboard can’t use this font</string>
     <string name="fonts_deleted">%1$s deleted</string>
     <string name="fonts_delete">Delete %1$s</string>
-    <string name="fonts_use" tools:ignore="TypographyDashes">In stylesheets: font-family: \"%1$s\" or var(--balm-font)</string>
+    <string name="fonts_use" tools:ignore="TypographyDashes">In stylesheets: font-family: \"%1$s\" or var(--malu-font)</string>
     <string name="fonts_italic">Italic</string>
     <string name="fonts_weight_100">Thin</string>
     <string name="fonts_weight_200">Extra light</string>
@@ -115,9 +116,9 @@
     <string name="settings_server">Home Assistant</string>
 
     <string name="template_copy">Copy template for an AI</string>
-    <string name="template_label">Balm template</string>
+    <string name="template_label">Malu template</string>
     <string name="template_copied">Template copied</string>
-    <string name="template_copied_without_entities">Template copied, without devices: Balm isn’t connected.</string>
+    <string name="template_copied_without_entities">Template copied, without devices: Malu isn’t connected.</string>
     <string name="template_unknown">unknown</string>
     <string name="template_no_fonts">none yet</string>
     <string name="copy_failed">Couldn’t copy to the clipboard</string>
@@ -134,7 +135,7 @@
     <string name="save_failed">Saving isn’t possible right now. Free up some storage.</string>
     <string name="share_failed">Sharing didn’t work.</string>
     <string name="import_file">Import file</string>
-    <string name="import_unknown">Balm can’t import this file.</string>
+    <string name="import_unknown">Malu can’t import this file.</string>
     <string name="import_single">%2$s “%1$s” added</string>
     <string name="import_replaced">Library replaced</string>
     <string name="import_backup_title">Import backup</string>
@@ -180,7 +181,7 @@
     <string name="logout_message">Your dashboard stays on this phone.</string>
 
     <string name="library_unreadable">The library couldn’t be read</string>
-    <string name="library_unreadable_message">Balm started afresh and kept the old file. A backup brings everything back.</string>
+    <string name="library_unreadable_message">Malu started afresh and kept the old file. A backup brings everything back.</string>
     <string name="library_loading">Opening your library</string>
     <string name="library_loading_message">One moment.</string>
 
@@ -225,10 +226,10 @@
     <string name="card_none_found">Nothing found</string>
     <string name="card_none_found_message">No matching device.</string>
     <string name="card_no_catalog">Not connected</string>
-    <string name="card_no_catalog_message">Devices appear once Balm is connected.</string>
-    <string name="card_style_missing">These cards need the Balm style, or they look plain.</string>
-    <string name="card_style_add">Add the Balm style</string>
-    <string name="card_style_added">Balm style added</string>
+    <string name="card_no_catalog_message">Devices appear once Malu is connected.</string>
+    <string name="card_style_missing">These cards need the Malu style, or they look plain.</string>
+    <string name="card_style_add">Add the Malu style</string>
+    <string name="card_style_added">Malu style added</string>
     <string name="block_export">Save as file</string>
     <string name="block_share">Share</string>
     <string name="block_enabled">Use %1$s on the dashboard</string>
@@ -296,9 +297,9 @@
     <string name="examples_message">It replaces your dashboard. Your current entries stay, switched off.</string>
     <string name="examples_confirm">Load</string>
     <string name="examples_done">Default dashboard loaded</string>
-    <string name="examples_failed">This needs Balm to be connected</string>
-    <string name="example_style">Balm style</string>
-    <string name="example_script">Balm script</string>
+    <string name="examples_failed">This needs Malu to be connected</string>
+    <string name="example_style">Malu style</string>
+    <string name="example_script">Malu script</string>
     <string name="example_icons">Icons</string>
     <string name="example_home">Home</string>
     <string name="example_back">Back</string>

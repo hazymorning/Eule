@@ -1,5 +1,5 @@
 homeassistant:
-  name: Balm Test
+  name: Malu Test
   unit_system: metric
   time_zone: Europe/Berlin
   latitude: 52.52

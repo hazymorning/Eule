@@ -27,18 +27,44 @@
   // How long the page stays hidden for pictures in sight that are still loading, so that it appears with them.
   const PICTURE_WAIT = 150;
 
-  const native = window.balmNative;
+  const native = window.maluNative;
   // A page being replaced may still send messages; the app accepts only those of the page it loaded last.
-  const mark = document.querySelector('meta[name="balm-load"]');
+  const mark = document.querySelector('meta[name="malu-load"]');
   const load = Number(mark?.content) || 0;
   // The page the app opens with is uncovered by the system's start screen once it is drawn. It appears whole and at
   // once: a fade of its own would leave that first frame empty.
   const opening = mark?.dataset.opening !== undefined;
   const send = (message) => native && native.postMessage(JSON.stringify({ ...message, load }));
 
-  const boot = document.getElementById("balm-boot");
+  const boot = document.getElementById("malu-boot");
   const initial = boot ? JSON.parse(boot.textContent) : {};
-  const states = new Map(Object.entries(initial.states || {}));
+  // What pages kept under the dashboard's former address, put where nothing is kept under the key yet.
+  try {
+    for (const [key, value] of Object.entries(initial.carry || {})) {
+      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+    }
+  } catch (error) {
+    // Without storage the page starts without it.
+  }
+  // What Home Assistant reports may come from anyone, such as a feed's title or a player's cover, and a script may show
+  // it; so no value ever holds "{{", and none becomes a template that reads other entities into the page or a URL.
+  function inert(value) {
+    if (typeof value === "string") return value.includes("{{") ? value.replace(/\{(?=\{)/g, "{\u200b") : value;
+    if (value === null || typeof value !== "object") return value;
+    let touched = false;
+    const kept = (before, after) => {
+      if (after !== before) touched = true;
+      return after;
+    };
+    if (Array.isArray(value)) {
+      const items = value.map((item) => kept(item, inert(item)));
+      return touched ? items : value;
+    }
+    const entries = Object.entries(value).map(([key, inner]) => [kept(key, inert(key)), kept(inner, inert(inner))]);
+    return touched ? Object.fromEntries(entries) : value;
+  }
+
+  const states = new Map(Object.entries(inert(initial.states || {})));
   const missing = new Set(initial.missing || []);
   const overlays = new Map();
   const requested = new Set();
@@ -86,19 +112,49 @@
     return typeof value === "object" ? JSON.stringify(value) : String(value);
   }
 
-  function resolve(ref) {
+  function lookup(ref) {
     const entity = current(ref.id);
-    if (!entity) return absent(ref.id) ? `⚠ ${ref.source}` : "";
     if (!ref.path.length) return entity.state;
     let value = entity.attributes;
     for (const key of ref.path) {
       if (value === undefined || value === null) break;
       value = value[key];
     }
-    return format(value);
+    return value;
+  }
+
+  function resolve(ref) {
+    if (!current(ref.id)) return absent(ref.id) ? `⚠ ${ref.source}` : "";
+    return format(lookup(ref));
   }
 
   const render = (template) => template.parts.map((part) => (typeof part === "string" ? part : resolve(part))).join("");
+
+  // In an action's parameters each value stays one value: escaped inside quotes, written as JSON outside them. So a
+  // name cannot add a key such as entity_id; a number in a state, such as "21.5", is still a number.
+  const LITERAL = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)$/;
+
+  function renderParams(template) {
+    let out = "";
+    let quoted = false;
+    for (const part of template.parts) {
+      if (typeof part === "string") {
+        for (let index = 0; index < part.length; index += 1) {
+          if (quoted && part[index] === "\\") index += 1;
+          else if (part[index] === '"') quoted = !quoted;
+        }
+        out += part;
+      } else if (quoted) {
+        out += JSON.stringify(resolve(part)).slice(1, -1);
+      } else {
+        const value = current(part.id) ? lookup(part) : undefined;
+        if (value === undefined) out += resolve(part);
+        else if (typeof value === "string") out += LITERAL.test(value) ? value : JSON.stringify(value);
+        else out += JSON.stringify(value) ?? "null";
+      }
+    }
+    return out;
+  }
 
   function attach(binding) {
     binding.detached = false;
@@ -222,7 +278,7 @@
       if (node.parentNode && node.parentNode.nodeName === "TEXTAREA") syncControl(node.parentNode, "value", text);
     } else if (binding.kind === "attribute") {
       if (binding.rendered !== undefined && !holds(binding)) return attributeChanged(node, binding.name);
-      const value = safe(binding.name, render(binding.template));
+      const value = safe(binding.name, binding.name === "data-params" ? renderParams(binding.template) : render(binding.template));
       writeAttribute(binding, value);
       if (binding.name === "data-entity") rebindEntity(node);
       else if (binding.name === "value") syncControl(node, "value", value);
@@ -366,7 +422,7 @@
   function syncControl(element, property, value) {
     if (!isControl(element)) return;
     if (isLocked(element)) {
-      element.balmDeferred = true;
+      element.maluDeferred = true;
       return;
     }
     if (property === "checked") {
@@ -394,8 +450,8 @@
   function release(element) {
     if (isLocked(element)) return;
     locks.delete(element);
-    if (!element.balmDeferred) return;
-    element.balmDeferred = false;
+    if (!element.maluDeferred) return;
+    element.maluDeferred = false;
     for (const binding of elementBindings.get(element) || []) update(binding);
     for (const child of element.childNodes) for (const binding of elementBindings.get(child) || []) update(binding);
   }
@@ -477,8 +533,8 @@
   // Only a code goes to the app, which words the problem in the user's language.
   function problem(element, code, detail, message) {
     element.setAttribute("data-error", code);
-    clearTimeout(element.balmErrorTimer);
-    element.balmErrorTimer = setTimeout(() => element.removeAttribute("data-error"), ERROR_FLAG_TIME);
+    clearTimeout(element.maluErrorTimer);
+    element.maluErrorTimer = setTimeout(() => element.removeAttribute("data-error"), ERROR_FLAG_TIME);
     send({ t: "problem", code, detail: String(detail), message: message === undefined ? "" : String(message) });
   }
 
@@ -524,7 +580,7 @@
 
   // Marks the element as pending at once, but for no longer than PENDING_LIMIT, however long the action runs.
   function busy(element) {
-    element.balmBusy = (element.balmBusy || 0) + 1;
+    element.maluBusy = (element.maluBusy || 0) + 1;
     element.setAttribute("data-pending", "");
     let open = true;
     let limit = 0;
@@ -532,8 +588,8 @@
       if (!open) return;
       open = false;
       clearTimeout(limit);
-      element.balmBusy -= 1;
-      if (element.balmBusy <= 0) element.removeAttribute("data-pending");
+      element.maluBusy -= 1;
+      if (element.maluBusy <= 0) element.removeAttribute("data-pending");
     };
     limit = setTimeout(done, PENDING_LIMIT);
     return done;
@@ -692,9 +748,9 @@
   });
   document.addEventListener("submit", (event) => event.preventDefault());
 
-  // An element with the ID or class balm-settings opens the app's settings; while the page has one, the app shows no
+  // An element with the ID or class malu-settings opens the app's settings; while the page has one, the app shows no
   // settings button of its own.
-  const SETTINGS = "#balm-settings, .balm-settings";
+  const SETTINGS = "#malu-settings, .malu-settings";
   let ownSettings = null;
   // The body is searched again only once the element found last is gone, or when a change may add one.
   let settingsElement = null;
@@ -746,17 +802,17 @@
 
   // Older WebViews lack the popover attribute; this covers its declarative use.
   if (!("popover" in HTMLElement.prototype)) {
-    document.documentElement.classList.add("balm-popover-fallback");
+    document.documentElement.classList.add("malu-popover-fallback");
     const shown = new Set();
     const isAuto = (element) => element.getAttribute("popover") !== "manual";
     const hide = (element) => {
-      element.classList.remove("balm-popover-open");
+      element.classList.remove("malu-popover-open");
       shown.delete(element);
       reportPopups();
     };
     const show = (element) => {
       for (const other of shown) if (isAuto(other) && isAuto(element) && !other.contains(element)) hide(other);
-      element.classList.add("balm-popover-open");
+      element.classList.add("malu-popover-open");
       shown.add(element);
       reportPopups();
     };
@@ -780,7 +836,7 @@
   let popupsOpen = false;
 
   function openPopups() {
-    const open = [...document.querySelectorAll(".balm-popover-open")];
+    const open = [...document.querySelectorAll(".malu-popover-open")];
     try {
       open.push(...document.querySelectorAll(":popover-open"));
     } catch (error) {
@@ -798,7 +854,7 @@
 
   function closePopups() {
     for (const popup of openPopups()) {
-      if (popup.classList.contains("balm-popover-open")) popup.classList.remove("balm-popover-open");
+      if (popup.classList.contains("malu-popover-open")) popup.classList.remove("malu-popover-open");
       else popup.hidePopover();
     }
     reportPopups();
@@ -809,8 +865,8 @@
   // The app's own screens, such as its settings, take the colors and card radius the page declares on :root. The page's
   // engine resolves them, so any color it knows reaches the app as sRGB.
   const LOOK_COLORS = [
-    ["page", "--balm-page"], ["surface", "--balm-surface"], ["raised", "--balm-raised"],
-    ["ink", "--balm-ink"], ["inkMuted", "--balm-ink-muted"],
+    ["page", "--malu-page"], ["surface", "--malu-surface"], ["raised", "--malu-raised"],
+    ["ink", "--malu-ink"], ["inkMuted", "--malu-ink-muted"],
   ];
   // Inks and the page must be opaque, or text may be unreadable on them. WHOLE is the alpha the app treats as opaque.
   const LOOK_INKS = new Set(["ink", "inkMuted"]);
@@ -878,12 +934,12 @@
 
   function readLook() {
     const declared = getComputedStyle(document.documentElement);
-    const names = [...LOOK_COLORS, ["radius", "--balm-radius"]];
+    const names = [...LOOK_COLORS, ["radius", "--malu-radius"]];
     const values = new Map(names.map(([key, name]) => [key, declared.getPropertyValue(name).trim()]));
     // Most pages declare nothing and skip the probe.
     if (![...values.values()].some(Boolean)) return null;
     // A hidden probe outside the board resolves each value; without transitions it reads final values at once.
-    const probe = document.createElement("balm-probe");
+    const probe = document.createElement("malu-probe");
     probe.style.cssText = "display:none!important;transition:none!important;animation:none!important";
     document.documentElement.append(probe);
     try {
@@ -1008,7 +1064,8 @@
   function apply(message) {
     const touched = new Set();
     const before = new Map();
-    for (const [id, entity] of Object.entries(message.changed || {})) {
+    for (const [id, reported] of Object.entries(message.changed || {})) {
+      const entity = inert(reported);
       before.set(id, states.get(id));
       states.set(id, entity);
       remember(id, entity);
@@ -1083,8 +1140,8 @@
     const pending = pendingCalls.get(message.id);
     if (!pending) return;
     pendingCalls.delete(message.id);
-    if (message.ok) pending.resolve(message.response === undefined ? null : message.response);
-    else pending.reject(new Error(message.error || "failed"));
+    if (message.ok) pending.resolve(message.response === undefined ? null : inert(message.response));
+    else pending.reject(new Error(inert(message.error || "failed")));
   }
 
   // Edit mode: a frame over each module chooses it with a tap, and nothing on the page itself reacts.
@@ -1096,9 +1153,9 @@
       cancelAnimationFrame(editing.frame);
       document.removeEventListener("touchmove", holdScroll);
       editing.layer.remove();
-      for (const element of editing.unpinned) element.classList.remove("balm-unpinned");
+      for (const element of editing.unpinned) element.classList.remove("malu-unpinned");
       editing = null;
-      document.documentElement.classList.remove("balm-editing");
+      document.documentElement.classList.remove("malu-editing");
       return;
     }
     if (!editing) {
@@ -1106,7 +1163,7 @@
       // Outside the body, so that the page's own rules and observers leave it alone, and positioned on the document, so
       // that the frames scroll with the page as smoothly as the page itself.
       const layer = document.createElement("div");
-      layer.id = "balm-edit";
+      layer.id = "malu-edit";
       layer.addEventListener("click", (event) => {
         const frame = event.target instanceof Element && event.target.closest("[data-frame]");
         if (frame && performance.now() > quietUntil) chooseModule(frame.dataset.frame);
@@ -1122,7 +1179,7 @@
       // Only while editing: a touch listener that may cancel makes every scroll wait for the page's script.
       document.addEventListener("touchmove", holdScroll, { passive: false });
       editing = { layer, frames: new Map(), frame: 0, selected: null, unpinned: new Set(), checked: new WeakSet() };
-      document.documentElement.classList.add("balm-editing");
+      document.documentElement.classList.add("malu-editing");
       getSelection()?.removeAllRanges();
       follow();
     }
@@ -1175,7 +1232,7 @@
       }
       if (!frame) {
         frame = document.createElement("div");
-        frame.className = "balm-frame";
+        frame.className = "malu-frame";
         frame.dataset.frame = id;
         frame.setAttribute("role", "button");
         frame.setAttribute("tabindex", "0");
@@ -1189,13 +1246,13 @@
       seen.add(id);
       frame.hidden = false;
       // A module fixed to the screen, such as a bar at its bottom, gets a fixed frame.
-      frame.classList.toggle("balm-fixed", box.fixed);
+      frame.classList.toggle("malu-fixed", box.fixed);
       const x = (box.fixed ? box.left : box.left + scrolledX) - OUTSET;
       const y = (box.fixed ? box.top : box.top + scrolledY) - OUTSET;
       frame.style.transform = `translate(${x}px, ${y}px)`;
       frame.style.width = `${box.width + 2 * OUTSET}px`;
       frame.style.height = `${box.height + 2 * OUTSET}px`;
-      frame.classList.toggle("balm-selected", id === editing.selected);
+      frame.classList.toggle("malu-selected", id === editing.selected);
     }
     for (const [id, frame] of editing.frames) {
       if (seen.has(id)) continue;
@@ -1215,7 +1272,7 @@
     let any = false;
     for (const element of [section, ...section.children]) {
       if (element.hasAttribute("popover") || !PINNED.has(getComputedStyle(element).position)) continue;
-      element.classList.add("balm-unpinned");
+      element.classList.add("malu-unpinned");
       editing.unpinned.add(element);
       any = true;
     }
@@ -1320,7 +1377,7 @@
   let grab = null;
   let quietUntil = 0;
 
-  const inset = (side) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--balm-inset-${side}`)) || 0;
+  const inset = (side) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--malu-inset-${side}`)) || 0;
   const binTop = () => innerHeight - inset("bottom");
 
   function holdCard(event) {
@@ -1341,7 +1398,7 @@
       return;
     }
     Object.assign(held, { section, lifted: true, moved: false, bin: false, offsetX: held.x - box.left, offsetY: held.y - box.top });
-    section.classList.add("balm-lifted");
+    section.classList.add("malu-lifted");
     getSelection()?.removeAllRanges();
     try {
       held.frame.setPointerCapture(held.pointer);
@@ -1401,7 +1458,7 @@
     const bin = held.y > binTop();
     if (bin !== held.bin) {
       held.bin = bin;
-      section.classList.toggle("balm-binned", bin);
+      section.classList.toggle("malu-binned", bin);
       send({ t: "drag", phase: "over", bin });
     }
   }
@@ -1432,7 +1489,7 @@
     // The click that ends a drag does not open the card's actions.
     quietUntil = performance.now() + 300;
     const section = held.section;
-    section.classList.remove("balm-lifted", "balm-binned");
+    section.classList.remove("malu-lifted", "malu-binned");
     if (held.bin && !cancelled) {
       section.hidden = true;
       section.style.translate = "";
@@ -1493,11 +1550,11 @@
   // The app's back key while the page shows a view of its own: the page's script may handle it first, for example to
   // return to the previous view; otherwise the page returns to its start.
   function back() {
-    if (dispatchEvent(new Event("balm-back", { cancelable: true }))) location.replace("#");
+    if (dispatchEvent(new Event("malu-back", { cancelable: true }))) location.replace("#");
   }
 
   function reportError(error, source, line) {
-    const refusal = error && error.balm;
+    const refusal = error && error.malu;
     if (refusal) {
       if (refusal.reported) return;
       refusal.reported = true;
@@ -1520,7 +1577,7 @@
 
   // An error that also carries the problem the app shows, in the user's language, if no script catches it.
   function refused(Type, text, code, detail, message) {
-    return Object.assign(new Type(text), { balm: { code, detail: String(detail), message: message || "", reported: false } });
+    return Object.assign(new Type(text), { malu: { code, detail: String(detail), message: message || "", reported: false } });
   }
 
   function checkId(id) {
@@ -1717,7 +1774,7 @@
   // Binding starts once the document is parsed, ahead of deferred scripts, so that they find the page live.
   function start() {
     if (root) return;
-    root = document.querySelector("[data-balm-root]") || document.body;
+    root = document.querySelector("[data-malu-root]") || document.body;
     insertModules();
     showView(true);
     // What scripts add outside the board, such as a dialog on the body, follows the same rules as the modules.
@@ -1778,7 +1835,7 @@
   }
 
   function appear() {
-    document.documentElement.classList.add("balm-ready");
+    document.documentElement.classList.add("malu-ready");
     revealedAt = performance.now();
     settleTransitions();
     ownSettings = hasOwnSettings();

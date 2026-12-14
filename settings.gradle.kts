@@ -14,6 +14,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "balm"
+rootProject.name = "malu"
 
 include(":app", ":lint-rules")

@@ -2,7 +2,7 @@
 <resources>
     <!-- No splash icon: the start screen is a plain surface in the color of the dashboard's page, and the system
          lifts it off the finished dashboard. -->
-    <style name="Theme.Balm" parent="Base.Theme.Balm">
+    <style name="Theme.Malu" parent="Base.Theme.Malu">
         <item name="android:windowSplashScreenBackground">@color/page</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
     </style>

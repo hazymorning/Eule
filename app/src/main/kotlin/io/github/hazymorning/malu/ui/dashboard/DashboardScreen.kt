@@ -1,0 +1,610 @@
+package io.github.hazymorning.malu.ui.dashboard
+
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.view.HapticFeedbackConstants
+import android.view.View
+import android.view.ViewGroup
+import android.widget.FrameLayout
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.exclude
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.systemGestures
+import androidx.compose.foundation.layout.tappableElement
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import androidx.core.graphics.ColorUtils
+import androidx.core.net.toUri
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hazymorning.malu.AppGraph
+import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.appupdate.UpdateMessages
+import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.data.DashboardLook
+import io.github.hazymorning.malu.ha.ConnectionStatus
+import io.github.hazymorning.malu.ui.Route
+import io.github.hazymorning.malu.ui.StateMessage
+import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.blocks.NameDialog
+import io.github.hazymorning.malu.ui.theme.Icons
+import io.github.hazymorning.malu.ui.theme.MaluTheme
+import io.github.hazymorning.malu.ui.theme.Motion
+import io.github.hazymorning.malu.ui.theme.SettingsTheme
+import io.github.hazymorning.malu.ui.theme.Space
+import io.github.hazymorning.malu.web.Insets
+import io.github.hazymorning.malu.web.PageBuilder
+import io.github.hazymorning.malu.web.PageFonts
+import io.github.hazymorning.malu.web.PageHost
+import io.github.hazymorning.malu.web.PageProblem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
+
+@Composable
+fun DashboardScreen(
+    graph: AppGraph,
+    covered: Boolean,
+    editing: Boolean,
+    onEditingChange: (Boolean) -> Unit,
+    focus: String?,
+    onFocused: () -> Unit,
+    onNavigate: (Route) -> Unit,
+    opening: () -> Boolean,
+    onReady: () -> Unit,
+    onBackground: (Int?) -> Unit,
+) {
+    val context = LocalContext.current
+    val uiScope = rememberCoroutineScope()
+    val library by graph.library.library.collectAsStateWithLifecycle()
+    val unreadable by graph.library.loadFailed.collectAsStateWithLifecycle()
+    val loaded by graph.ready.collectAsStateWithLifecycle()
+    val status by graph.connection.status.collectAsStateWithLifecycle()
+    val snackbars = remember { SnackbarHostState() }
+    // Under another screen the dashboard stays composed; that screen shows the update's messages then.
+    if (!covered) UpdateMessages(snackbars)
+    val describe = rememberProblemText()
+    val readyCallback by rememberUpdatedState(onReady)
+    val stillOpening by rememberUpdatedState(opening)
+    val backgroundCallback by rememberUpdatedState(onBackground)
+    var generation by remember { mutableIntStateOf(0) }
+    val dark = MaluTheme.palette.isDark
+    var pageColor by remember { mutableStateOf(graph.settings.settings.value.dashboardPage(dark)) }
+    var lastProblem by remember { mutableStateOf("" to 0L) }
+    var chosen by rememberSaveable { mutableStateOf<String?>(null) }
+    var chosenLeads by remember { mutableStateOf<Pair<String, List<String>>?>(null) }
+    var naming by remember { mutableStateOf<Pair<String, String>?>(null) }
+    var popups by remember { mutableStateOf(false) }
+    var pageBack by remember { mutableStateOf(false) }
+    var dragging by remember { mutableStateOf(false) }
+    var overBin by remember { mutableStateOf(false) }
+    var reportedOwn by remember(generation) { mutableStateOf<Boolean?>(null) }
+    val navigate by rememberUpdatedState(onNavigate)
+    val quiet by rememberUpdatedState(editing || covered)
+    val resources = LocalResources.current
+    val view = LocalView.current
+    fun say(text: String, undo: () -> Unit) {
+        uiScope.launch {
+            snackbars.currentSnackbarData?.dismiss()
+            val answer = snackbars.showSnackbar(text, actionLabel = resources.getString(R.string.action_undo), withDismissAction = false)
+            if (answer == SnackbarResult.ActionPerformed) undo()
+        }
+    }
+    fun removeModule(id: String) {
+        val name = graph.library.library.value[id]?.name.orEmpty()
+        val removed = graph.library.delete(id) ?: return
+        say(resources.getString(R.string.block_deleted, name)) { graph.library.restore(removed) }
+    }
+
+    val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
+    val host = remember(generation) {
+        PageHost.create(context, graph, hostScope, object : PageHost.Listener {
+            override fun opening(): Boolean = stillOpening()
+
+            override fun onReady(background: Int?) {
+                popups = false
+                pageColor = background
+                backgroundCallback(background)
+            }
+
+            override fun onDrawn() = readyCallback()
+
+            override fun onProblem(problem: PageProblem) {
+                val text = describe(problem)
+                val now = System.currentTimeMillis()
+                if (lastProblem.first == text && now - lastProblem.second < PROBLEM_REPEAT) return
+                lastProblem = text to now
+                uiScope.launch {
+                    snackbars.currentSnackbarData?.dismiss()
+                    snackbars.showSnackbar(text)
+                }
+            }
+
+            override fun onGone() {
+                generation += 1
+            }
+
+            override fun onModule(id: String, leads: List<String>) {
+                chosenLeads = id to leads
+                chosen = id
+            }
+
+            override fun onPopups(open: Boolean) {
+                popups = open
+            }
+
+            override fun onView(away: Boolean) {
+                pageBack = away
+            }
+
+            override fun onDrag(phase: String, bin: Boolean) {
+                dragging = phase != "end"
+                if (bin && !overBin) view.performHapticFeedback(HapticFeedbackConstants.CONTEXT_CLICK)
+                overBin = dragging && bin
+            }
+
+            override fun onOrder(ids: List<String>) {
+                graph.library.reorder(BlockKind.MODULE, ids)
+            }
+
+            override fun onRemove(id: String) {
+                if (graph.library.library.value[id]?.kind == BlockKind.MODULE) removeModule(id)
+            }
+
+            override fun onSettings() {
+                if (!quiet) navigate(Route.Settings)
+            }
+
+            override fun onOwnSettings(own: Boolean) {
+                reportedOwn = own
+            }
+
+            override fun onLook(look: DashboardLook?, dark: Boolean) {
+                graph.settings.update { it.withDashboardLook(look, dark) }
+            }
+        })
+    }
+    DisposableEffect(host) {
+        onDispose {
+            hostScope.cancel()
+            // Paused timers apply to every WebView in the process, such as the login's after signing out.
+            host?.webView?.resumeTimers()
+            host?.destroy()
+        }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { host?.webView?.pauseTimers() }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { host?.webView?.resumeTimers() }
+
+    val density = LocalDensity.current
+    val direction = LocalLayoutDirection.current
+    // The keyboard already shrinks the WebView; as page padding it would count twice.
+    val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout).exclude(WindowInsets.ime)
+    val gestures = WindowInsets.systemGestures
+    val composed = Insets(
+        top = (safe.getTop(density) / density.density).roundToInt(),
+        right = (safe.getRight(density, direction) / density.density).roundToInt(),
+        bottom = (safe.getBottom(density) / density.density).roundToInt(),
+        left = (safe.getLeft(density, direction) / density.density).roundToInt(),
+        bar = (WindowInsets.tappableElement.getBottom(density) / density.density).roundToInt(),
+        edgeLeft = (gestures.getLeft(density, direction) / density.density).roundToInt(),
+        edgeRight = (gestures.getRight(density, direction) / density.density).roundToInt(),
+    )
+    // Compose learns the insets one frame after its first composition, which may already build the page; until then
+    // they come from the window, so that the first page has them and does not slide into place as it appears.
+    val insets = if (composed == Insets()) windowInsets(view) ?: composed else composed
+    // Until the page reports whether it has its own settings element, guess from its blocks.
+    val guessedOwn = remember(library) {
+        listOf(BlockKind.MODULE, BlockKind.SCRIPT).any { kind -> library.enabled(kind).any { SETTINGS_MARK in it.content } }
+    }
+    val ownSettings = reportedOwn ?: guessedOwn
+    val pageInsets = when {
+        editing -> insets.copy(top = insets.top + EDIT_ROOM, bottom = insets.bottom + ADD_ROOM)
+        !ownSettings -> insets.copy(bottom = insets.bottom + SETTINGS_ROOM, room = SETTINGS_ROOM)
+        else -> insets
+    }
+    val language = LocalConfiguration.current.locales[0].toLanguageTag()
+    val empty = loaded && library.enabled(BlockKind.MODULE).isEmpty()
+
+    val fonts by graph.fonts.fonts.collectAsStateWithLifecycle()
+    val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val font = settings.dashboardFont
+    val look = settings.dashboardLook(isSystemInDarkTheme())
+    val stillCovered by rememberUpdatedState(covered)
+    var built by remember(host) { mutableStateOf(false) }
+    LaunchedEffect(host, library, language, loaded, fonts, font) {
+        // Also built while covered, so that the page is ready when the dashboard shows again.
+        if (host != null && loaded) {
+            // While covered, a list sorted by drag changes the library on every step; only the last change is built.
+            if (built) withTimeoutOrNull(COVERED_REBUILD_WAIT) { snapshotFlow { stillCovered }.first { !it } }
+            val snapshot = graph.entities.snapshot.value
+            val insets = pageInsets
+            val page = withContext(Dispatchers.Default) {
+                PageBuilder.dashboard(library, snapshot, insets, language, PageFonts(fonts, font), graph.carried)
+            }
+            host.show(page)
+            built = true
+        }
+    }
+    LaunchedEffect(host, pageInsets) { host?.setInsets(pageInsets) }
+    LaunchedEffect(editing) { if (!editing) chosen = null }
+    LaunchedEffect(focus, covered) {
+        if (focus != null && !covered) {
+            chosen = focus
+            onFocused()
+        }
+    }
+    LaunchedEffect(host, editing, chosen) { host?.setEditing(editing, chosen) }
+    BackHandler(enabled = editing && !covered) { onEditingChange(false) }
+    // Also while editing: back first leaves a view the page opened from a module's sheet.
+    BackHandler(enabled = pageBack && !covered) { host?.back() }
+    // Registered last, so that an open popup closes before the page goes back.
+    BackHandler(enabled = popups && !editing && !covered) { host?.closePopups() }
+    LaunchedEffect(host == null, empty) { if (host == null || empty) readyCallback() }
+
+    val disconnected = status is ConnectionStatus.Offline || status is ConnectionStatus.Connecting
+    var showOffline by remember { mutableStateOf(false) }
+    LaunchedEffect(disconnected) {
+        if (disconnected) delay(OFFLINE_HINT_DELAY)
+        showOffline = disconnected
+    }
+
+    // The page hides only once a screen opening above it has faded in, so that nothing jumps under the fade.
+    var hidden by remember { mutableStateOf(covered) }
+    LaunchedEffect(covered) {
+        if (covered) delay(COVER_FADE)
+        hidden = covered
+    }
+    val openSettings = { onNavigate(Route.Settings) }
+    val palette = MaluTheme.palette
+    val base = pageColor ?: palette.canvas.toArgb()
+    val lightPage = ColorUtils.calculateLuminance(base) > 0.5
+    val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
+    val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
+    val dashboardShown = host != null && !hidden && !empty
+
+    Box(Modifier.fillMaxSize()) {
+        if (host != null) {
+            val description = stringResource(R.string.dashboard_description)
+            key(host) {
+                AndroidView(
+                    factory = { context ->
+                        FrameLayout(context).apply {
+                            val page = host.webView
+                            (page.parent as? ViewGroup)?.removeView(page)
+                            addView(page, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .imePadding()
+                        .semantics { contentDescription = description },
+                    update = {
+                        it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE
+                        // Until the page has drawn, the WebView is clear; what shows through is the page's own color.
+                        it.setBackgroundColor(base)
+                    },
+                )
+            }
+        }
+        when {
+            host == null -> StateMessage(
+                title = stringResource(R.string.webview_missing_title),
+                message = stringResource(R.string.webview_missing_message),
+                icon = Icons.Warning,
+                action = stringResource(R.string.webview_missing_action) to { openWebViewUpdate(context) },
+                secondary = stringResource(R.string.open_settings) to openSettings,
+            )
+            empty && unreadable -> StateMessage(
+                title = stringResource(R.string.library_unreadable),
+                message = stringResource(R.string.library_unreadable_message),
+                icon = Icons.Warning,
+                action = stringResource(R.string.open_settings) to openSettings,
+                secondary = stringResource(R.string.action_dismiss) to graph.library::dismissLoadFailure,
+            )
+            empty -> StateMessage(
+                title = stringResource(R.string.dashboard_empty_title),
+                message = stringResource(R.string.dashboard_empty_message),
+                icon = Icons.Modules,
+                action = stringResource(R.string.dashboard_empty_action) to { onNavigate(Route.AddCard()) },
+                secondary = stringResource(R.string.open_settings) to openSettings,
+                modifier = Modifier.testTag("dashboard-empty"),
+            )
+        }
+        AnimatedVisibility(
+            visible = editing && !covered,
+            enter = fadeIn() + slideInVertically { -it / 2 },
+            exit = fadeOut() + slideOutVertically { -it / 2 },
+            modifier = Modifier.align(Alignment.TopCenter),
+        ) {
+            SettingsTheme(look) { EditBar(Color(base), barInk, barMuted) { onEditingChange(false) } }
+        }
+        AnimatedVisibility(
+            visible = editing && !covered,
+            enter = fadeIn() + slideInVertically { it / 2 },
+            exit = fadeOut() + slideOutVertically { it / 2 },
+            modifier = Modifier.align(Alignment.BottomCenter),
+        ) {
+            SettingsTheme(look) {
+                AnimatedContent(dragging, transitionSpec = { fadeIn() togetherWith fadeOut() }) { held ->
+                    if (held) BinBar(Color(base), overBin) else AddBar(Color(base)) { onNavigate(Route.AddCard()) }
+                }
+            }
+        }
+        AnimatedVisibility(
+            visible = dashboardShown && !editing && !ownSettings && !popups,
+            enter = fadeIn(Motion.enter()),
+            exit = fadeOut(Motion.exit()),
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = Space.m),
+        ) {
+            SettingsButton(onClick = openSettings)
+        }
+        if (!covered && !editing) {
+            AnimatedVisibility(
+                visible = status is ConnectionStatus.LoginRequired || showOffline,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .statusBarsPadding()
+                    .padding(horizontal = Space.l, vertical = Space.m),
+            ) {
+                ConnectionHint(
+                    status = status,
+                    onRetry = graph.connection::retryNow,
+                    onSignIn = { onNavigate(Route.Login()) },
+                )
+            }
+        }
+        SettingsTheme(look) {
+            Toasts(
+                snackbars,
+                Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = if (editing) ADD_ROOM.dp else 0.dp),
+            )
+        }
+    }
+
+    val block = chosen?.let { library[it] }
+    if (editing && !covered && block != null) {
+        SettingsTheme(look) {
+            ModuleSheet(
+                block = block,
+                uses = remember(block.content) { usesOf(graph, block) },
+                leads = chosenLeads?.takeIf { it.first == block.id }?.second.orEmpty(),
+                onLead = { index ->
+                    chosen = null
+                    host?.openLead(block.id, index)
+                },
+                canMoveUp = moveTarget(graph, block.id, up = true) != null,
+                canMoveDown = moveTarget(graph, block.id, up = false) != null,
+                onEdit = {
+                    chosen = null
+                    onNavigate(Route.Editor(block.id))
+                },
+                onAddBelow = {
+                    chosen = null
+                    onNavigate(Route.AddCard(block.id))
+                },
+                onRename = {
+                    naming = block.id to block.name
+                },
+                onMove = { up -> moveTarget(graph, block.id, up)?.let { (from, to) -> graph.library.move(BlockKind.MODULE, from, to) } },
+                onDuplicate = {
+                    chosen = graph.library.duplicate(block.id, resources.getString(R.string.block_copy_name, block.name))?.id
+                },
+                onHide = {
+                    chosen = null
+                    graph.library.setEnabled(block.id, false)
+                    say(resources.getString(R.string.module_hidden, block.name)) { graph.library.setEnabled(block.id, true) }
+                },
+                onDelete = {
+                    chosen = null
+                    removeModule(block.id)
+                },
+                onDismiss = { chosen = null },
+            )
+        }
+    } else if (chosen != null && block == null && loaded) {
+        LaunchedEffect(chosen) { chosen = null }
+    }
+    naming?.let { (id, name) ->
+        NameDialog(
+            title = stringResource(R.string.block_rename),
+            confirm = stringResource(R.string.action_rename),
+            value = name,
+            onValueChange = { naming = id to it },
+            onConfirm = {
+                graph.library.rename(id, name.trim())
+                naming = null
+            },
+            onDismiss = { naming = null },
+        )
+    }
+}
+
+@Composable
+private fun SettingsButton(onClick: () -> Unit) {
+    val palette = MaluTheme.palette
+    Surface(
+        onClick = onClick,
+        shape = CircleShape,
+        color = palette.raised,
+        contentColor = palette.inkMuted,
+        shadowElevation = if (palette.isDark) 0.dp else 3.dp,
+        modifier = Modifier.size(SETTINGS_BUTTON).testTag("open-settings"),
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Icon(Icons.Settings, contentDescription = stringResource(R.string.open_settings), modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+@Composable
+private fun ConnectionHint(status: ConnectionStatus, onRetry: () -> Unit, onSignIn: () -> Unit) {
+    val palette = MaluTheme.palette
+    val loginRequired = status is ConnectionStatus.LoginRequired
+    Surface(
+        onClick = if (loginRequired) onSignIn else onRetry,
+        shape = CircleShape,
+        color = palette.raised,
+        contentColor = palette.inkMuted,
+        shadowElevation = if (palette.isDark) 0.dp else 3.dp,
+        modifier = Modifier.heightIn(min = 48.dp).testTag("connection-hint"),
+    ) {
+        Row(
+            Modifier.padding(horizontal = Space.l + Space.xs, vertical = Space.m),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Space.s + Space.xs),
+        ) {
+            Icon(Icons.Offline, contentDescription = null, modifier = Modifier.size(18.dp))
+            Text(
+                stringResource(if (loginRequired) R.string.hint_login_required else R.string.hint_offline),
+                style = MaterialTheme.typography.labelLarge,
+            )
+        }
+    }
+}
+
+@Composable
+fun rememberProblemText(): (PageProblem) -> String {
+    val resources = LocalResources.current
+    return remember(resources) {
+        { problem ->
+            when (problem.code) {
+                "entity" -> resources.getString(R.string.problem_entity, problem.detail)
+                "entity_id" -> resources.getString(R.string.problem_entity_id, problem.detail)
+                "unavailable" -> resources.getString(R.string.problem_unavailable, problem.detail)
+                "params_json" -> resources.getString(R.string.problem_params_json, problem.detail)
+                "params_object" -> resources.getString(R.string.problem_params_object, problem.detail)
+                "params_value" -> resources.getString(R.string.problem_params_value, problem.detail)
+                "action" -> if (problem.detail.isBlank()) {
+                    resources.getString(R.string.problem_action_empty)
+                } else {
+                    resources.getString(R.string.problem_action, problem.detail)
+                }
+                "preview" -> resources.getString(R.string.problem_preview, problem.detail)
+                "script" -> resources.getString(R.string.problem_script, problem.detail)
+                "link" -> resources.getString(R.string.problem_link, problem.detail)
+                else -> resources.getString(
+                    R.string.problem_failed,
+                    problem.detail,
+                    problem.message.ifBlank { resources.getString(R.string.problem_no_answer) },
+                )
+            }
+        }
+    }
+}
+
+/** The insets of [view]'s window as [DashboardScreen] computes them from Compose's, or null before it has any. */
+private fun windowInsets(view: View): Insets? {
+    val window = ViewCompat.getRootWindowInsets(view) ?: return null
+    val density = view.resources.displayMetrics.density
+    fun dp(px: Int) = (px / density).roundToInt()
+    val safe = window.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+    val gestures = window.getInsets(WindowInsetsCompat.Type.systemGestures())
+    return Insets(
+        top = dp(safe.top),
+        right = dp(safe.right),
+        bottom = dp(safe.bottom),
+        left = dp(safe.left),
+        bar = dp(window.getInsets(WindowInsetsCompat.Type.tappableElement()).bottom),
+        edgeLeft = dp(gestures.left),
+        edgeRight = dp(gestures.right),
+    )
+}
+
+private fun openWebViewUpdate(context: Context) {
+    val market = Intent(Intent.ACTION_VIEW, "market://details?id=com.google.android.webview".toUri())
+    try {
+        context.startActivity(market)
+    } catch (e: ActivityNotFoundException) {
+        try {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, "https://play.google.com/store/apps/details?id=com.google.android.webview".toUri()),
+            )
+        } catch (e: ActivityNotFoundException) {
+            return
+        }
+    }
+}
+
+private const val OFFLINE_HINT_DELAY = 2_000L
+private const val PROBLEM_REPEAT = 4_000L
+// Longer than the fade of a screen that opens above the dashboard.
+private const val COVER_FADE = Motion.ENTER + 120L
+private const val COVERED_REBUILD_WAIT = 750L
+private const val BAR_MUTED = 0.55f
+// The class or id of a page's own element for the settings.
+private const val SETTINGS_MARK = "malu-settings"
+private val SETTINGS_BUTTON = 48.dp
+// Room the page leaves at its bottom for the settings button and the space around it, in CSS pixels.
+private const val SETTINGS_ROOM = 72
+// Room for the bars above and below the page while it is edited, in CSS pixels.
+private const val EDIT_ROOM = 84
+private const val ADD_ROOM = 88
