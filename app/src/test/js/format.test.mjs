@@ -307,6 +307,21 @@ test("what Home Assistant reports never becomes a placeholder, wherever a script
   assert.ok(!Object.keys(ha.entity("event.feed").attributes).some((key) => key.includes("{{")));
 });
 
+test("a value in a style stays within its declaration: it adds no property and no rule", async () => {
+  const sneaky = "1; position: fixed; inset: 0 } body { background: url(//x.example/b)";
+  const page = await dashboard(
+    [`<div id="bar" style="--level: {{ sensor.level }}; width: 10px"></div><style id="sheet">.bar { width: {{ sensor.level }}px }</style>`],
+    { states: { "sensor.level": { entity_id: "sensor.level", state: sneaky, attributes: {} } } },
+  );
+  assert.equal(page.$("#bar").style.position, "");
+  assert.equal(page.$("#bar").style.width, "10px");
+  assert.equal(page.$("#sheet").textContent.match(/[{}]/g).length, 2, "the sheet keeps its one rule");
+  page.push({ changed: { "sensor.level": { entity_id: "sensor.level", state: "42", attributes: {} } } });
+  await settle();
+  assert.equal(page.$("#bar").style.getPropertyValue("--level").trim(), "42", "a plain value reads as before");
+  assert.equal(page.$("#sheet").textContent, ".bar { width: 42px }");
+});
+
 test("a placeholder in data-params stays one value: a name can neither add a key nor turn the action elsewhere", async () => {
   const note = `x", "entity_id": "lock.door`;
   const page = await dashboard(

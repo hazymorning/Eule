@@ -129,6 +129,9 @@
   }
 
   const render = (template) => template.parts.map((part) => (typeof part === "string" ? part : resolve(part))).join("");
+  // In a style a value stays within its declaration: it can neither end it nor open or close a rule.
+  const renderStyle = (template) =>
+    template.parts.map((part) => (typeof part === "string" ? part : resolve(part).replace(/[;{}\\\n\r\f]/g, ""))).join("");
 
   // In an action's parameters each value stays one value: escaped inside quotes, written as JSON outside them. So a
   // name cannot add a key such as entity_id; a number in a state, such as "21.5", is still a number.
@@ -272,13 +275,15 @@
     const node = binding.node;
     if (binding.kind === "text") {
       if (binding.rendered !== undefined && node.data !== binding.rendered) return textChanged(node);
-      const text = render(binding.template);
+      const text = node.parentNode?.localName === "style" ? renderStyle(binding.template) : render(binding.template);
       binding.rendered = text;
       if (node.data !== text) node.data = text;
       if (node.parentNode && node.parentNode.nodeName === "TEXTAREA") syncControl(node.parentNode, "value", text);
     } else if (binding.kind === "attribute") {
       if (binding.rendered !== undefined && !holds(binding)) return attributeChanged(node, binding.name);
-      const value = safe(binding.name, binding.name === "data-params" ? renderParams(binding.template) : render(binding.template));
+      const rendered = binding.name === "data-params" ? renderParams(binding.template)
+        : binding.name.toLowerCase() === "style" ? renderStyle(binding.template) : render(binding.template);
+      const value = safe(binding.name, rendered);
       writeAttribute(binding, value);
       if (binding.name === "data-entity") rebindEntity(node);
       else if (binding.name === "value") syncControl(node, "value", value);
