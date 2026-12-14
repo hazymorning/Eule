@@ -2019,7 +2019,8 @@
         || (a.media_title && (a.app_name || a.source)) || String(friendly(id));
       setText(now.querySelector(".title"), String(title));
       setText(now.querySelector(".status"), String(status));
-      setPicture(now.querySelector(".cover img"), a.entity_picture);
+      // The copy Home Assistant keeps of a cover from the web, so that only it, not the phone, asks the web for it.
+      setPicture(now.querySelector(".cover img"), a.entity_picture_local || a.entity_picture);
     }
   }
 
@@ -2083,7 +2084,7 @@
     card.dataset.where = whereOf(id);
     setText(card.querySelector(".name"), title);
     setText(card.querySelector(".status"), second);
-    setPicture(card.querySelector(".cover img"), entity.attributes.entity_picture || null);
+    setPicture(card.querySelector(".cover img"), entity.attributes.entity_picture_local || entity.attributes.entity_picture || null);
     card.classList.toggle("active", entity.state === "playing");
   }
 

@@ -3,6 +3,7 @@ package io.github.hazymorning.malu.ui.settings
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.os.PersistableBundle
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -232,13 +233,19 @@ fun statusText(status: ConnectionStatus): String = when (status) {
     else -> stringResource(status.short)
 }
 
-fun copyToClipboard(context: Context, label: String, text: String): Boolean = try {
+fun copyToClipboard(context: Context, label: String, text: String, sensitive: Boolean = false): Boolean = try {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
-    clipboard?.setPrimaryClip(ClipData.newPlainText(label, text))
+    val clip = ClipData.newPlainText(label, text)
+    // The system's copy preview and the keyboard's clipboard then hide the text, as they do for passwords.
+    if (sensitive) clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
+    clipboard?.setPrimaryClip(clip)
     clipboard != null
 } catch (e: RuntimeException) {
     false
 }
+
+// ClipDescription.EXTRA_IS_SENSITIVE, which older Android versions read too.
+private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 val BlockKind.title: Int
     get() = when (this) {

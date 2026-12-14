@@ -13,14 +13,14 @@
     <string name="privacy_network">Heimnetz</string>
     <string name="privacy_network_detail">Die lokale Adresse nutzt Malu nur in Netzen, die du als Zuhause bestätigt hast. Es erkennt sie an ihren Adressen, ohne Standort und ohne WLAN-Namen. Beim Einrichten sucht es Home Assistant nur in deinem Netz.</string>
     <string name="privacy_dashboard">Dein Dashboard</string>
-    <string name="privacy_dashboard_detail">Bilder, Schriften oder Skripte aus dem Internet, die dein Dashboard zeigt, kommen von dort. Diese Server sehen dabei deine IP-Adresse.</string>
+    <string name="privacy_dashboard_detail">Bilder, Schriften oder Skripte aus dem Internet, die dein Dashboard zeigt, kommen von dort. Diese Server sehen dabei deine IP-Adresse. Skripte in deinem Dashboard sehen dein Zuhause wie Malu; nutze nur Code, dem du vertraust.</string>
     <string name="privacy_github">Nur für Updates: Malu fragt nach der neuesten Version, beim Start (abschaltbar) oder wenn du nachsiehst, und lädt sie, wenn du willst. GitHub sieht dabei nur deine IP-Adresse.</string>
     <string name="privacy_tracking">Kein Tracking</string>
     <string name="privacy_tracking_detail">Keine Analyse, keine Werbung, keine Absturzberichte. Auch die Webansicht schickt Google keine Nutzungsdaten.</string>
     <string name="privacy_phone">Auf dem Handy</string>
     <string name="privacy_phone_detail">Deine Anmeldung (verschlüsselt im Android-Schlüsselspeicher), die Adresse des Servers, dein Dashboard, Schriften, Einstellungen und die letzten Gerätezustände für einen schnellen Start. Nur das Dashboard kommt ins Android-Backup.</string>
     <string name="privacy_template">KI-Vorlage</string>
-    <string name="privacy_template_detail">Die Vorlage nennt deine Geräte. Malu kopiert sie nur, wenn du darauf tippst; wo du sie einfügst, entscheidest du.</string>
+    <string name="privacy_template_detail">Die Vorlage nennt deine Geräte und die Zustände, die sie haben können, nie was sie gerade zeigen. Malu kopiert sie nur, wenn du darauf tippst; wo du sie einfügst, entscheidest du.</string>
     <string name="privacy_sign_out">Beim Abmelden</string>
     <string name="privacy_sign_out_detail">Malu meldet sich beim Server ab und löscht deine Anmeldung, die Adresse des Servers, die gemerkten Gerätezustände und zwischengespeicherte Bilder. Dein Dashboard, deine Schriften und Einstellungen bleiben.</string>
 

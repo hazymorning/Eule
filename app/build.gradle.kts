@@ -73,7 +73,7 @@ tasks.register<Exec>("jsTest") {
     description = "Runs the dashboard format tests in Node."
     group = "verification"
     workingDir = file("src/test/js")
-    commandLine("sh", "-c", "npm ci --no-audit --no-fund --silent && node --test")
+    commandLine("sh", "-c", "npm ci --ignore-scripts --no-audit --no-fund --silent && node --test")
 }
 
 dependencies {

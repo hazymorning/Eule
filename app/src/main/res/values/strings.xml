@@ -114,7 +114,7 @@
     <string name="choice_dark">Dark</string>
     <string name="settings_templates">Templates</string>
     <string name="settings_backup">Backup</string>
-    <string name="backup_what">Modules, stylesheets, scripts and fonts in one file</string>
+    <string name="backup_what">Modules, stylesheets, scripts and fonts in one file, without your sign-in. It may name your rooms and devices.</string>
     <string name="settings_server">Home Assistant</string>
 
     <string name="template_copy">Copy template for an AI</string>
@@ -123,6 +123,10 @@
     <string name="template_copied_without_entities">Template copied, without devices: Malu isn’t connected.</string>
     <string name="template_unknown">unknown</string>
     <string name="template_no_fonts">none yet</string>
+    <string name="template_states_number">number</string>
+    <string name="template_states_number_in">number in %1$s</string>
+    <string name="template_states_time">time</string>
+    <string name="template_states_text">text</string>
     <string name="copy_failed">Couldn’t copy to the clipboard</string>
     <plurals name="template_more_entities">
         <item quantity="one">- … and %d more entity, too many for one template</item>

@@ -5,12 +5,17 @@ import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.data.Catalog
 import io.github.hazymorning.malu.data.FontFile
 import io.github.hazymorning.malu.ha.EntityState
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 /** The format rules and the user's entities, as a prompt for an AI assistant that writes modules. */
 object AiTemplate {
     private const val MAX_ATTRIBUTES = 12
     private const val MAX_NAME = 80
-    private const val MAX_STATE = 60
+    private const val MAX_CHOICES = 12
+    private const val MAX_CHOICE = 40
+    private const val MAX_UNIT = 16
 
     // Clipboard text travels in one binder transaction of about 1 MB, at two bytes per character.
     private const val MAX_LENGTH = 200_000
@@ -26,13 +31,23 @@ object AiTemplate {
                 if (fields.isEmpty()) "- ${action.id}" else "- ${action.id} (${fields.joinToString(", ")})"
             } ?: none
         val all = catalog?.entities.orEmpty()
+        val words = Words(
+            number = context.getString(R.string.template_states_number),
+            numberIn = { unit -> context.getString(R.string.template_states_number_in, unit) },
+            time = context.getString(R.string.template_states_time),
+            text = context.getString(R.string.template_states_text),
+        )
         val entities = if (all.isEmpty()) {
             none
         } else {
             // When the list is too long, attribute names are dropped first, then the entities that do not fit.
             val room = MAX_LENGTH - rules.length - actions.length - NOTE_ROOM
-            val detailed = all.map { line(it, attributes = true) }
-            val lines = if (detailed.sumOf { it.length + 1 } <= room) detailed else all.map { line(it, attributes = false) }
+            val detailed = all.map { line(it, words, attributes = true) }
+            val lines = if (detailed.sumOf { it.length + 1 } <= room) {
+                detailed
+            } else {
+                all.map { line(it, words, attributes = false) }
+            }
             val kept = mutableListOf<String>()
             var used = 0
             for (line in lines) {
@@ -51,9 +66,9 @@ object AiTemplate {
         return rules.replace("[[entities]]", entities).replace("[[actions]]", actions).replace("[[fonts]]", families)
     }
 
-    private fun line(entity: EntityState, attributes: Boolean): String = buildString {
+    internal fun line(entity: EntityState, words: Words, attributes: Boolean): String = buildString {
         append("- ").append(entity.entityId).append(" | ").append(plain(entity.friendlyName, MAX_NAME))
-        append(" | ").append(plain(entity.state, MAX_STATE))
+        append(" | ").append(states(entity, words))
         val names = if (attributes) {
             entity.attributes.keys.filter { it != "friendly_name" && IDENTIFIER.matches(it) }.take(MAX_ATTRIBUTES)
         } else {
@@ -62,8 +77,35 @@ object AiTemplate {
         if (names.isNotEmpty()) append(" | ").append(names.joinToString(", "))
     }
 
+    /** How the template calls states that are not a short list of words. */
+    internal class Words(val number: String, val numberIn: (String) -> String, val time: String, val text: String)
+
     /**
-     * Names and states come from devices and services and may hold any text, even words meant for the assistant. Each
+     * The states an entity can take, never the one it is in: an assistant needs them to pick a format, while who is
+     * home, which door is unlocked or what a sensor reads right now is none of its business.
+     */
+    internal fun states(entity: EntityState, words: Words): String {
+        val choices = CHOICES[entity.domain]?.let { entity.attributes[it] as? JsonArray }.orEmpty()
+            .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let { choice -> plain(choice, MAX_CHOICE) } }
+            .filter { it.isNotEmpty() }
+        val unit = entity.attribute("unit_of_measurement")?.let { plain(it, MAX_UNIT) }?.takeIf { it.isNotEmpty() }
+        val type = entity.attribute("device_class")
+        return when {
+            entity.domain in SWITCHES -> "on, off"
+            choices.isNotEmpty() -> {
+                val shown = choices.take(MAX_CHOICES).joinToString(", ")
+                if (choices.size > MAX_CHOICES) "$shown, …" else shown
+            }
+            entity.domain in FIXED -> FIXED.getValue(entity.domain)
+            entity.domain in MOMENTS || type == "timestamp" || type == "date" -> words.time
+            unit != null -> words.numberIn(unit)
+            entity.domain in NUMBERS || entity.state.toDoubleOrNull() != null -> words.number
+            else -> words.text
+        }
+    }
+
+    /**
+     * Names and choices come from devices and services and may hold any text, even words meant for the assistant. Each
      * stays on its line of the list, short, without the marks that end a column, a code block or start a placeholder.
      */
     internal fun plain(text: String, most: Int): String {
@@ -71,6 +113,41 @@ object AiTemplate {
             .replace(BRACES, "{ ").replace(SPACES, " ").trim()
         return if (line.length <= most) line else line.take(most - 1).trimEnd() + "…"
     }
+
+    private val SWITCHES = setOf(
+        "automation", "binary_sensor", "calendar", "fan", "humidifier", "input_boolean", "light", "remote", "schedule",
+        "script", "siren", "switch", "update",
+    )
+    private val CHOICES = mapOf(
+        "climate" to "hvac_modes",
+        "input_select" to "options",
+        "select" to "options",
+        "sensor" to "options",
+        "water_heater" to "operation_list",
+    )
+
+    // The states Home Assistant defines for these domains; a person or tracker may also be in a zone of its own name.
+    private val FIXED = mapOf(
+        "alarm_control_panel" to "disarmed, armed_home, armed_away, armed_night, armed_vacation, " +
+            "armed_custom_bypass, arming, disarming, pending, triggered",
+        "camera" to "idle, recording, streaming",
+        "cover" to "open, closed, opening, closing",
+        "device_tracker" to "home, not_home, …",
+        "lawn_mower" to "mowing, docked, paused, returning, error",
+        "lock" to "locked, unlocked, locking, unlocking, open, opening, jammed",
+        "media_player" to "off, on, idle, playing, paused, standby, buffering",
+        "person" to "home, not_home, …",
+        "sun" to "above_horizon, below_horizon",
+        "timer" to "idle, active, paused",
+        "vacuum" to "cleaning, docked, returning, idle, paused, error",
+        "valve" to "open, closed, opening, closing",
+        "weather" to "sunny, clear-night, partlycloudy, cloudy, fog, rainy, pouring, snowy, snowy-rainy, hail, " +
+            "lightning, lightning-rainy, windy, windy-variant, exceptional",
+    )
+    private val MOMENTS = setOf(
+        "button", "date", "datetime", "event", "image", "input_button", "input_datetime", "notify", "scene", "time",
+    )
+    private val NUMBERS = setOf("counter", "input_number", "number", "todo", "zone")
 
     private val IDENTIFIER = Regex("[a-z0-9_]+")
     private val INVISIBLE = Regex("\\p{Cf}")

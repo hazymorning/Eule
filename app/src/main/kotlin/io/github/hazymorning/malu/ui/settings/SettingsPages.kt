@@ -162,7 +162,7 @@ fun TemplatesScreen(graph: AppGraph, onBack: () -> Unit) {
                 onClick = {
                     val catalog = graph.catalog.catalog.value
                     val text = AiTemplate.build(context, catalog, graph.fonts.fonts.value)
-                    val copied = copyToClipboard(context, resources.getString(R.string.template_label), text)
+                    val copied = copyToClipboard(context, resources.getString(R.string.template_label), text, sensitive = true)
                     // From Android 13 on, the system confirms a copy itself; the app only adds what it cannot know.
                     when {
                         !copied -> say(resources.getString(R.string.copy_failed), null) {}

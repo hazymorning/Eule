@@ -9,7 +9,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AddressPolicyTest {
-    private val plain = "http://192.168.178.20:8123/".toHttpUrl()
+    private val plain = "http://192.168.1.20:8123/".toHttpUrl()
     private val secure = "https://ha.example.org/".toHttpUrl()
 
     @Test

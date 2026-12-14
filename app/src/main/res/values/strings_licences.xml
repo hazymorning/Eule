@@ -14,7 +14,7 @@
     <string name="privacy_network">Home network</string>
     <string name="privacy_network_detail">Malu uses the local address only on networks you confirmed as home. It recognises them by their addresses, without location or Wi-Fi name. During setup it looks for Home Assistant only on your network.</string>
     <string name="privacy_dashboard">Your dashboard</string>
-    <string name="privacy_dashboard_detail">Pictures, fonts or scripts from the internet that your dashboard shows come from there. Those servers see your IP address.</string>
+    <string name="privacy_dashboard_detail">Pictures, fonts or scripts from the internet that your dashboard shows come from there. Those servers see your IP address. Scripts in your dashboard see your home as Malu does, so use only code you trust.</string>
     <string name="github" translatable="false">GitHub</string>
     <string name="privacy_github">Only for updates: Malu asks for the newest version, at start (you can turn that off) or when you look, and downloads it if you want. GitHub sees only your IP address.</string>
     <string name="privacy_tracking">No tracking</string>
@@ -22,7 +22,7 @@
     <string name="privacy_phone">On the phone</string>
     <string name="privacy_phone_detail">Your sign-in (encrypted with a key in Android\'s keystore), the server\'s address, your dashboard, fonts, settings and your devices\' last states for a quick start. Only the dashboard goes into Android\'s backups.</string>
     <string name="privacy_template">AI template</string>
-    <string name="privacy_template_detail">The template lists your devices. Malu copies it only when you tap it; where you paste it is up to you.</string>
+    <string name="privacy_template_detail">The template lists your devices and the states they can take, never what they show right now. Malu copies it only when you tap it; where you paste it is up to you.</string>
     <string name="privacy_sign_out">When you sign out</string>
     <string name="privacy_sign_out_detail">Malu signs out on the server and deletes your sign-in, the server\'s address, the kept device states and stored pictures. Your dashboard, fonts and settings stay.</string>
 

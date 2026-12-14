@@ -110,7 +110,7 @@
     <string name="choice_dark">Dunkel</string>
     <string name="settings_templates">Vorlagen</string>
     <string name="settings_backup">Sicherung</string>
-    <string name="backup_what">Module, Stylesheets, Skripte und Schriften in einer Datei</string>
+    <string name="backup_what">Module, Stylesheets, Skripte und Schriften in einer Datei, ohne deine Anmeldung. Sie kann deine Räume und Geräte nennen.</string>
     <string name="settings_server">Home Assistant</string>
 
     <string name="template_copy">Vorlage für KI kopieren</string>
@@ -119,6 +119,10 @@
     <string name="template_copied_without_entities">Vorlage kopiert, ohne Geräte: Malu ist nicht verbunden.</string>
     <string name="template_unknown">unbekannt</string>
     <string name="template_no_fonts">noch keine</string>
+    <string name="template_states_number">Zahl</string>
+    <string name="template_states_number_in">Zahl in %1$s</string>
+    <string name="template_states_time">Zeitpunkt</string>
+    <string name="template_states_text">Text</string>
     <string name="copy_failed">Konnte nicht in die Zwischenablage kopieren</string>
     <plurals name="template_more_entities">
         <item quantity="one">- … und %d weitere Entität, zu viele für eine Vorlage</item>

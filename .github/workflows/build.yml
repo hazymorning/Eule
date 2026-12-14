@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
           fetch-depth: 0
@@ -42,14 +42,14 @@ jobs:
             grep -q "\"$old\"" app/src/main/kotlin/io/github/hazymorning/malu/content/MaluStyle.kt ||
               { echo "::error::$file changed since $release; add $old to MaluStyle."; exit 1; }
           done
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: 21
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Start Home Assistant with demo entities
@@ -61,25 +61,32 @@ jobs:
         run: ./gradlew --stacktrace lintDebug jsTest testDebugUnitTest
       - name: Keep the reports
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: check-reports
           path: app/build/reports
+          retention-days: 7
 
   # Build, signing and publishing run in separate jobs, so build code never runs next to the key or with write access.
+  # Each job hands the app on with its hash, so that nothing else in the run can swap it on the way.
   build:
     name: Release build
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    outputs:
+      sha256: ${{ steps.hash.outputs.sha256 }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
           java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
+        with:
+          # A cache that any earlier run on main could have written never goes into an app that gets signed.
+          cache-disabled: true
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Fetch the build's plugins
@@ -87,25 +94,38 @@ jobs:
         run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
       - name: Build the release
         run: ./gradlew assembleRelease
-      - uses: actions/upload-artifact@v4
+      - id: hash
+        run: echo "sha256=$(sha256sum app/build/outputs/apk/release/app-release-unsigned.apk | cut -c1-64)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: unsigned
           path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
+          retention-days: 1
 
+  # Only what can become a release gets the key: the draft from next and the tags of versions. Its secrets belong in
+  # the environment release, which lets only those refs in.
   sign:
     name: Signing
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v'))
     needs: [check, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment: release
     permissions:
       contents: read
     env:
       GH_TOKEN: ${{ github.token }}
+    outputs:
+      sha256: ${{ steps.sign.outputs.sha256 }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: unsigned
+      - name: The app the build made
+        env:
+          BUILT: ${{ needs.build.outputs.sha256 }}
+        run: echo "$BUILT  app-release-unsigned.apk" | sha256sum -c -
       - name: Install the build tools
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "build-tools;36.0.0" > /dev/null
       - name: Fetch the previous release
@@ -120,26 +140,28 @@ jobs:
           fi
           echo "Previous release: ${previous:-none}"
       - name: Sign with the release key
+        id: sign
         env:
           SIGNING_KEYSTORE: ${{ secrets.SIGNING_KEYSTORE }}
           SIGNING_PASSWORD: ${{ secrets.SIGNING_PASSWORD }}
         run: |
           if [ -z "$SIGNING_KEYSTORE" ] || [ -z "$SIGNING_PASSWORD" ]; then
-            echo "::error::The repository secrets SIGNING_KEYSTORE (the keystore in base64) and SIGNING_PASSWORD are missing."
+            echo "::error::The secrets SIGNING_KEYSTORE (the keystore in base64) and SIGNING_PASSWORD are missing."
             exit 1
           fi
           tools="$ANDROID_HOME/build-tools/36.0.0"
+          version=$("$tools/aapt2" dump badging app-release-unsigned.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
+          apk="Malu-$version.apk"
+          "$tools/zipalign" -p -f 4 app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           key="$RUNNER_TEMP/key"
           mkdir -p "$key"
           printf '%s' "$SIGNING_KEYSTORE" | base64 -d > "$key/release.p12"
           printf '%s' "$SIGNING_PASSWORD" | tr -d '\r\n' > "$key/release.password"
-          version=$("$tools/aapt2" dump badging app-release-unsigned.apk | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
-          apk="Malu-$version.apk"
-          "$tools/zipalign" -p -f 4 app-release-unsigned.apk "$RUNNER_TEMP/aligned.apk"
           "$tools/apksigner" sign --ks "$key/release.p12" --ks-pass "file:$key/release.password" --ks-key-alias release \
             --v4-signing-enabled false --out "$apk" "$RUNNER_TEMP/aligned.apk"
           rm -rf "$key"
           "$tools/apksigner" verify --print-certs "$apk"
+          echo "sha256=$(sha256sum "$apk" | cut -c1-64)" >> "$GITHUB_OUTPUT"
       - name: Same key as the previous release
         # An update installs only over an app signed with the same key.
         run: |
@@ -147,38 +169,50 @@ jobs:
           tools="$ANDROID_HOME/build-tools/36.0.0"
           key() { "$tools/apksigner" verify --print-certs "$1" | grep 'certificate SHA-256 digest'; }
           [ "$(key previous.apk)" = "$(key Malu-*.apk)" ] || { echo "::error::The app is signed with another key than the previous release."; exit 1; }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: signed
           path: Malu-*.apk
           if-no-files-found: error
+          retention-days: 1
 
+  # A published release never changes its app; what CI makes waits as a draft until it is published by hand.
   publish:
     name: Release
-    if: github.event_name == 'push' && github.ref != 'refs/heads/main'
+    if: github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v'))
     needs: sign
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: release
+      cancel-in-progress: false
     permissions:
       contents: write
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: signed
+      - name: The app the signing made
+        env:
+          SIGNED: ${{ needs.sign.outputs.sha256 }}
+        run: echo "$SIGNED  $(ls Malu-*.apk)" | sha256sum -c -
       - name: Attach the app to the release of the tag
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
-          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+          state=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || true)
+          if [ "$state" = "false" ]; then
+            echo "::notice::$GITHUB_REF_NAME is published; its app stays."
+          elif [ "$state" = "true" ]; then
             gh release upload "$GITHUB_REF_NAME" Malu-*.apk --clobber
           else
-            gh release create "$GITHUB_REF_NAME" Malu-*.apk --verify-tag --title "Malu ${GITHUB_REF_NAME#v}" --notes ""
+            gh release create "$GITHUB_REF_NAME" Malu-*.apk --verify-tag --draft --title "Malu ${GITHUB_REF_NAME#v}" --notes ""
           fi
       - name: Offer the app as the draft of its version
-        # A branch's tested build waits as the draft release of its version; once published, its tag marks this commit.
-        if: startsWith(github.ref, 'refs/heads/')
+        # The tested build of next waits as the draft release of its version; once published, its tag marks this commit.
+        if: github.ref == 'refs/heads/next'
         run: |
           apk=$(ls Malu-*.apk)
           version=${apk#Malu-}
