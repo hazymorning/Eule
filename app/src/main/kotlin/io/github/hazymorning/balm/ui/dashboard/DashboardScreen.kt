@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.appupdate.UpdateMessages
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.data.DashboardLook
 import io.github.hazymorning.balm.ha.ConnectionStatus
@@ -127,6 +128,8 @@ fun DashboardScreen(
     val loaded by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
+    // Under another screen the dashboard stays composed; that screen shows the update's messages then.
+    if (!covered) UpdateMessages(snackbars)
     val describe = rememberProblemText()
     val readyCallback by rememberUpdatedState(onReady)
     val stillOpening by rememberUpdatedState(opening)

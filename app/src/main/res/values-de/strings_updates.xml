@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Einstellungen -->
+    <string name="updates_looking">Suche nach Updates…</string>
+    <string name="updates_version">Version %1$s</string>
+    <string name="updates_version_newest">Version %1$s ist aktuell</string>
+    <string name="updates_available">Balm %1$s ist da</string>
+    <string name="updates_downloading">Balm %1$s wird geladen</string>
+    <string name="updates_failed">GitHub nicht erreichbar</string>
+    <string name="updates_look">Nach Updates suchen</string>
+    <string name="updates_install">Update installieren</string>
+    <string name="updates_downloading_percent">%1$d %%</string>
+    <string name="updates_at_start">Beim Start nach Updates suchen</string>
+
+    <!-- Meldungen -->
+    <string name="update_out">Balm %1$s ist da</string>
+    <string name="update_install">Installieren</string>
+    <string name="update_try_again">Erneut versuchen</string>
+    <string name="update_not_downloaded">Balm %1$s konnte nicht heruntergeladen werden</string>
+    <string name="update_not_installed">Android hat Balm %1$s nicht installiert</string>
+    <string name="update_not_ours">Balm %1$s wurde nicht installiert: Die Signatur passt nicht zu dieser App</string>
+    <string name="update_no_installer">Der Android-Installer ließ sich für Balm %1$s nicht öffnen</string>
+</resources>

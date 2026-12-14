@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Settings -->
+    <string name="updates_looking">Looking for updates…</string>
+    <string name="updates_version">Version %1$s</string>
+    <string name="updates_version_newest">Version %1$s is the newest</string>
+    <string name="updates_available">Balm %1$s is out</string>
+    <string name="updates_downloading">Downloading Balm %1$s</string>
+    <string name="updates_failed">Can’t reach GitHub</string>
+    <string name="updates_look">Look for updates</string>
+    <string name="updates_install">Install update</string>
+    <string name="updates_downloading_percent">%1$d %%</string>
+    <string name="updates_at_start">Look for updates at start</string>
+
+    <!-- Messages -->
+    <string name="update_out">Balm %1$s is out</string>
+    <string name="update_install">Install</string>
+    <string name="update_try_again">Try again</string>
+    <string name="update_not_downloaded">Couldn’t download Balm %1$s</string>
+    <string name="update_not_installed">Android didn’t install Balm %1$s</string>
+    <string name="update_not_ours">Balm %1$s wasn’t installed: it isn’t signed like this app</string>
+    <string name="update_no_installer">Couldn’t open Android’s installer for Balm %1$s</string>
+</resources>

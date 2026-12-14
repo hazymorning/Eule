@@ -164,6 +164,7 @@ fun ListRow(
     subtitle: String? = null,
     icon: ImageVector? = null,
     onClick: (() -> Unit)? = null,
+    subtitleColor: Color? = null,
     trailing: @Composable (() -> Unit)? = null,
 ) {
     val content: @Composable () -> Unit = {
@@ -178,7 +179,7 @@ fun ListRow(
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
                 Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = BalmTheme.palette.inkMuted)
+                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = subtitleColor ?: BalmTheme.palette.inkMuted)
                 }
             }
             if (trailing != null) {

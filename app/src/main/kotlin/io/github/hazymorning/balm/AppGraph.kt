@@ -2,11 +2,15 @@ package io.github.hazymorning.balm
 
 import android.app.Application
 import android.content.Context
+import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
+import android.os.Build
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
+import io.github.hazymorning.balm.appupdate.ApkInstaller
+import io.github.hazymorning.balm.appupdate.UpdateController
 import io.github.hazymorning.balm.content.BalmStyle
 import io.github.hazymorning.balm.content.Cards
 import io.github.hazymorning.balm.content.Examples
@@ -65,6 +69,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.io.File
 import java.io.IOException
+import java.time.Duration
 import java.util.concurrent.TimeUnit
 
 /** What happens right after the first login. */
@@ -113,6 +118,20 @@ class AppGraph(private val app: Application) {
     val catalog = CatalogStore(File(local, "catalog.json"), connection, scope)
     val following = Following(Following.inLibrary(library, catalog), connection::follow, scope)
     private val probe = HomeProbe(client, connection)
+    private val apkInstaller = ApkInstaller(app)
+
+    /** The version this app is, as its releases name it. */
+    val version: String = installedVersion(app)
+
+    /** No call timeout for large APKs; no https-to-http redirects. */
+    val updates = UpdateController(
+        lazy { http.newBuilder().callTimeout(Duration.ZERO).followSslRedirects(false).build() },
+        version,
+        scope,
+        File(app.cacheDir, "update"),
+        apkInstaller::isOurs,
+        apkInstaller::install,
+    )
 
     private val signedInState = MutableStateFlow(false)
     val signedIn: StateFlow<Boolean> = signedInState.asStateFlow()
@@ -420,9 +439,14 @@ class AppGraph(private val app: Application) {
                 connection.start()
                 connection.retryNow()
             }
+            updates.setInFront(true)
+            updates.checkAtStart { settings.settings.value.lookForUpdates }
         }
 
-        override fun onStop(owner: LifecycleOwner) = stopLater()
+        override fun onStop(owner: LifecycleOwner) {
+            updates.setInFront(false)
+            stopLater()
+        }
     }
 
     private fun stopLater() {
@@ -449,6 +473,18 @@ class AppGraph(private val app: Application) {
     }
 
     companion object {
+        private fun installedVersion(app: Application): String = try {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                app.packageManager.getPackageInfo(app.packageName, PackageManager.PackageInfoFlags.of(0))
+            } else {
+                @Suppress("DEPRECATION")
+                app.packageManager.getPackageInfo(app.packageName, 0)
+            }
+            info.versionName.orEmpty()
+        } catch (e: PackageManager.NameNotFoundException) {
+            ""
+        }
+
         private const val PROXY_CACHE_SIZE = 32L * 1024 * 1024
         private const val TOKEN_MARGIN = 60_000L
         private const val REVOKE_TIMEOUT = 5_000L

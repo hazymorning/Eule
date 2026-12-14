@@ -5,6 +5,7 @@ import android.content.ClipboardManager
 import android.content.Context
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
@@ -14,11 +15,16 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -26,11 +32,18 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.balm.AppGraph
 import io.github.hazymorning.balm.R
+import io.github.hazymorning.balm.appupdate.UpdateMessages
+import io.github.hazymorning.balm.appupdate.UpdateState
 import io.github.hazymorning.balm.data.BlockKind
 import io.github.hazymorning.balm.data.ThemeChoice
 import io.github.hazymorning.balm.ha.ConnectionStatus
@@ -39,6 +52,8 @@ import io.github.hazymorning.balm.ui.Header
 import io.github.hazymorning.balm.ui.ListRow
 import io.github.hazymorning.balm.ui.NavRow
 import io.github.hazymorning.balm.ui.Route
+import io.github.hazymorning.balm.ui.Toasts
+import io.github.hazymorning.balm.ui.switchColors
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 import io.github.hazymorning.balm.ui.theme.Icons
 import io.github.hazymorning.balm.ui.theme.Space
@@ -48,60 +63,112 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
     val library by graph.library.library.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
+    val toasts = remember { SnackbarHostState() }
+    UpdateMessages(toasts)
 
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
-        Header(title = stringResource(R.string.settings_title), onBack = onBack)
-        Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
-            Card(Modifier.fillMaxWidth()) {
-                ListRow(
-                    title = stringResource(R.string.settings_edit_dashboard),
-                    icon = Icons.Edit,
-                    onClick = onEditDashboard,
-                )
-            }
-            Card(Modifier.fillMaxWidth()) {
-                listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
-                    NavRow(
-                        title = stringResource(kind.title),
-                        icon = kind.icon,
-                        value = library.of(kind).size.toString(),
-                        onClick = { onNavigate(Route.Blocks(kind)) },
-                        modifier = Modifier.testTag("open-${kind.name.lowercase()}"),
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
+            Header(title = stringResource(R.string.settings_title), onBack = onBack)
+            Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
+                Card(Modifier.fillMaxWidth()) {
+                    ListRow(
+                        title = stringResource(R.string.settings_edit_dashboard),
+                        icon = Icons.Edit,
+                        onClick = onEditDashboard,
                     )
                 }
+                Card(Modifier.fillMaxWidth()) {
+                    listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
+                        NavRow(
+                            title = stringResource(kind.title),
+                            icon = kind.icon,
+                            value = library.of(kind).size.toString(),
+                            onClick = { onNavigate(Route.Blocks(kind)) },
+                            modifier = Modifier.testTag("open-${kind.name.lowercase()}"),
+                        )
+                    }
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    NavRow(
+                        title = stringResource(R.string.settings_appearance),
+                        icon = Icons.Appearance,
+                        value = stringResource(settings.theme.label),
+                        onClick = { onNavigate(Route.Appearance) },
+                    )
+                    NavRow(
+                        title = stringResource(R.string.settings_backup),
+                        icon = Icons.Backup,
+                        onClick = { onNavigate(Route.Backup) },
+                    )
+                    NavRow(
+                        title = stringResource(R.string.settings_templates),
+                        icon = Icons.Templates,
+                        onClick = { onNavigate(Route.Templates) },
+                    )
+                }
+                Card(Modifier.fillMaxWidth()) {
+                    NavRow(
+                        title = stringResource(R.string.settings_server),
+                        icon = Icons.Home,
+                        value = stringResource(status.short),
+                        onClick = { onNavigate(Route.Connection) },
+                    )
+                }
+                Updates(graph, settings.lookForUpdates)
             }
-            Card(Modifier.fillMaxWidth()) {
-                NavRow(
-                    title = stringResource(R.string.settings_appearance),
-                    icon = Icons.Appearance,
-                    value = stringResource(settings.theme.label),
-                    onClick = { onNavigate(Route.Appearance) },
-                )
-                NavRow(
-                    title = stringResource(R.string.settings_backup),
-                    icon = Icons.Backup,
-                    onClick = { onNavigate(Route.Backup) },
-                )
-                NavRow(
-                    title = stringResource(R.string.settings_templates),
-                    icon = Icons.Templates,
-                    onClick = { onNavigate(Route.Templates) },
-                )
-            }
-            Card(Modifier.fillMaxWidth()) {
-                NavRow(
-                    title = stringResource(R.string.settings_server),
-                    icon = Icons.Home,
-                    value = stringResource(status.short),
-                    onClick = { onNavigate(Route.Connection) },
-                )
-            }
-        }
 
-        Spacer(Modifier.size(Space.xxxl))
-        SignOff(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Space.l))
+            Spacer(Modifier.size(Space.xxxl))
+            SignOff(Modifier.align(Alignment.CenterHorizontally).padding(bottom = Space.l))
+        }
+        Toasts(toasts, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 }
+
+@Composable
+private fun Updates(graph: AppGraph, lookAtStart: Boolean) {
+    val updates = graph.updates
+    val state by updates.state.collectAsStateWithLifecycle()
+    val version = graph.version
+    val busy = state == UpdateState.Checking || state is UpdateState.Downloading
+    val palette = BalmTheme.palette
+    Card(Modifier.fillMaxWidth()) {
+        ListRow(
+            title = when (val now = state) {
+                UpdateState.Checking -> stringResource(R.string.updates_looking)
+                is UpdateState.Available -> stringResource(R.string.updates_install)
+                is UpdateState.Downloading -> stringResource(R.string.updates_downloading, now.update.version)
+                else -> stringResource(R.string.updates_look)
+            },
+            subtitle = when (val now = state) {
+                UpdateState.Newest -> stringResource(R.string.updates_version_newest, version)
+                is UpdateState.Available -> stringResource(R.string.updates_available, now.version)
+                is UpdateState.Downloading -> stringResource(R.string.updates_downloading_percent, (now.progress * PERCENT).toInt())
+                UpdateState.Failed -> stringResource(R.string.updates_failed)
+                else -> stringResource(R.string.updates_version, version)
+            },
+            subtitleColor = if (state == UpdateState.Failed) palette.danger else null,
+            icon = Icons.Download,
+            onClick = when (val now = state) {
+                is UpdateState.Available -> ({ updates.install(now) })
+                else -> if (busy) null else updates::checkNow
+            },
+            trailing = if (busy) ({ CircularProgressIndicator(color = palette.accent, strokeWidth = 2.dp, modifier = Modifier.size(20.dp)) }) else null,
+            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+        )
+        ListRow(
+            title = stringResource(R.string.updates_at_start),
+            icon = Icons.Refresh,
+            modifier = Modifier.toggleable(
+                value = lookAtStart,
+                role = Role.Switch,
+                onValueChange = { on -> graph.settings.update { it.copy(lookForUpdates = on) } },
+            ),
+            trailing = { Switch(checked = lookAtStart, onCheckedChange = null, colors = switchColors()) },
+        )
+    }
+}
+
+private const val PERCENT = 100
 
 // The lettering is drawn exactly as wide as the by-line below it, whatever size the phone sets its type in.
 @Composable

@@ -28,6 +28,8 @@ data class Settings(
      * right after light and dark changed.
      */
     val dashboardLooks: List<DashboardLook> = emptyList(),
+    /** Whether the app asks GitHub for a newer version once at each start. */
+    val lookForUpdates: Boolean = true,
 ) {
     fun dashboardBackground(dark: Boolean): Int? = dashboardBackground?.takeIf { dashboardBackgroundDark == dark }
 
