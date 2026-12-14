@@ -63,6 +63,10 @@ data class Palette(
     val isDark: Boolean,
 )
 
+/**
+ * The app's own light design. It has no color of its own: [monochrome] gives the accent, a toast's action and the
+ * editor's tags and placeholders the ink, on every screen.
+ */
 internal val Light = Palette(
     canvas = Color(0xFFFFFFFF),
     surface = Color(0xFFF0F3F8),
@@ -71,27 +75,28 @@ internal val Light = Palette(
     ink = Color(0xFF1F1F1F),
     inkMuted = Color(0xFF444746),
     inkFaint = Color(0xFF747775),
-    accent = Color(0xFF0B57D0),
-    onAccent = Color(0xFFFFFFFF),
-    accentSoft = Color(0xFFD3E3FD),
-    onAccentSoft = Color(0xFF041E49),
+    accent = Color.Unspecified,
+    onAccent = Color.Unspecified,
+    accentSoft = Color.Unspecified,
+    onAccentSoft = Color.Unspecified,
     danger = Color(0xFFB3261E),
     dangerSoft = Color(0xFFF9DEDC),
     onDangerSoft = Color(0xFF410E0B),
     warning = Color(0xFF8C5000),
     toast = Color(0xFF2F3033),
     onToast = Color(0xFFF2F2F2),
-    toastAction = Color(0xFFA8C7FA),
-    codeTag = Color(0xFF0B57D0),
+    toastAction = Color.Unspecified,
+    codeTag = Color.Unspecified,
     codeAttribute = Color(0xFF8C5000),
     codeString = Color(0xFF146C2E),
     codeNumber = Color(0xFFB3261E),
     codeComment = Color(0xFF747775),
-    codePlaceholder = Color(0xFF7438B8),
+    codePlaceholder = Color.Unspecified,
     cardElevation = 1.dp,
     isDark = false,
-)
+).monochrome()
 
+/** The app's own dark design, in ink as [Light] is. */
 internal val Dark = Palette(
     canvas = Color(0xFF131314),
     surface = Color(0xFF1F2023),
@@ -100,26 +105,26 @@ internal val Dark = Palette(
     ink = Color(0xFFE3E3E3),
     inkMuted = Color(0xFFC4C7C5),
     inkFaint = Color(0xFF8E918F),
-    accent = Color(0xFFA8C7FA),
-    onAccent = Color(0xFF062E6F),
-    accentSoft = Color(0xFF0F3A63),
-    onAccentSoft = Color(0xFFD3E3FD),
+    accent = Color.Unspecified,
+    onAccent = Color.Unspecified,
+    accentSoft = Color.Unspecified,
+    onAccentSoft = Color.Unspecified,
     danger = Color(0xFFF2B8B5),
     dangerSoft = Color(0xFF5C1D1A),
     onDangerSoft = Color(0xFFF9DEDC),
     warning = Color(0xFFFFB870),
     toast = Color(0xFF3A3B3F),
     onToast = Color(0xFFE3E3E3),
-    toastAction = Color(0xFFA8C7FA),
-    codeTag = Color(0xFFA8C7FA),
+    toastAction = Color.Unspecified,
+    codeTag = Color.Unspecified,
     codeAttribute = Color(0xFFFFB870),
     codeString = Color(0xFF7ED492),
     codeNumber = Color(0xFFF2B8B5),
     codeComment = Color(0xFF8E918F),
-    codePlaceholder = Color(0xFFD7BAFF),
+    codePlaceholder = Color.Unspecified,
     cardElevation = 0.dp,
     isDark = true,
-)
+).monochrome()
 
 private fun Palette.scheme(): ColorScheme {
     val base = if (isDark) darkColorScheme() else lightColorScheme()
@@ -303,8 +308,8 @@ private fun sunkAtNight(canvas: Color, surface: Color, tones: List<Color>): Colo
         .firstOrNull { it.standsApartFrom(tones) }
 
 /**
- * The accent and the editor's tags and placeholders take the ink: the editor marks tags by weight and placeholders by
- * a soft tone beneath them.
+ * Malu shows no color of its own: the accent, a toast's action and the editor's tags and placeholders take the ink. The
+ * editor marks tags by weight and placeholders by a soft tone beneath them.
  */
 private fun Palette.monochrome(): Palette = copy(
     accent = ink,

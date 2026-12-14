@@ -75,24 +75,11 @@ class SettingsThemeTest {
     }
 
     @Test
-    fun withoutALookTheSettingsKeepTheAppsOwnColorsInInk() {
+    fun theAppHasNoColorOfItsOwnAndWithoutALookTheSettingsUseIt() {
         for ((dark, own) in listOf(false to Light, true to Dark)) {
-            val palette = settingsPalette(null, dark)
-            assertMonochrome(palette)
-            assertOwnCodeColors(own, palette)
-            assertTrue("the app's own accent is blue", own.accent.chroma() > 0.05f)
-            assertTrue("the editor's own tags are blue", own.codeTag.chroma() > 0.05f)
-            assertTrue("the editor's own placeholders are purple", own.codePlaceholder.chroma() > 0.05f)
-            val unchanged = palette.copy(
-                accent = own.accent,
-                onAccent = own.onAccent,
-                accentSoft = own.accentSoft,
-                onAccentSoft = own.onAccentSoft,
-                toastAction = own.toastAction,
-                codeTag = own.codeTag,
-                codePlaceholder = own.codePlaceholder,
-            )
-            assertEquals(own, unchanged)
+            // The screens before the dashboard, such as the welcome and the setup, are drawn in these.
+            assertMonochrome(own)
+            assertEquals(own, settingsPalette(null, dark))
         }
         assertEquals(MaluShapes, settingsShapes(null))
     }
