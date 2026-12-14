@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -16,24 +15,23 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -44,21 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.testTagsAsResourceId
 import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
@@ -69,22 +61,25 @@ import io.github.hazymorning.malu.content.Transfer
 import io.github.hazymorning.malu.content.withMaluStyle
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
-import io.github.hazymorning.malu.ui.Card
+import io.github.hazymorning.malu.design.Elevation
+import io.github.hazymorning.malu.design.Sizes
+import io.github.hazymorning.malu.design.Spacing
+import io.github.hazymorning.malu.ui.BandRow
 import io.github.hazymorning.malu.ui.Field
-import io.github.hazymorning.malu.ui.Header
-import io.github.hazymorning.malu.ui.PrimaryButton
+import io.github.hazymorning.malu.ui.LazyBand
+import io.github.hazymorning.malu.ui.NoticeBand
+import io.github.hazymorning.malu.ui.PageHeader
 import io.github.hazymorning.malu.ui.QuietButton
-import io.github.hazymorning.malu.ui.StateMessage
+import io.github.hazymorning.malu.ui.RowIconButton
+import io.github.hazymorning.malu.ui.SettingsGroup
 import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.bandShape
 import io.github.hazymorning.malu.ui.dashboard.usesOf
 import io.github.hazymorning.malu.ui.settings.BackupQuestion
-import io.github.hazymorning.malu.ui.settings.icon
 import io.github.hazymorning.malu.ui.settings.rememberTransfer
 import io.github.hazymorning.malu.ui.settings.title
-import io.github.hazymorning.malu.ui.switchColors
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
-import io.github.hazymorning.malu.ui.theme.Space
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
@@ -92,11 +87,13 @@ import kotlinx.coroutines.launch
 fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (String) -> Unit, onAddCard: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
+    val palette = MaluTheme.palette
     val scope = rememberCoroutineScope()
     val snackbars = remember { SnackbarHostState() }
     val ready by graph.ready.collectAsStateWithLifecycle()
     val library by graph.library.library.collectAsStateWithLifecycle()
     val loadFailed by graph.library.loadFailed.collectAsStateWithLifecycle()
+    val catalog by graph.catalog.catalog.collectAsStateWithLifecycle()
     val blocks = library.of(kind)
     val listState = rememberLazyListState()
     val reorder = rememberReorderState(listState, blocks.map { it.id }) { from, to -> graph.library.move(kind, from, to) }
@@ -131,10 +128,14 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         namingText = resources.getString(kind.defaultName, blocks.size + 1)
     }
 
-    // An empty list of stylesheets offers first the style that Malu's cards are made for.
+    // The style Malu's cards are made for, offered while it is missing or switched off.
+    val maluStyleThere = blocks.any { MaluStyle.isMalu(it) }
+    val offerMaluStyle = ready && kind == BlockKind.STYLE && blocks.none { it.enabled && MaluStyle.isMalu(it) }
+
     fun addMaluStyle() {
+        val done = if (maluStyleThere) R.string.card_style_enabled else R.string.card_style_added
         graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context))) }
-        say(resources.getString(R.string.card_style_added))
+        say(resources.getString(done))
     }
 
     fun delete(block: Block) {
@@ -159,126 +160,124 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
     Box(Modifier.fillMaxSize()) {
         LazyColumn(
             state = listState,
-            modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(bottom = 132.dp),
-            verticalArrangement = Arrangement.spacedBy(Space.m),
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding(),
+            contentPadding = PaddingValues(start = Spacing.edge, end = Spacing.edge, bottom = Spacing.foot),
         ) {
             item(key = "header") {
-                Header(
-                    title = stringResource(kind.title),
-                    subtitle = stringResource(kind.description),
-                    onBack = onBack,
-                    actions = {
-                        IconButton(onClick = transfer::pick) {
-                            Icon(Icons.Upload, contentDescription = stringResource(R.string.import_file))
-                        }
-                    },
-                )
-            }
-            if (loadFailed) {
-                item(key = "problem") {
-                    Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
-                        Column(Modifier.padding(Space.xl), verticalArrangement = Arrangement.spacedBy(Space.m)) {
-                            Text(stringResource(R.string.library_unreadable), style = MaterialTheme.typography.titleMedium)
-                            Text(
-                                stringResource(R.string.library_unreadable_message),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaluTheme.palette.inkMuted,
-                            )
-                            Row(horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                                QuietButton(stringResource(R.string.import_file), transfer::pick)
-                                QuietButton(stringResource(R.string.action_dismiss), graph.library::dismissLoadFailure)
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) {
+                    PageHeader(stringResource(kind.title), onBack, hint = stringResource(kind.description))
+                    SettingsGroup {
+                        if (offerMaluStyle) {
+                            band {
+                                BandRow(
+                                    title = stringResource(if (maluStyleThere) R.string.card_style_enable else R.string.card_style_add),
+                                    glyph = Icons.Palette,
+                                    onClick = ::addMaluStyle,
+                                    modifier = Modifier.testTag("card-style"),
+                                )
                             }
                         }
+                        band {
+                            BandRow(
+                                title = stringResource(kind.create),
+                                glyph = Icons.Add,
+                                onClick = ::create,
+                                modifier = Modifier.testTag("new-block"),
+                            )
+                        }
+                        band { BandRow(title = stringResource(R.string.import_file), glyph = Icons.Upload, onClick = transfer::pick) }
+                    }
+                    if (loadFailed) {
+                        NoticeBand(
+                            title = stringResource(R.string.library_unreadable),
+                            message = stringResource(R.string.library_unreadable_message),
+                            actions = listOf(
+                                stringResource(R.string.import_backup_title) to transfer::pick,
+                                stringResource(R.string.action_dismiss) to graph.library::dismissLoadFailure,
+                            ),
+                        )
                     }
                 }
             }
             when {
                 !ready -> item(key = "loading") {
-                    StateMessage(
-                        title = stringResource(R.string.library_loading),
-                        loading = true,
-                        modifier = Modifier.heightIn(min = 360.dp),
-                    )
+                    val loading = stringResource(R.string.library_loading)
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.height(Spacing.section))
+                        Box(Modifier.fillMaxWidth().semantics { contentDescription = loading }, contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(
+                                color = palette.accent,
+                                strokeWidth = Sizes.strokeLarge,
+                                modifier = Modifier.size(Sizes.spinnerLarge),
+                            )
+                        }
+                    }
                 }
                 blocks.isEmpty() -> item(key = "empty") {
-                    StateMessage(
-                        title = stringResource(kind.emptyTitle),
-                        icon = kind.icon,
-                        action = if (kind == BlockKind.STYLE) {
-                            stringResource(R.string.card_style_add) to ::addMaluStyle
-                        } else {
-                            stringResource(kind.create) to ::create
-                        },
-                        secondary = if (kind == BlockKind.STYLE) {
-                            stringResource(R.string.styles_new) to ::create
-                        } else {
-                            stringResource(R.string.import_file) to transfer::pick
-                        },
-                        modifier = Modifier.heightIn(min = 360.dp),
-                    )
+                    Column(Modifier.fillMaxWidth()) {
+                        Spacer(Modifier.height(Spacing.section))
+                        Text(
+                            stringResource(kind.emptyTitle),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.inkMuted,
+                            modifier = Modifier.padding(horizontal = Spacing.inset),
+                        )
+                    }
                 }
-                else -> items(blocks, key = { it.id }) { block ->
-                    val index = blocks.indexOf(block)
-                    val dragging = reorder.dragging == block.id
-                    BlockRow(
-                        block = block,
-                        uses = if (kind == BlockKind.MODULE) remember(block.content) { usesOf(graph, block) } else null,
-                        dragging = dragging,
-                        modifier = Modifier
-                            .then(if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
-                            .graphicsLayer { translationY = if (dragging) reorder.offset else 0f },
-                        handle = Modifier.pointerInput(block.id) {
-                            detectVerticalDragGestures(
-                                onDragStart = { reorder.start(block.id) },
-                                onDragEnd = reorder::end,
-                                onDragCancel = reorder::end,
-                                onVerticalDrag = { change, amount ->
-                                    change.consume()
-                                    reorder.drag(amount)
+                else -> {
+                    // Every card brings the same gap above it, so that one dragged to the top keeps its size; this item
+                    // holds the rest of the section's gap.
+                    item(key = "gap") { Spacer(Modifier.height(Spacing.listTop)) }
+                    itemsIndexed(blocks, key = { _, block -> block.id }) { index, block ->
+                        val dragging = reorder.dragging == block.id
+                        LazyBand(
+                            index = index,
+                            count = blocks.size,
+                            first = Spacing.between,
+                            modifier = Modifier
+                                .then(if (dragging) Modifier.zIndex(1f) else Modifier.animateItem())
+                                .graphicsLayer { translationY = if (dragging) reorder.offset else 0f },
+                        ) {
+                            val uses = kind == BlockKind.MODULE && block.enabled && !MaluStyle.isSprite(block.content)
+                            BlockRow(
+                                block = block,
+                                line = when {
+                                    !block.enabled -> stringResource(if (kind == BlockKind.MODULE) R.string.block_hidden else R.string.block_off)
+                                    uses -> remember(block.content, catalog) { usesOf(graph, block) }
+                                    kind == BlockKind.MODULE -> stringResource(R.string.cards_sprite_line)
+                                    else -> null
                                 },
+                                // The devices a card uses are data and may be many, so they keep to one line; words wrap.
+                                lineLines = if (uses) 1 else Int.MAX_VALUE,
+                                dragging = dragging,
+                                onDragStart = { reorder.start(block.id) },
+                                onDrag = reorder::drag,
+                                onDragEnd = reorder::end,
+                                canMoveUp = index > 0,
+                                canMoveDown = index < blocks.lastIndex,
+                                onMove = { by -> graph.library.move(kind, index, index + by) },
+                                onOpen = { onOpen(block.id) },
+                                onToggle = { graph.library.setEnabled(block.id, !block.enabled) },
+                                onRename = {
+                                    naming = block.id
+                                    namingText = block.name
+                                },
+                                onDuplicate = {
+                                    graph.library.duplicate(block.id, resources.getString(R.string.block_copy_name, block.name))
+                                },
+                                onExport = {
+                                    exporting = block.id
+                                    exportFile.launch(Transfer.fileName(block))
+                                },
+                                onShare = { share(block) },
+                                onDelete = { delete(block) },
                             )
-                        },
-                        canMoveUp = index > 0,
-                        canMoveDown = index < blocks.lastIndex,
-                        onMove = { by -> graph.library.move(kind, index, index + by) },
-                        onOpen = { onOpen(block.id) },
-                        onEnabled = { graph.library.setEnabled(block.id, it) },
-                        onRename = {
-                            naming = block.id
-                            namingText = block.name
-                        },
-                        onDuplicate = {
-                            graph.library.duplicate(block.id, resources.getString(R.string.block_copy_name, block.name))
-                        },
-                        onExport = {
-                            exporting = block.id
-                            exportFile.launch(Transfer.fileName(block))
-                        },
-                        onShare = { share(block) },
-                        onDelete = { delete(block) },
-                    )
+                        }
+                    }
                 }
             }
         }
-        var bar by remember { mutableIntStateOf(0) }
-        val creating = ready && blocks.isNotEmpty()
-        if (creating) {
-            PrimaryButton(
-                text = stringResource(kind.create),
-                onClick = ::create,
-                icon = Icons.Add,
-                modifier = Modifier
-                    .align(Alignment.BottomEnd)
-                    .onSizeChanged { bar = it.height }
-                    .navigationBarsPadding()
-                    .padding(Space.xl)
-                    .testTag("new-block"),
-            )
-        }
-        // Above the button while there is one, however tall the system's bar under it is.
-        val lift = with(LocalDensity.current) { bar.toDp() }
-        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).then(if (creating) Modifier.padding(bottom = lift) else Modifier.navigationBarsPadding()))
+        Toasts(snackbars, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 
     naming?.let { target ->
@@ -302,18 +301,24 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
     BackupQuestion(transfer, graph, ::say)
 }
 
+/**
+ * A card, style or script: the handle that drags it, its name over what to know about it, and a menu with the rest.
+ * A screen reader offers the moves and the menu's actions on the row itself.
+ */
 @Composable
 private fun BlockRow(
     block: Block,
-    uses: String?,
+    line: String?,
+    lineLines: Int,
     dragging: Boolean,
-    modifier: Modifier,
-    handle: Modifier,
+    onDragStart: () -> Unit,
+    onDrag: (Float) -> Unit,
+    onDragEnd: () -> Unit,
     canMoveUp: Boolean,
     canMoveDown: Boolean,
     onMove: (Int) -> Unit,
     onOpen: () -> Unit,
-    onEnabled: (Boolean) -> Unit,
+    onToggle: () -> Unit,
     onRename: () -> Unit,
     onDuplicate: () -> Unit,
     onExport: () -> Unit,
@@ -324,58 +329,46 @@ private fun BlockRow(
     var menu by remember { mutableStateOf(false) }
     val moveUp = stringResource(R.string.block_move_up)
     val moveDown = stringResource(R.string.block_move_down)
+    val toggle = stringResource(block.toggleLabel)
     val rename = stringResource(R.string.block_rename)
     val duplicate = stringResource(R.string.block_duplicate)
     val delete = stringResource(R.string.action_delete)
-    val lines = remember(block.content) { block.content.lineSequence().count() }
-    Card(
+    val shape = bandShape()
+    BandRow(
+        title = block.name,
+        titleLines = 2,
+        state = line,
+        stateLines = lineLines,
         onClick = onOpen,
-        modifier = modifier
-            .padding(horizontal = Space.l)
-            .fillMaxWidth()
-            .graphicsLayer { if (dragging) shadowElevation = 12.dp.toPx() }
-            .semantics {
-                customActions = buildList {
-                    if (canMoveUp) add(CustomAccessibilityAction(moveUp) { onMove(-1); true })
-                    if (canMoveDown) add(CustomAccessibilityAction(moveDown) { onMove(1); true })
-                    add(CustomAccessibilityAction(rename) { onRename(); true })
-                    add(CustomAccessibilityAction(duplicate) { onDuplicate(); true })
-                    add(CustomAccessibilityAction(delete) { onDelete(); true })
-                }
-            },
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(start = Space.s, end = Space.s, top = Space.m, bottom = Space.m),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(handle.size(48.dp), contentAlignment = Alignment.Center) {
-                Icon(Icons.DragHandle, contentDescription = null, tint = palette.inkFaint)
-            }
-            Spacer(Modifier.size(Space.xs))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Text(block.name, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                val about = uses ?: pluralStringResource(R.plurals.block_lines, lines, lines)
-                Text(
-                    if (block.enabled) about else stringResource(R.string.block_off, about),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.inkMuted,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
+        actions = buildList {
+            if (canMoveUp) add(CustomAccessibilityAction(moveUp) { onMove(-1); true })
+            if (canMoveDown) add(CustomAccessibilityAction(moveDown) { onMove(1); true })
+            add(CustomAccessibilityAction(toggle) { onToggle(); true })
+            add(CustomAccessibilityAction(rename) { onRename(); true })
+            add(CustomAccessibilityAction(duplicate) { onDuplicate(); true })
+            add(CustomAccessibilityAction(delete) { onDelete(); true })
+        },
+        leadingControl = {
+            val handle = Modifier.pointerInput(block.id) {
+                detectVerticalDragGestures(
+                    onDragStart = { onDragStart() },
+                    onDragEnd = onDragEnd,
+                    onDragCancel = onDragEnd,
+                    onVerticalDrag = { change, amount ->
+                        change.consume()
+                        onDrag(amount)
+                    },
                 )
             }
-            Spacer(Modifier.size(Space.s))
-            val switchLabel = stringResource(R.string.block_enabled, block.name)
-            Switch(
-                checked = block.enabled,
-                onCheckedChange = onEnabled,
-                colors = switchColors(),
-                modifier = Modifier.semantics { contentDescription = switchLabel },
-            )
+            Box(handle.size(Sizes.touch), contentAlignment = Alignment.Center) {
+                Icon(Icons.DragHandle, contentDescription = null, tint = palette.inkFaint, modifier = Modifier.size(Sizes.glyph))
+            }
+        },
+        trailingControl = {
             Box {
-                IconButton(onClick = { menu = true }) {
-                    Icon(Icons.More, contentDescription = stringResource(R.string.block_more, block.name))
-                }
+                RowIconButton(Icons.More, stringResource(R.string.block_more, block.name)) { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.medium) {
+                    MenuItem(toggle, block.toggleIcon) { menu = false; onToggle() }
                     MenuItem(rename, Icons.Edit) { menu = false; onRename() }
                     MenuItem(duplicate, Icons.Copy) { menu = false; onDuplicate() }
                     MenuItem(stringResource(R.string.block_export), Icons.Download) { menu = false; onExport() }
@@ -383,18 +376,24 @@ private fun BlockRow(
                     MenuItem(delete, Icons.Delete) { menu = false; onDelete() }
                 }
             }
-        }
-    }
+        },
+        modifier = Modifier.graphicsLayer {
+            if (dragging) {
+                shadowElevation = Elevation.lift.toPx()
+                this.shape = shape
+            }
+        },
+    )
 }
 
 @Composable
 private fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
     DropdownMenuItem(
         text = { Text(text, style = MaterialTheme.typography.bodyLarge) },
-        leadingIcon = { Icon(icon, contentDescription = null) },
+        leadingIcon = { Icon(icon, contentDescription = null, modifier = Modifier.size(Sizes.glyph)) },
         onClick = onClick,
-        contentPadding = PaddingValues(horizontal = Space.l + Space.xs, vertical = Space.s),
-        modifier = Modifier.height(52.dp),
+        contentPadding = PaddingValues(horizontal = Spacing.textButton),
+        modifier = Modifier.heightIn(min = Sizes.menuItem),
     )
 }
 
@@ -430,6 +429,19 @@ fun NameDialog(
 }
 
 private const val NEW = "\u0000new"
+
+/** A card is hidden from the dashboard, a style or a script switched off. */
+private val Block.toggleLabel: Int
+    get() = when {
+        kind == BlockKind.MODULE -> if (enabled) R.string.module_hide else R.string.module_show
+        else -> if (enabled) R.string.block_turn_off else R.string.block_turn_on
+    }
+
+private val Block.toggleIcon: ImageVector
+    get() = when {
+        kind == BlockKind.MODULE -> if (enabled) Icons.Hide else Icons.Show
+        else -> if (enabled) Icons.TurnOff else Icons.TurnOn
+    }
 
 private val BlockKind.description: Int
     get() = when (this) {

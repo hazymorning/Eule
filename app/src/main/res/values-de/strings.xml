@@ -247,13 +247,8 @@
     <string name="card_style_added">Malu-Stil hinzugefügt</string>
     <string name="block_export">Als Datei speichern</string>
     <string name="block_share">Teilen</string>
-    <string name="block_enabled">%1$s im Dashboard verwenden</string>
     <string name="block_more">Mehr zu %1$s</string>
-    <string name="block_off">Aus · %1$s</string>
-    <plurals name="block_lines">
-        <item quantity="one">%d Zeile</item>
-        <item quantity="other">%d Zeilen</item>
-    </plurals>
+    <string name="block_off">Aus</string>
 
     <string name="styles_description">CSS für das Aussehen aller Karten.</string>
     <string name="styles_empty">Noch keine Stile</string>

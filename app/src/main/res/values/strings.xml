@@ -253,13 +253,8 @@
     <string name="card_style_added">Malu style added</string>
     <string name="block_export">Save as file</string>
     <string name="block_share">Share</string>
-    <string name="block_enabled">Use %1$s on the dashboard</string>
     <string name="block_more">More for %1$s</string>
-    <string name="block_off">Off · %1$s</string>
-    <plurals name="block_lines">
-        <item quantity="one">%d line</item>
-        <item quantity="other">%d lines</item>
-    </plurals>
+    <string name="block_off">Off</string>
 
     <string name="styles_description">CSS for the look of all cards.</string>
     <string name="styles_empty">No styles yet</string>

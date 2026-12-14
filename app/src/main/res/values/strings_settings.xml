@@ -13,6 +13,13 @@
     <string name="cards_in_use_hidden">%1$d on the dashboard · %2$d hidden</string>
     <string name="blocks_in_use_off">%1$d on the dashboard · %2$d off</string>
 
+    <!-- Cards, styles and scripts -->
+    <string name="block_hidden">Hidden</string>
+    <string name="module_show">Show</string>
+    <string name="block_turn_off">Turn off</string>
+    <string name="block_turn_on">Turn on</string>
+    <string name="cards_sprite_line">Icons for the Malu style</string>
+
     <!-- Updates -->
     <string name="settings_updates">Updates</string>
     <string name="updates_downloading_progress">Downloading Malu %1$s · %2$d %%</string>

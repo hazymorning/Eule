@@ -13,6 +13,13 @@
     <string name="cards_in_use_hidden">%1$d im Dashboard · %2$d ausgeblendet</string>
     <string name="blocks_in_use_off">%1$d im Dashboard · %2$d aus</string>
 
+    <!-- Karten, Stile und Skripte -->
+    <string name="block_hidden">Ausgeblendet</string>
+    <string name="module_show">Einblenden</string>
+    <string name="block_turn_off">Ausschalten</string>
+    <string name="block_turn_on">Einschalten</string>
+    <string name="cards_sprite_line">Icons für den Malu-Stil</string>
+
     <!-- Updates -->
     <string name="settings_updates">Updates</string>
     <string name="updates_downloading_progress">Malu %1$s wird geladen · %2$d %%</string>

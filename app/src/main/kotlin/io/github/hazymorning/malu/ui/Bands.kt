@@ -36,7 +36,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
@@ -120,8 +122,8 @@ fun SettingsGroup(modifier: Modifier = Modifier, label: String? = null, note: St
  * every other. A lazy list cannot hold its gaps in a column, so each band brings its own.
  */
 @Composable
-fun LazyBand(index: Int, count: Int, first: Dp = Spacing.section, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth()) {
+fun LazyBand(index: Int, count: Int, modifier: Modifier = Modifier, first: Dp = Spacing.section, content: @Composable () -> Unit) {
+    Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(if (index == 0) first else Spacing.between))
         CompositionLocalProvider(LocalBandShape provides groupShape(index, count)) { content() }
     }
@@ -135,7 +137,7 @@ fun bandShape(): Shape = LocalBandShape.current ?: RoundedCornerShape(LocalGroup
  * One row on its own tonal band: a glyph, a title and the row's state as a second line. A row opens, acts or shows,
  * with one tap target; [trailing] holds what has no touch room of its own, [trailingControl] a button that has.
  * Title and state wrap in full, so that a large font never cuts what they say; [titleLines] caps names someone gave,
- * [stateLines] data such as addresses.
+ * [stateLines] data such as addresses. A screen reader offers [actions] on the row itself.
  */
 @Composable
 fun BandRow(
@@ -154,6 +156,7 @@ fun BandRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
     onClickLabel: String? = null,
+    actions: List<CustomAccessibilityAction> = emptyList(),
     leadingControl: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
     trailingControl: (@Composable () -> Unit)? = null,
@@ -164,7 +167,7 @@ fun BandRow(
         Modifier.clip(shape).clickable(enabled = enabled && !busy, onClickLabel = onClickLabel, role = Role.Button, onClick = onClick)
     } else {
         Modifier.semantics(mergeDescendants = true) {}
-    }
+    }.then(if (actions.isEmpty()) Modifier else Modifier.semantics { customActions = actions })
     // On the tone of what is chosen, quieter ink would not read: words and glyph take the ink.
     val quiet = if (selected) palette.onAccentSoft else Color.Unspecified
     Surface(shape = shape, color = if (selected) palette.accentSoft else palette.surface, modifier = modifier.fillMaxWidth()) {

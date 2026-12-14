@@ -26,6 +26,8 @@ object Spacing {
 
     /** Between sections, with or without a title; also from a page's header to its first group. */
     val section = 32.dp
+    /** Above a list whose every band brings the gap of a group, as one to reorder does: the rest of a section's gap. */
+    val listTop = section - between
 
     /** Under a title or a label, held by the column; also above a group's note. */
     val heading = 16.dp
