@@ -81,11 +81,12 @@ fun GroupedPage(
     foot: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Box(modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize()) {
+    Column(modifier.fillMaxSize()) {
+        // Toasts lie over the page, never over its bottom bar.
+        Box(Modifier.weight(1f)) {
             Column(
                 Modifier
-                    .weight(1f)
+                    .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
                     .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
@@ -99,14 +100,14 @@ fun GroupedPage(
                 }
                 foot?.invoke()
             }
-            bottomBar?.invoke()
+            if (toasts != null) {
+                Toasts(
+                    toasts,
+                    Modifier.align(Alignment.BottomCenter).then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier),
+                )
+            }
         }
-        if (toasts != null) {
-            Toasts(
-                toasts,
-                Modifier.align(Alignment.BottomCenter).then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier),
-            )
-        }
+        bottomBar?.invoke()
     }
 }
 
@@ -193,7 +194,7 @@ fun NoticeBand(title: String, message: String, actions: List<Pair<String, () -> 
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(title, style = MaterialTheme.typography.titleMedium)
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = palette.inkMuted)
+                Text(message, style = MaterialTheme.typography.bodyMedium)
             }
             Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
                 actions.forEach { (label, action) -> QuietButton(label, action) }

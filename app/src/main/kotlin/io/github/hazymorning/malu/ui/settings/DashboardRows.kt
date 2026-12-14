@@ -61,7 +61,7 @@ internal fun LoadMaluDashboardRow(graph: AppGraph, say: Say) {
     BandRow(
         title = stringResource(R.string.examples_use),
         state = stringResource(if (building) R.string.setup_building else R.string.examples_use_line),
-        glyph = Icons.Templates,
+        glyph = Icons.Modules,
         busy = building,
         onClick = { if (graph.library.library.value.cards().isEmpty()) load() else confirming = true },
         modifier = Modifier.testTag("load-malu"),

@@ -134,7 +134,8 @@ fun bandShape(): Shape = LocalBandShape.current ?: RoundedCornerShape(LocalGroup
 /**
  * One row on its own tonal band: a glyph, a title and the row's state as a second line. A row opens, acts or shows,
  * with one tap target; [trailing] holds what has no touch room of its own, [trailingControl] a button that has.
- * The state wraps in full, so that a large font never cuts a description; [stateLines] caps data such as addresses.
+ * Title and state wrap in full, so that a large font never cuts what they say; [titleLines] caps names someone gave,
+ * [stateLines] data such as addresses.
  */
 @Composable
 fun BandRow(
@@ -143,6 +144,7 @@ fun BandRow(
     state: String? = null,
     stateColor: Color = Color.Unspecified,
     stateLines: Int = Int.MAX_VALUE,
+    titleLines: Int = Int.MAX_VALUE,
     glyph: ImageVector? = null,
     glyphColor: Color = Color.Unspecified,
     busy: Boolean = false,
@@ -163,14 +165,17 @@ fun BandRow(
     } else {
         Modifier.semantics(mergeDescendants = true) {}
     }
+    // On the tone of what is chosen, quieter ink would not read: words and glyph take the ink.
+    val quiet = if (selected) palette.onAccentSoft else Color.Unspecified
     Surface(shape = shape, color = if (selected) palette.accentSoft else palette.surface, modifier = modifier.fillMaxWidth()) {
         RowContent(
             title = title,
             state = state,
-            stateColor = stateColor,
+            stateColor = stateColor.takeOrElse { quiet },
             stateLines = stateLines,
+            titleLines = titleLines,
             glyph = glyph,
-            glyphColor = glyphColor,
+            glyphColor = glyphColor.takeOrElse { quiet },
             busy = busy,
             titleFont = titleFont,
             tag = tag,
@@ -249,6 +254,7 @@ private fun RowContent(
     state: String? = null,
     stateColor: Color = Color.Unspecified,
     stateLines: Int = Int.MAX_VALUE,
+    titleLines: Int = Int.MAX_VALUE,
     glyph: ImageVector? = null,
     glyphColor: Color = Color.Unspecified,
     busy: Boolean = false,
@@ -303,7 +309,7 @@ private fun RowContent(
                     title,
                     style = MaterialTheme.typography.titleMedium,
                     fontFamily = titleFont,
-                    maxLines = 2,
+                    maxLines = titleLines,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (tag != null) Tag(tag)

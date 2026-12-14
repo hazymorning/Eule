@@ -92,11 +92,13 @@ fun WelcomeScreen(graph: AppGraph, onServer: (String) -> Unit) {
     // A changed address is a new question: the old answer goes.
     LaunchedEffect(address) { snapshotFlow { address.text.toString() }.collect { fieldError = null } }
 
-    // The answer shows where the question was asked: in the row that was tapped, or under the field.
+    // The answer shows where the question was asked: in the row that was tapped, or under the field. A new question
+    // clears every old answer, so that none lingers, faded, while the screen waits.
     fun connect(input: String, fromRow: Boolean) {
         if (checking != null || input.isBlank()) return
         checking = if (fromRow) input else TYPED
-        if (fromRow) rowError = null else fieldError = null
+        rowError = null
+        fieldError = null
         scope.launch {
             try {
                 when (val result = ServerCheck.check(graph.http, input)) {

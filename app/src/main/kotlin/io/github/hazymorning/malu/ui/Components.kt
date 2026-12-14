@@ -514,13 +514,14 @@ fun switchColors(): SwitchColors {
 
 /**
  * A whole screen's message, in the middle of the room [modifier] leaves it: a glyph or a spinner, a title, what it
- * means, and what to do about it. It scrolls where the room is short, so that nothing it says is cut off.
+ * means where the title does not say it all, and what to do about it. It scrolls where the room is short, so that
+ * nothing it says is cut off.
  */
 @Composable
 fun StateMessage(
     title: String,
-    message: String,
     modifier: Modifier = Modifier,
+    message: String? = null,
     icon: ImageVector? = null,
     loading: Boolean = false,
     action: Pair<String, () -> Unit>? = null,
@@ -563,7 +564,7 @@ fun StateMessage(
                         textAlign = TextAlign.Center,
                         modifier = Modifier.semantics { heading() },
                     )
-                    Text(message, style = MaterialTheme.typography.bodyLarge, color = palette.inkMuted, textAlign = TextAlign.Center)
+                    if (message != null) Text(message, style = MaterialTheme.typography.bodyLarge, color = palette.inkMuted, textAlign = TextAlign.Center)
                 }
             }
             if (action != null || secondary != null) {
