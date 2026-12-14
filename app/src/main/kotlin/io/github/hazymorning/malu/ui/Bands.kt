@@ -41,6 +41,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -169,6 +170,8 @@ fun BandRow(
     } else {
         Modifier.semantics(mergeDescendants = true) {}
     }.then(if (actions.isEmpty()) Modifier else Modifier.semantics { customActions = actions })
+        // What the tone shows, a screen reader says: the band of the page shown beside the list is the chosen one.
+        .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
     // On the tone of what is chosen, quieter ink would not read: words and glyph take the ink.
     val quiet = if (selected) palette.onAccentSoft else Color.Unspecified
     Surface(shape = shape, color = if (selected) palette.accentSoft else palette.surface, modifier = modifier.fillMaxWidth()) {

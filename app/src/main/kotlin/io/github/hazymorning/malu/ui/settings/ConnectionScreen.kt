@@ -10,6 +10,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -76,6 +77,17 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val leave = { if (changed) confirmDiscard = true else onBack() }
     BackHandler(enabled = changed) { confirmDiscard = true }
+    // Beside the list of settings, the list's own moves away from this page ask too; the one asked for waits here.
+    val guard = LocalLeaveGuard.current
+    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
+    DisposableEffect(guard, changed) {
+        val ask: (() -> Unit) -> Unit = { move ->
+            pending = move
+            confirmDiscard = true
+        }
+        if (changed) guard?.ask = ask
+        onDispose { if (guard?.ask === ask) guard.ask = null }
+    }
 
     fun save() {
         scope.launch {
@@ -135,10 +147,10 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     busy = status == ConnectionStatus.Connecting,
                     // Reconnecting happens by itself; the button is there for when waiting is not wanted.
                     trailingControl = when {
-                        status is ConnectionStatus.Connected || status == ConnectionStatus.Connecting -> null
                         status == ConnectionStatus.LoginRequired || refused -> {
                             { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
                         }
+                        status is ConnectionStatus.Connected || status == ConnectionStatus.Connecting -> null
                         else -> {
                             { QuietButton(stringResource(R.string.connection_retry), graph::connectNow) }
                         }
@@ -194,9 +206,14 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         DiscardDialog(
             onDiscard = {
                 confirmDiscard = false
-                onBack()
+                val move = pending
+                pending = null
+                if (move != null) move() else onBack()
             },
-            onKeep = { confirmDiscard = false },
+            onKeep = {
+                confirmDiscard = false
+                pending = null
+            },
         )
     }
 

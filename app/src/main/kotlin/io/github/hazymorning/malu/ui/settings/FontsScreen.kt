@@ -9,6 +9,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -162,12 +163,15 @@ private fun FontRow(graph: AppGraph, font: FontFile, onDelete: () -> Unit) {
 
 /** Android reads only TrueType and OpenType; until the file is read, or where it cannot be, the app's own font shows. */
 @Composable
-private fun rememberFamily(graph: AppGraph, font: FontFile): FontFamily? = produceState<FontFamily?>(null, font.id) {
-    if (font.format != "ttf" && font.format != "otf") return@produceState
-    value = withContext(Dispatchers.IO) {
-        runCatching { FontFamily(Typeface(android.graphics.Typeface.createFromFile(graph.fonts.file(font)))) }.getOrNull()
-    }
-}.value
+private fun rememberFamily(graph: AppGraph, font: FontFile): FontFamily? = key(font.id) {
+    // Each file starts without a face: a band that shows another file after a delete never keeps the face before.
+    produceState<FontFamily?>(null) {
+        if (font.format != "ttf" && font.format != "otf") return@produceState
+        value = withContext(Dispatchers.IO) {
+            runCatching { FontFamily(Typeface(android.graphics.Typeface.createFromFile(graph.fonts.file(font)))) }.getOrNull()
+        }
+    }.value
+}
 
 /** Fonts come under many MIME types, and often as files the picker does not know. */
 private val FONT_TYPES = arrayOf(

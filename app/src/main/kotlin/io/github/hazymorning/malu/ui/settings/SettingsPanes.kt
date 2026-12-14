@@ -14,12 +14,28 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.ui.LocalBesideList
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.theme.MaluTheme
+
+/**
+ * What the list of settings does to the page beside it, such as showing another page or closing, goes through [leave]:
+ * a page with unsaved changes sets [ask], which holds the move until the person answers.
+ */
+class LeaveGuard {
+    var ask: ((move: () -> Unit) -> Unit)? = null
+
+    fun leave(move: () -> Unit) {
+        ask?.invoke(move) ?: move()
+    }
+}
+
+/** The guard of the list a page is shown beside, or null on a page of its own. */
+val LocalLeaveGuard = staticCompositionLocalOf<LeaveGuard?> { null }
 
 /** A page the list of settings shows beside itself when the window has room for both. */
 val Route.besideList: Boolean

@@ -2,7 +2,9 @@ package io.github.hazymorning.malu.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -14,12 +16,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -49,7 +54,9 @@ import io.github.hazymorning.malu.ui.onboarding.WelcomeScreen
 import io.github.hazymorning.malu.ui.settings.BackupScreen
 import io.github.hazymorning.malu.ui.settings.ConnectionScreen
 import io.github.hazymorning.malu.ui.settings.FontsScreen
+import io.github.hazymorning.malu.ui.settings.LeaveGuard
 import io.github.hazymorning.malu.ui.settings.LicencesScreen
+import io.github.hazymorning.malu.ui.settings.LocalLeaveGuard
 import io.github.hazymorning.malu.ui.settings.SettingsPanes
 import io.github.hazymorning.malu.ui.settings.SettingsScreen
 import io.github.hazymorning.malu.ui.settings.besideList
@@ -91,21 +98,25 @@ fun MaluUi(
     LaunchedEffect(asked) {
         if (asked > 0 && graph.signedIn.value && stack.lastOrNull() != Route.Settings) stack.add(Route.Settings)
     }
+    val screens = rememberSaveableStateHolder()
     LaunchedEffect(signedIn) {
         if (stackOwner != signedIn) {
             stackOwner = signedIn
+            // The pages of the account that went keep nothing for the next, such as typed addresses or an open question.
+            (stack + Route.Connection).forEach { screens.removeState(it.encode()) }
             stack.clear()
         }
         if (!signedIn) onDashboardReady()
     }
     // Until the effect above clears it, the stack still holds the screens from before signing in or out.
     val top = stack.lastOrNull().takeIf { stackOwner == signedIn }
-    val screens = rememberSaveableStateHolder()
     val navigate: (Route) -> Unit = { stack.add(it) }
     val back: () -> Unit = {
         if (stack.isNotEmpty()) {
             val closed = stack.removeAt(stack.lastIndex)
             if (closed !in stack) screens.removeState(closed.encode())
+            // The list alone shows Home Assistant beside it without that page being in the stack.
+            if (closed == Route.Settings && Route.Connection !in stack) screens.removeState(Route.Connection.encode())
         }
     }
     BackHandler(enabled = stack.isNotEmpty()) { back() }
@@ -113,9 +124,9 @@ fun MaluUi(
     val closeSettings: () -> Unit = {
         val list = stack.lastIndexOf(Route.Settings)
         if (list < 0) back() else while (stack.size > list) back()
-        // The list alone shows Home Assistant without it being in the stack.
-        if (Route.Connection !in stack) screens.removeState(Route.Connection.encode())
     }
+    // What the list does to the page beside it, the page may first ask about, as one with unsaved changes does.
+    val guard = remember { LeaveGuard() }
     // Beside the list, a page takes the place of the one shown: never deeper than the list and one page.
     val showBeside: (Route) -> Unit = { route ->
         if (route.besideList && stack.lastOrNull() != route) {
@@ -170,7 +181,7 @@ fun MaluUi(
 
     Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaluTheme.palette.canvas) {
         if (!signedIn) {
-            AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
+            AnimatedContent(top, transitionSpec = { fade() }, contentKey = ::screenKey) { route ->
                 screens.SaveableStateProvider(route?.encode() ?: "welcome") {
                     ReadingColumn {
                         if (route is Route.Login) {
@@ -209,37 +220,19 @@ fun MaluUi(
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val beside = if (top != null && maxWidth >= Sizes.twoPanes) pageBeside(stack) else null
                         BackHandler(enabled = beside != null, onBack = closeSettings)
-                        AnimatedContent(
-                            top?.let { Shown(it, beside) },
-                            transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null },
-                            contentKey = { it?.key },
-                        ) { shown ->
-                            if (shown != null) {
-                                Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
-                                    val page = shown.beside
-                                    if (page == null) {
-                                        screens.SaveableStateProvider(shown.route.encode()) {
-                                            Screen(graph, shown.route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
+                        val moves = Moves(navigate, back, editDashboard, cardAdded, ownCard)
+                        // Between one pane and two, the screen changes at once: a fade would hold both, and both hold the
+                        // same pages, whose saved state can only be in one place at a time.
+                        key(beside != null) {
+                            AnimatedContent(top?.let { Shown(it, beside) }, transitionSpec = { fade() }, contentKey = { it?.key }) { shown ->
+                                if (shown != null) {
+                                    Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
+                                        val page = shown.beside
+                                        if (page == null) {
+                                            screens.SaveableStateProvider(shown.route.encode()) { Screen(graph, shown.route, moves) }
+                                        } else {
+                                            Panes(graph, page, screens, guard, moves, close = closeSettings, show = showBeside)
                                         }
-                                    } else {
-                                        SettingsPanes(
-                                            list = {
-                                                screens.SaveableStateProvider(Route.Settings.encode()) {
-                                                    SettingsScreen(graph, onBack = closeSettings, onNavigate = showBeside, onEditDashboard = editDashboard, selected = page)
-                                                }
-                                            },
-                                            page = {
-                                                AnimatedContent(
-                                                    page,
-                                                    transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null },
-                                                    contentKey = Route::encode,
-                                                ) { shownPage ->
-                                                    screens.SaveableStateProvider(shownPage.encode()) {
-                                                        Page(graph, shownPage, Moves(navigate, closeSettings, editDashboard, cardAdded, ownCard))
-                                                    }
-                                                }
-                                            },
-                                        )
                                     }
                                 }
                             }
@@ -271,6 +264,46 @@ private fun SaveFailedNotice() {
 
 /** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
 private fun screenKey(route: Route?): String? = route?.encode()
+
+/**
+ * The list of settings and [page] beside it. Back on either leaves the settings; what the list does to the page goes
+ * through [guard] first, so that a page with unsaved changes can ask.
+ */
+@Composable
+private fun Panes(
+    graph: AppGraph,
+    page: Route,
+    screens: SaveableStateHolder,
+    guard: LeaveGuard,
+    moves: Moves,
+    close: () -> Unit,
+    show: (Route) -> Unit,
+) {
+    SettingsPanes(
+        list = {
+            screens.SaveableStateProvider(Route.Settings.encode()) {
+                SettingsScreen(
+                    graph,
+                    onBack = { guard.leave(close) },
+                    onNavigate = { route -> if (route != page) guard.leave { show(route) } },
+                    onEditDashboard = { guard.leave(moves.editDashboard) },
+                    selected = page,
+                )
+            }
+        },
+        page = {
+            CompositionLocalProvider(LocalLeaveGuard provides guard) {
+                AnimatedContent(page, transitionSpec = { fade() }, contentKey = Route::encode) { shown ->
+                    screens.SaveableStateProvider(shown.encode()) {
+                        Page(graph, shown, Moves(moves.navigate, close, moves.editDashboard, moves.cardAdded, moves.ownCard))
+                    }
+                }
+            }
+        },
+    )
+}
+
+private fun <S> AnimatedContentTransitionScope<S>.fade(): ContentTransform = (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null
 
 /** What the settings layer shows: [route] on its own, or the list of settings with [beside] next to it. */
 private data class Shown(val route: Route, val beside: Route?) {

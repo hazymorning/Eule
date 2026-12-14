@@ -9,16 +9,19 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.windowInsetsBottomHeight
 import androidx.compose.foundation.rememberScrollState
@@ -46,9 +49,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.design.Elevation
 import io.github.hazymorning.malu.design.Sizes
@@ -153,8 +159,12 @@ fun MaluSheet(
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        Column(Modifier.fillMaxWidth().padding(top = Spacing.inset).padding(bottom = Spacing.inset)) {
-            content()
+        // A sheet as tall as the window stops below the status bar, and what scrolls in it ends above the navigation bar.
+        val density = LocalDensity.current
+        val window = LocalWindowInfo.current.containerSize.height
+        val room = if (window > 0) with(density) { (window - WindowInsets.statusBars.getTop(density)).toDp() } else Dp.Unspecified
+        Column(Modifier.fillMaxWidth().heightIn(max = room).padding(top = Spacing.inset).padding(bottom = Spacing.inset)) {
+            Column(Modifier.weight(1f, fill = false)) { content() }
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
@@ -212,7 +222,8 @@ fun NoticeBand(title: String, message: String, actions: List<Pair<String, () -> 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(message, style = MaterialTheme.typography.bodyMedium)
             }
-            Row(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons)) {
+            // A button that does not fit beside the others goes to a line of its own.
+            FlowRow(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons, Alignment.End)) {
                 actions.forEach { (label, action) -> QuietButton(label, action) }
             }
         }
