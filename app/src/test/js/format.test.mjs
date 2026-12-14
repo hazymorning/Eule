@@ -355,14 +355,57 @@ test("the more-info view takes back from storage only what it stores itself, and
   assert.deepEqual([...status.childNodes].map((node) => node.dataset?.show), ["light.kitchen light"], "a stored markup status gives way to the live one");
   assert.notEqual(status.textContent, "");
 
-  // What the view stores itself, a status of text and live values, shows again.
-  keep({ name: "Kitchen", tint: "lamp", status: ["Bright ", { show: "light.kitchen:brightness raw" }], action: "light.turn_on" });
+  // What the view stores itself, a status of text and plain elements, shows again, and only that of it.
+  const shown = { tag: "span", attrs: { "data-show": "light.kitchen:brightness raw", onclick: "hit()" }, children: [] };
+  const acting = { tag: "b", attrs: { "data-action": "lock.unlock", class: "strong" }, children: [" !"] };
+  const parts = ["Bright ", shown, { tag: "img", attrs: { src: "x", onerror: "hit()" } }, { tag: "use", attrs: { href: "javascript:hit()" } }, acting];
+  keep({ name: "Kitchen", tint: "lamp", status: parts, action: "light.turn_on" });
   window.dispatchEvent(new window.HashChangeEvent("hashchange"));
   await wait(40);
   const again = page.$(".info-body .tile");
   assert.ok(again.classList.contains("lamp"));
   assert.equal(again.getAttribute("data-action"), "light.turn_on");
-  assert.equal(again.querySelector(".status").textContent, "Bright 128");
+  assert.equal(again.querySelector(".status").textContent, "Bright 128 !");
+  assert.equal(page.document.querySelectorAll(".info-body img, .info-body [onclick], .info-body .status [data-action], .info-body use[href^=javascript]").length, 0);
+  assert.ok(again.querySelector(".status b.strong"), "a harmless class stays");
+});
+
+test("the more-info view of a held tile shows its status as the card does, live", async () => {
+  const lamp = (id, state, brightness) => ({ entity_id: id, state, attributes: { brightness, friendly_name: id } });
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a><a href="#lights" data-view-link="lights">Lights</a>
+      <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
+        <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
+      </section>`,
+    `<svg aria-hidden="true"><symbol id="ceiling_fan" viewBox="0 0 24 24"><path d="M4 4h16"/></symbol></svg>
+      <div class="grid"><button id="card" class="tile lamp" data-entity="light.all" data-action="light.toggle">
+        <svg class="icon"><use href="#ceiling_fan"/></svg><span class="text"><span class="name">All</span><span class="status">
+          <span data-in="lights">Lights · </span><span data-in="home">Upstairs · </span><span data-count="light.a light.b"></span><span hidden> · Night</span>
+        </span></span></button></div>`],
+    {
+      states: { "light.all": lamp("light.all", "on", 128), "light.a": lamp("light.a", "on", 128), "light.b": lamp("light.b", "off", null) },
+      stub: (window) => {
+        window.Element.prototype.animate = () => ({ finished: Promise.resolve(), cancel() {} });
+      },
+    },
+  );
+  const { window } = page;
+  window.eval(style);
+  await wait(60);
+  const finger = { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+  page.$("#card").dispatchEvent(new window.PointerEvent("pointerdown", finger));
+  await wait(560);
+  page.$("#card").dispatchEvent(new window.PointerEvent("pointerup", finger));
+  await wait(120);
+
+  const tile = page.$(".info-body .tile");
+  const seen = (node) => [...node.childNodes].map((child) => (child.nodeType === 3 ? child.data : child.hidden ? "" : seen(child))).join("");
+  assert.equal(seen(tile.querySelector(".status")).replace(/\s+/g, " ").trim(), "Upstairs · 1 on", "what the card hid stays hidden");
+  assert.equal(tile.querySelector(".icon use").getAttribute("href"), "#ceiling_fan", "the tile's own symbol");
+  page.push({ changed: { "light.b": lamp("light.b", "on", 200) } });
+  await wait(120);
+  assert.equal(page.$("#card [data-count]").textContent, "2 on");
+  assert.equal(tile.querySelector("[data-count]").textContent, "2 on", "the count follows the states as on the card");
 });
 
 test("a script gets a copy of an entity of its own, which follows each new and each expected state", async () => {

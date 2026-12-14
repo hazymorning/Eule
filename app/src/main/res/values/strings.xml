@@ -53,6 +53,7 @@
     <string name="open_settings">Settings</string>
     <string name="hint_offline">Not connected · last known states</string>
     <string name="hint_login_required">Please sign in again</string>
+    <string name="hint_away">Not on your home network · last known states</string>
     <string name="webview_missing_title">WebView is missing</string>
     <string name="webview_missing_message">The dashboard needs an up-to-date Android System WebView.</string>
     <string name="webview_missing_action">Open in Play Store</string>
@@ -175,6 +176,26 @@
     <string name="connection_external_hint">Needs https</string>
     <string name="connection_save">Save addresses</string>
     <string name="addresses_saved">Addresses saved</string>
+    <string name="home_network_title">Home network</string>
+    <string name="home_network_wifi">This Wi-Fi</string>
+    <string name="home_network_vpn">This VPN</string>
+    <string name="home_network_cellular">Mobile data</string>
+    <string name="home_network_this">This network</string>
+    <string name="home_network_none">No network</string>
+    <string name="home_network_yes">Your home. Malu uses the local address here.</string>
+    <string name="home_network_no">Not confirmed as your home. Malu uses only encrypted addresses here.</string>
+    <string name="home_network_never">Over mobile data, Malu uses only encrypted addresses.</string>
+    <string name="home_network_confirm">Confirm</string>
+    <string name="home_network_forget">Forget</string>
+    <string name="home_network_confirm_title">Is this your home?</string>
+    <string name="home_network_confirm_message">Malu will then use the local address here, unencrypted over http. Only confirm your own network.</string>
+    <string name="home_network_confirm_vpn_title">Does this VPN lead home?</string>
+    <string name="home_network_confirm_vpn_message">Malu will then use the local address through this VPN, unencrypted over http. Only confirm a VPN to your home, such as WireGuard or Tailscale.</string>
+    <string name="home_network_others">Other home networks</string>
+    <plurals name="home_network_others_count">
+        <item quantity="one">%d network</item>
+        <item quantity="other">%d networks</item>
+    </plurals>
     <string name="connection_account">Account</string>
     <string name="connection_sign_in_again">Sign in again</string>
     <string name="connection_logout">Sign out</string>

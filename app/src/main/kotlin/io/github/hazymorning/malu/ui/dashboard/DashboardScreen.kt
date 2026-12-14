@@ -127,6 +127,7 @@ fun DashboardScreen(
     val unreadable by graph.library.loadFailed.collectAsStateWithLifecycle()
     val loaded by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
+    val away by graph.away.collectAsStateWithLifecycle()
     val snackbars = remember { SnackbarHostState() }
     // Under another screen the dashboard stays composed; that screen shows the update's messages then.
     if (!covered) UpdateMessages(snackbars)
@@ -417,8 +418,10 @@ fun DashboardScreen(
             ) {
                 ConnectionHint(
                     status = status,
+                    away = away,
                     onRetry = graph.connection::retryNow,
                     onSignIn = { onNavigate(Route.Login()) },
+                    onAway = { onNavigate(Route.Connection) },
                 )
             }
         }
@@ -506,11 +509,22 @@ private fun SettingsButton(onClick: () -> Unit) {
 }
 
 @Composable
-private fun ConnectionHint(status: ConnectionStatus, onRetry: () -> Unit, onSignIn: () -> Unit) {
+private fun ConnectionHint(
+    status: ConnectionStatus,
+    away: Boolean,
+    onRetry: () -> Unit,
+    onSignIn: () -> Unit,
+    onAway: () -> Unit,
+) {
     val palette = MaluTheme.palette
     val loginRequired = status is ConnectionStatus.LoginRequired
     Surface(
-        onClick = if (loginRequired) onSignIn else onRetry,
+        // Away from home with only a local address, the connection settings are where the user can say otherwise.
+        onClick = when {
+            loginRequired -> onSignIn
+            away -> onAway
+            else -> onRetry
+        },
         shape = CircleShape,
         color = palette.raised,
         contentColor = palette.inkMuted,
@@ -524,7 +538,13 @@ private fun ConnectionHint(status: ConnectionStatus, onRetry: () -> Unit, onSign
         ) {
             Icon(Icons.Offline, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(
-                stringResource(if (loginRequired) R.string.hint_login_required else R.string.hint_offline),
+                stringResource(
+                    when {
+                        loginRequired -> R.string.hint_login_required
+                        away -> R.string.hint_away
+                        else -> R.string.hint_offline
+                    },
+                ),
                 style = MaterialTheme.typography.labelLarge,
             )
         }

@@ -55,12 +55,13 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         return tokens.copy(accessToken = response.accessToken, expiresAt = expiry(response))
     }
 
+    /** Throws unless the server confirmed it, so that the next address can be tried. */
     suspend fun revoke(base: HttpUrl, refreshToken: String) {
         val request = Request.Builder()
             .url(base.newBuilder().encodedPath("/auth/revoke").build())
             .post(FormBody.Builder().add("token", refreshToken).build())
             .build()
-        http.newCall(request).await().close()
+        http.newCall(request).await().use { response -> if (!response.isSuccessful) throw IOException("HTTP ${response.code}") }
     }
 
     private suspend fun token(base: HttpUrl, form: FormBody.Builder, clientId: String = CLIENT_ID): TokenResponse {

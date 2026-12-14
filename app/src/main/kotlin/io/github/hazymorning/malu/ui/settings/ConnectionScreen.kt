@@ -21,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,6 +39,7 @@ import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.ha.ConnectionStatus
 import io.github.hazymorning.malu.ha.LocalAddress
+import io.github.hazymorning.malu.ha.NetworkFingerprint
 import io.github.hazymorning.malu.ha.normalizeServerUrl
 import io.github.hazymorning.malu.ui.Card
 import io.github.hazymorning.malu.ui.DiscardDialog
@@ -66,6 +69,11 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     var internalError by remember { mutableStateOf<String?>(null) }
     var externalError by remember { mutableStateOf<String?>(null) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
+    var confirmHome by rememberSaveable { mutableStateOf(false) }
+    // Home networks matter only to a server with an http address; a new status may mean another network.
+    val plain = remember(server) { server?.candidates()?.any { !it.isHttps } == true }
+    var here by remember { mutableStateOf<AppGraph.Here?>(null) }
+    LaunchedEffect(server, status) { here = graph.here() }
     var leaving by remember { mutableStateOf(false) }
     val changed = internal.trim() != server?.internalUrl.orEmpty() || external.trim() != server?.externalUrl.orEmpty()
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
@@ -161,6 +169,17 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     )
                 }
 
+                if (plain) {
+                    SectionTitle(stringResource(R.string.home_network_title))
+                    HomeNetworkCard(
+                        here = here,
+                        others = server?.homeNetworks.orEmpty().size - if (here?.home == true) 1 else 0,
+                        onConfirm = { confirmHome = true },
+                        onForget = { scope.launch { graph.forgetHome() } },
+                        onForgetOthers = { scope.launch { graph.forgetOtherHomes() } },
+                    )
+                }
+
                 SectionTitle(stringResource(R.string.connection_account))
                 Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
                     ListRow(
@@ -192,6 +211,22 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         )
     }
 
+    if (confirmHome) {
+        val vpn = here?.kind == NetworkFingerprint.Kind.VPN
+        AlertDialog(
+            onDismissRequest = { confirmHome = false },
+            title = { Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_title else R.string.home_network_confirm_title)) },
+            text = { Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_message else R.string.home_network_confirm_message)) },
+            confirmButton = {
+                QuietButton(stringResource(R.string.home_network_confirm), onClick = {
+                    confirmHome = false
+                    scope.launch { graph.makeHome() }
+                })
+            },
+            dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmHome = false }) },
+        )
+    }
+
     if (confirmLogout) {
         AlertDialog(
             onDismissRequest = { if (!leaving) confirmLogout = false },
@@ -205,5 +240,53 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
             },
             dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmLogout = false }, enabled = !leaving) },
         )
+    }
+}
+
+/** The network the phone is on, and whether Malu takes it for the server's home: only the user can say it is. */
+@Composable
+private fun HomeNetworkCard(
+    here: AppGraph.Here?,
+    others: Int,
+    onConfirm: () -> Unit,
+    onForget: () -> Unit,
+    onForgetOthers: () -> Unit,
+) {
+    Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+        ListRow(
+            title = stringResource(
+                when (here?.kind) {
+                    null -> R.string.home_network_none
+                    NetworkFingerprint.Kind.WIFI -> R.string.home_network_wifi
+                    NetworkFingerprint.Kind.VPN -> R.string.home_network_vpn
+                    NetworkFingerprint.Kind.CELLULAR -> R.string.home_network_cellular
+                    else -> R.string.home_network_this
+                },
+            ),
+            subtitle = when {
+                here == null -> null
+                !here.canBeHome -> stringResource(R.string.home_network_never)
+                here.home -> stringResource(R.string.home_network_yes)
+                else -> stringResource(R.string.home_network_no)
+            },
+            icon = Icons.Home,
+            trailing = when {
+                here == null || !here.canBeHome -> null
+                here.home -> {
+                    { QuietButton(stringResource(R.string.home_network_forget), onForget) }
+                }
+                else -> {
+                    { QuietButton(stringResource(R.string.home_network_confirm), onConfirm) }
+                }
+            },
+        )
+        if (others > 0) {
+            ListRow(
+                title = stringResource(R.string.home_network_others),
+                subtitle = pluralStringResource(R.plurals.home_network_others_count, others, others),
+                icon = Icons.Delete,
+                trailing = { QuietButton(stringResource(R.string.home_network_forget), onForgetOthers) },
+            )
+        }
     }
 }

@@ -51,6 +51,7 @@
     <string name="open_settings">Einstellungen</string>
     <string name="hint_offline">Nicht verbunden · letzte bekannte Werte</string>
     <string name="hint_login_required">Bitte neu anmelden</string>
+    <string name="hint_away">Nicht im Heimnetz · letzte bekannte Werte</string>
     <string name="webview_missing_title">WebView fehlt</string>
     <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
     <string name="webview_missing_action">Im Play Store öffnen</string>
@@ -169,6 +170,26 @@
     <string name="connection_external_hint">Braucht https</string>
     <string name="connection_save">Adressen speichern</string>
     <string name="addresses_saved">Adressen gespeichert</string>
+    <string name="home_network_title">Heimnetz</string>
+    <string name="home_network_wifi">Dieses WLAN</string>
+    <string name="home_network_vpn">Dieses VPN</string>
+    <string name="home_network_cellular">Mobilfunk</string>
+    <string name="home_network_this">Dieses Netzwerk</string>
+    <string name="home_network_none">Kein Netzwerk</string>
+    <string name="home_network_yes">Dein Zuhause. Malu nutzt hier die lokale Adresse.</string>
+    <string name="home_network_no">Nicht als Zuhause bestätigt. Malu nutzt hier nur verschlüsselte Adressen.</string>
+    <string name="home_network_never">Über Mobilfunk nutzt Malu nur verschlüsselte Adressen.</string>
+    <string name="home_network_confirm">Bestätigen</string>
+    <string name="home_network_forget">Vergessen</string>
+    <string name="home_network_confirm_title">Ist das dein Zuhause?</string>
+    <string name="home_network_confirm_message">Malu nutzt hier dann die lokale Adresse, unverschlüsselt über http. Bestätige nur dein eigenes Netz.</string>
+    <string name="home_network_confirm_vpn_title">Führt dieses VPN nach Hause?</string>
+    <string name="home_network_confirm_vpn_message">Malu nutzt über dieses VPN dann die lokale Adresse, unverschlüsselt über http. Bestätige nur ein VPN zu dir nach Hause, etwa WireGuard oder Tailscale.</string>
+    <string name="home_network_others">Weitere Heimnetze</string>
+    <plurals name="home_network_others_count">
+        <item quantity="one">%d Netzwerk</item>
+        <item quantity="other">%d Netzwerke</item>
+    </plurals>
     <string name="connection_account">Konto</string>
     <string name="connection_sign_in_again">Neu anmelden</string>
     <string name="connection_logout">Abmelden</string>

@@ -1055,16 +1055,33 @@
   const HOLD = 480;
 
   // Storage outlasts the page that wrote it, so the info view takes back only what it stores itself and never
-  // markup: a status is kept as its text and the live values in it.
+  // markup. A status is kept as its text and plain inline elements, and built anew with harmless attributes only:
+  // nothing in it can run, load or act.
   const stored = (value) => (typeof value === "string" ? value : "");
+  const STATUS_TAGS = new Set(["span", "b", "strong", "i", "em", "small", "sub", "sup", "mark", "s", "u", "abbr", "time", "br", "svg", "use"]);
+  const STATUS_ATTRIBUTES = new Set(["class", "style", "title", "lang", "dir", "viewBox", "aria-label", "aria-hidden",
+    "data-show", "data-count", "data-none", "data-unit", "data-entity"]);
+  const statusAttribute = (tag, name, value) => typeof value === "string"
+    && (STATUS_ATTRIBUTES.has(name) || (tag === "use" && name === "href" && value.startsWith("#")));
+  const MOST_STATUS_PARTS = 200;
+  function statusParts(parts, depth = 0) {
+    if (!Array.isArray(parts) || depth > 8) return [];
+    return parts.slice(0, MOST_STATUS_PARTS).flatMap((part) => {
+      if (typeof part === "string") return [part];
+      if (!STATUS_TAGS.has(part?.tag)) return [];
+      const attrs = Object.fromEntries(Object.entries(Object(part.attrs)).filter(([name, value]) => statusAttribute(part.tag, name, value)));
+      return [{ tag: part.tag, attrs, children: statusParts(part.children, depth + 1) }];
+    });
+  }
   function checked(state) {
     return {
       ids: state.ids,
       name: stored(state.name),
       where: stored(state.where),
       tint: TINTS.includes(state.tint) ? state.tint : "media",
-      icon: /^[\da-z-]+$/.test(stored(state.icon)) ? state.icon : "",
-      status: Array.isArray(state.status) ? state.status.filter((part) => typeof part === "string" || typeof part?.show === "string") : [],
+      // Always written escaped into a reference within the page.
+      icon: stored(state.icon),
+      status: statusParts(state.status),
       format: Object.hasOwn(FORMATS, stored(state.format)) ? state.format : "state",
       action: valid(state.action) ? state.action : "",
       params: stored(state.params),
@@ -1082,19 +1099,23 @@
     }
   };
   const writeInfo = (state) => sessionStorage.setItem(INFO, JSON.stringify(state));
+  // What the card's status shows right now: hidden parts, such as those of another view, stay behind.
   function statusOf(element) {
-    const parts = [];
-    const walk = (node) => {
-      for (const child of node.childNodes) {
-        if (child.nodeType === Node.TEXT_NODE) parts.push(child.data);
-        else if (child.nodeType === Node.ELEMENT_NODE && child.dataset?.show) parts.push({ show: child.dataset.show });
-        else if (child.nodeType === Node.ELEMENT_NODE) walk(child);
-      }
-    };
-    if (element) walk(element);
-    return parts;
+    const walk = (node) => [...node.childNodes].flatMap((child) => {
+      if (child.nodeType === Node.TEXT_NODE) return [child.data];
+      if (child.nodeType !== Node.ELEMENT_NODE || child.hidden || getComputedStyle(child).display === "none") return [];
+      const tag = child.localName;
+      if (!STATUS_TAGS.has(tag)) return walk(child);
+      const attrs = Object.fromEntries([...child.attributes].map(({ name, value }) => [name, value]).filter(([name, value]) => statusAttribute(tag, name, value)));
+      return [{ tag, attrs, children: walk(child) }];
+    });
+    return element ? walk(element) : [];
   }
-  const statusMarkup = (parts) => parts.map((part) => (typeof part === "string" ? esc(part) : `<span data-show="${esc(part.show)}"></span>`)).join("");
+  const statusMarkup = (parts) => parts.map((part) => {
+    if (typeof part === "string") return esc(part);
+    const open = `<${part.tag}${Object.entries(part.attrs).map(([name, value]) => ` ${name}="${esc(value)}"`).join("")}>`;
+    return part.tag === "br" ? open : `${open}${statusMarkup(part.children)}</${part.tag}>`;
+  }).join("");
 
   function placeOf(card, name) {
     const marked = card.closest("[data-where]")?.dataset.where;

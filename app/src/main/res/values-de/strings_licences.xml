@@ -11,7 +11,7 @@
     <string name="privacy">Datenschutz</string>
     <string name="privacy_home_assistant">Dein eigener Server. Malu meldet sich dort an, liest deine Geräte und schickt, was du schaltest. Was du auf seiner Anmeldeseite eingibst, geht nur an ihn.</string>
     <string name="privacy_network">Heimnetz</string>
-    <string name="privacy_network_detail">Malu erkennt dein Heimnetz an seinen Adressen, ohne Standort und ohne WLAN-Namen. Beim Einrichten sucht es Home Assistant nur in deinem Netz.</string>
+    <string name="privacy_network_detail">Die lokale Adresse nutzt Malu nur in Netzen, die du als Zuhause bestätigt hast. Es erkennt sie an ihren Adressen, ohne Standort und ohne WLAN-Namen. Beim Einrichten sucht es Home Assistant nur in deinem Netz.</string>
     <string name="privacy_dashboard">Dein Dashboard</string>
     <string name="privacy_dashboard_detail">Bilder, Schriften oder Skripte aus dem Internet, die dein Dashboard zeigt, kommen von dort. Diese Server sehen dabei deine IP-Adresse.</string>
     <string name="privacy_github">Nur für Updates: Malu fragt nach der neuesten Version, beim Start (abschaltbar) oder wenn du nachsiehst, und lädt sie, wenn du willst. GitHub sieht dabei nur deine IP-Adresse.</string>
@@ -22,7 +22,7 @@
     <string name="privacy_template">KI-Vorlage</string>
     <string name="privacy_template_detail">Die Vorlage nennt deine Geräte. Malu kopiert sie nur, wenn du darauf tippst; wo du sie einfügst, entscheidest du.</string>
     <string name="privacy_sign_out">Beim Abmelden</string>
-    <string name="privacy_sign_out_detail">Malu meldet sich beim Server ab und löscht deine Anmeldung, die Adresse des Servers und die gemerkten Gerätezustände. Dein Dashboard, deine Schriften und Einstellungen bleiben.</string>
+    <string name="privacy_sign_out_detail">Malu meldet sich beim Server ab und löscht deine Anmeldung, die Adresse des Servers, die gemerkten Gerätezustände und zwischengespeicherte Bilder. Dein Dashboard, deine Schriften und Einstellungen bleiben.</string>
 
     <!-- Software by others, as NOTICE lists it, and its licence. -->
     <string name="licence_cabin">Cabin, die Schrift des Malu-Stils</string>

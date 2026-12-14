@@ -11,4 +11,11 @@
                 tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
+    <!-- Nabu Casa's addresses always carry a public certificate: no certificate the user added can stand in for it. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">ui.nabu.casa</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

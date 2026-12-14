@@ -2,7 +2,7 @@
 
 **Home Assistant.** Your own server. Malu signs in there, reads your devices and sends what you switch. What you type on its sign-in page goes only to it.
 
-**Home network.** Malu recognises your home network by its addresses, without location or Wi-Fi name. During setup it looks for Home Assistant only on your network.
+**Home network.** Malu uses the local address only on networks you confirmed as home. It recognises them by their addresses, without location or Wi-Fi name. During setup it looks for Home Assistant only on your network.
 
 **Your dashboard.** Pictures, fonts or scripts from the internet that your dashboard shows come from there. Those servers see your IP address.
 
@@ -14,7 +14,7 @@
 
 **AI template.** The template lists your devices. Malu copies it only when you tap it; where you paste it is up to you.
 
-**When you sign out.** Malu signs out on the server and deletes your sign-in, the server's address and the kept device states. Your dashboard, fonts and settings stay.
+**When you sign out.** Malu signs out on the server and deletes your sign-in, the server's address, the kept device states and stored pictures. Your dashboard, fonts and settings stay.
 
 # Datenschutz
 

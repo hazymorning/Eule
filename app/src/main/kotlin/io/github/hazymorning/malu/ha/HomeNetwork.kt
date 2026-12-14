@@ -3,24 +3,16 @@ package io.github.hazymorning.malu.ha
 import android.net.ConnectivityManager
 import android.net.LinkAddress
 import android.net.NetworkCapabilities
-import kotlinx.coroutines.withTimeoutOrNull
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.buildJsonObject
-import kotlinx.serialization.json.contentOrNull
-import kotlinx.serialization.json.put
 import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.io.IOException
 import java.net.Inet4Address
 import java.net.Inet6Address
 import java.net.InetAddress
 import java.security.MessageDigest
 
 /**
- * Plain http carries the login in the clear, so a server that also has an https address is reached over http only on
- * its home networks; elsewhere the same private address may belong to someone else's device.
+ * Plain http carries the login in the clear, and on any other network the same private address or local name may
+ * belong to someone else's device. So http is used only on the server's home networks, and only the user names those:
+ * by signing in over http on one, or by saying so in the connection settings. Nothing the network answers can.
  */
 object AddressPolicy {
     /** The addresses to try, most preferred first; [home] says whether the phone is on one of the home networks. */
@@ -28,37 +20,28 @@ object AddressPolicy {
         val secure = all.filter { it.isHttps }
         val plain = all.filter { !it.isHttps }
         fun lastFirst(group: List<HttpUrl>) = if (last != null && last in group) listOf(last) + (group - last) else group
-        return when {
-            // Someone who only gave http addresses chose them for everywhere they reach.
-            secure.isEmpty() -> lastFirst(plain)
-            home -> lastFirst(plain) + lastFirst(secure)
-            else -> lastFirst(secure)
-        }
+        return if (home) lastFirst(plain) + lastFirst(secure) else lastFirst(secure)
     }
 
     /**
-     * Where the refresh token may go, https first. The connection's own http address follows where http is used at all,
-     * as it already gets the access token, but not once it [refused] the login, as another server there would.
+     * Where the refresh token may go, https first. The connection's own http address follows at home, as it already
+     * gets the access token; once it [refused] that, only while there is no https address to ask instead.
      */
     fun refreshBases(connected: HttpUrl, all: List<HttpUrl>, home: Boolean, refused: HttpUrl? = null): List<HttpUrl> {
         val secure = listOf(connected).filter { it.isHttps } + all.filter { it.isHttps && it != connected }
-        val plain = !connected.isHttps && connected != refused && (home || secure.isEmpty())
+        val plain = !connected.isHttps && home && (connected != refused || secure.isEmpty())
         return if (plain) secure + connected else secure
     }
 
-    /**
-     * The address to go by while there is no connection: the [last] one, but not an http one away from [home] while
-     * the server has an https address; there the same private address may belong to another device.
-     */
-    fun fallback(last: HttpUrl?, all: List<HttpUrl>, home: Boolean): HttpUrl? {
-        val secure = all.firstOrNull { it.isHttps }
-        return if (last != null && (last.isHttps || secure == null || home)) last else secure
-    }
+    /** The address to go by while there is no connection: the [last] one, but an http one only at [home]. */
+    fun fallback(last: HttpUrl?, all: List<HttpUrl>, home: Boolean): HttpUrl? =
+        if (last != null && (last.isHttps || home)) last else all.firstOrNull { it.isHttps }
 }
 
 /**
  * Tells networks apart without access to the location, by their subnet, gateways, DNS servers and search domains;
- * parts that change by themselves, such as addresses from a rotating IPv6 prefix, are left out.
+ * parts that change by themselves, such as addresses from a rotating IPv6 prefix, are left out. A VPN is a network of
+ * its own: it brings the same subnet and DNS servers along to wherever it runs, so it can lead home from anywhere.
  */
 class NetworkFingerprint(private val connectivity: ConnectivityManager?) {
     fun current(): Network? {
@@ -66,14 +49,21 @@ class NetworkFingerprint(private val connectivity: ConnectivityManager?) {
         val network = manager.activeNetwork ?: return null
         val link = manager.getLinkProperties(network) ?: return null
         val capabilities = manager.getNetworkCapabilities(network)
-        // A VPN hands out the same subnet and DNS on whatever network it runs over, so it never counts as home.
-        if (capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_VPN) == true) return null
-        val transport = when {
-            capabilities == null -> "other"
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "ethernet"
-            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> "cellular"
-            else -> "other"
+        val kind = when {
+            capabilities == null -> Kind.OTHER
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> Kind.VPN
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> Kind.WIFI
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> Kind.ETHERNET
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> Kind.CELLULAR
+            else -> Kind.OTHER
+        }
+        // The names the fingerprints were first made with, so that home networks stay known.
+        val transport = when (kind) {
+            Kind.VPN -> "vpn"
+            Kind.WIFI -> "wifi"
+            Kind.ETHERNET -> "ethernet"
+            Kind.CELLULAR -> "cellular"
+            Kind.OTHER -> "other"
         }
         val parts = buildList {
             link.linkAddresses.filter { it.address is Inet4Address }.forEach { add("net " + subnet(it)) }
@@ -84,10 +74,15 @@ class NetworkFingerprint(private val connectivity: ConnectivityManager?) {
         }.sorted()
         if (parts.isEmpty()) return null
         val digest = MessageDigest.getInstance("SHA-256").digest((listOf(transport) + parts).joinToString("\n").toByteArray())
-        return Network(digest.take(ID_BYTES).joinToString("") { "%02x".format(it) }, transport == "cellular")
+        return Network(digest.take(ID_BYTES).joinToString("") { "%02x".format(it) }, kind)
     }
 
-    data class Network(val id: String, val cellular: Boolean)
+    enum class Kind { WIFI, ETHERNET, VPN, CELLULAR, OTHER }
+
+    data class Network(val id: String, val kind: Kind) {
+        /** A private address over the mobile network leads into the provider's network, never home. */
+        val canBeHome: Boolean get() = kind != Kind.CELLULAR
+    }
 
     private fun subnet(address: LinkAddress): String {
         val bytes = address.address.address
@@ -104,44 +99,5 @@ class NetworkFingerprint(private val connectivity: ConnectivityManager?) {
 
     private companion object {
         const val ID_BYTES = 12
-    }
-}
-
-/**
- * Checks whether a local http address leads to the server the connection is logged in to, without sending it a login:
- * only the same server accepts its short-lived signature for a request and answers with the same configuration.
- */
-class HomeProbe(client: Lazy<OkHttpClient>, private val connection: HaConnection) {
-    // Followed, a redirect would let any device at the address pass the request on to the real server.
-    private val http by lazy { client.value.newBuilder().followRedirects(false).followSslRedirects(false).build() }
-
-    suspend fun sameServer(base: HttpUrl): Boolean {
-        val config = connection.request(buildJsonObject { put("type", "get_config") }) as? JsonObject ?: return false
-        val signed = connection.request(buildJsonObject {
-            put("type", "auth/sign_path")
-            put("path", CONFIG_PATH)
-            put("expires", SIGNATURE_SECONDS)
-        }) as? JsonObject ?: return false
-        val path = (signed["path"] as? JsonPrimitive)?.contentOrNull ?: return false
-        val url = base.resolve(path) ?: return false
-        val answer = try {
-            withTimeoutOrNull(PROBE_TIMEOUT) {
-                http.newCall(Request.Builder().url(url).build()).await().use { response ->
-                    if (response.isSuccessful) HaJson.parseToJsonElement(response.body.string()) as? JsonObject else null
-                }
-            }
-        } catch (e: IOException) {
-            null
-        } catch (e: IllegalArgumentException) {
-            null
-        } ?: return false
-        return config[IDENTITY.first()] != null && IDENTITY.all { config[it] == answer[it] }
-    }
-
-    private companion object {
-        const val CONFIG_PATH = "/api/config"
-        const val SIGNATURE_SECONDS = 10
-        const val PROBE_TIMEOUT = 4_000L
-        val IDENTITY = listOf("location_name", "latitude", "longitude", "elevation", "time_zone", "version", "config_dir")
     }
 }

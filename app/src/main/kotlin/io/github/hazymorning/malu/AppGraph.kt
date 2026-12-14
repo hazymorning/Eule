@@ -6,6 +6,7 @@ import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.os.Build
+import android.webkit.CookieManager
 import android.webkit.WebStorage
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
@@ -33,7 +34,6 @@ import io.github.hazymorning.malu.ha.Credentials
 import io.github.hazymorning.malu.ha.EntityStore
 import io.github.hazymorning.malu.ha.HaAuth
 import io.github.hazymorning.malu.ha.HaConnection
-import io.github.hazymorning.malu.ha.HomeProbe
 import io.github.hazymorning.malu.ha.HomeReads
 import io.github.hazymorning.malu.ha.LocalAddress
 import io.github.hazymorning.malu.ha.NetworkFingerprint
@@ -68,7 +68,9 @@ import kotlinx.serialization.json.put
 import okhttp3.Cache
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import okhttp3.Interceptor
 import okhttp3.OkHttpClient
+import okhttp3.Response
 import java.io.File
 import java.io.IOException
 import java.time.Duration
@@ -90,15 +92,21 @@ class AppGraph(private val app: Application) {
     // Setting up TLS takes a moment: the clients are built on first use, not while the app starts.
     private val client = lazy { httpClient() }
     val http: OkHttpClient by client
+    // What carries the login goes to the address it was meant for and nowhere else, not even by a redirect.
+    private val loginClient = lazy { http.newBuilder().followRedirects(false).followSslRedirects(false).build() }
+    private val proxyCacheDir = File(app.cacheDir, "${LegacyData.OWN}-http")
+    private val proxyCache = lazy { Cache(proxyCacheDir, PROXY_CACHE_SIZE) }
     val proxyHttp: OkHttpClient by lazy {
         http.newBuilder()
             .pingInterval(0, TimeUnit.MILLISECONDS)
-            .cache(Cache(File(app.cacheDir, "${LegacyData.OWN}-http"), PROXY_CACHE_SIZE))
+            .cache(proxyCache.value)
+            .addNetworkInterceptor(::keepOutOfCache)
             .build()
     }
-    val auth = HaAuth(client)
+    val auth = HaAuth(loginClient)
     // At home, an https address that does not answer at once gives way to the http address after it.
-    private val quickAuth = HaAuth(lazy { http.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build() })
+    private val quickAuth =
+        HaAuth(lazy { loginClient.value.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build() })
     val entities = EntityStore()
     val servers = ServerStore(File(local, "server.json"))
     val tokens = TokenStore(File(local, TokenStore.FILE))
@@ -112,14 +120,13 @@ class AppGraph(private val app: Application) {
         override suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = token(base, refresh)
 
         override fun refused(base: HttpUrl) {
-            // A foreign server under the same private address; at home the token would have been accepted.
+            // Perhaps another server under the same private address, on a network that only looks like home.
             if (!base.isHttps) refusedOverHttp(base)
         }
     }
-    val connection = HaConnection(client, scope, ::candidates, credentials, entities)
+    val connection = HaConnection(loginClient, scope, ::candidates, credentials, entities)
     val catalog = CatalogStore(File(local, "catalog.json"), connection, scope)
     val following = Following(Following.inLibrary(library, catalog), connection::follow, scope)
-    private val probe = HomeProbe(client, connection)
     private val apkInstaller = ApkInstaller(app)
 
     /** The version this app is, as its releases name it. */
@@ -144,12 +151,16 @@ class AppGraph(private val app: Application) {
     private val tokenLock = Mutex()
     private var stopping: Job? = null
     @Volatile private var catalogFetchedAt = 0L
-    /** An http address that refused the login, with the network it did so on. */
+    /** An http address that refused the login, with the network it did so on; see [refusedOverHttp]. */
     @Volatile private var refusedPlain: Pair<String?, HttpUrl>? = null
 
     private val readyState = MutableStateFlow(false)
     /** The library and the last known states are loaded; the dashboard can be drawn. */
     val ready: StateFlow<Boolean> = readyState.asStateFlow()
+
+    private val awayState = MutableStateFlow(false)
+    /** The server has only http addresses, and the phone is on none of its home networks: there is none to try. */
+    val away: StateFlow<Boolean> = awayState.asStateFlow()
 
     fun load() {
         servers.load()
@@ -211,7 +222,7 @@ class AppGraph(private val app: Application) {
         // The login goes only where the connection already logged in.
         val live = withTimeoutOrNull(READ_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
         val base = (live as? ConnectionStatus.Connected)?.baseUrl ?: throw NotConnectedException()
-        return HomeReads.scene(http, base, token(base, refresh = false), configId)
+        return HomeReads.scene(loginClient.value, base, token(base, refresh = false), configId)
     }
 
     /** Completes a login through the login page and starts the connection. */
@@ -221,7 +232,7 @@ class AppGraph(private val app: Application) {
             tokens.save(received)
             var switched = false
             // Signing in over http on this network is the user's word that it is the server's home.
-            val network = if (base.isHttps) null else networks.current()?.id
+            val network = if (base.isHttps) null else networks.current()?.takeIf { it.canBeHome }?.id
             servers.update { current ->
                 val server = if (current != null && (current.url == base.toString() || base in current.candidates())) {
                     current.copy(lastUrl = base.toString())
@@ -268,10 +279,29 @@ class AppGraph(private val app: Application) {
             servers.update { null }
             stateCache.clear()
             catalog.clear()
+            clearProxyCache()
         }
+        // Whatever the sign-in page, or a proxy in front of the server, kept in cookies goes with the login.
+        withContext(Dispatchers.Main) { runCatching { CookieManager.getInstance().removeAllCookies(null) } }
         entities.clear()
+        awayState.value = false
         setupState.value = Setup.Done
         signedInState.value = false
+    }
+
+    /** Empties what pages fetched from Home Assistant, also where nothing opened the cache since the app started. */
+    private fun clearProxyCache() {
+        // The same lock the cache is opened under, so that it cannot open while its files are deleted.
+        synchronized(proxyCache) {
+            runCatching { if (proxyCache.isInitialized()) proxyCache.value.evictAll() else proxyCacheDir.deleteRecursively() }
+        }
+    }
+
+    /** Pictures from cameras show the inside of the home: they are passed on, never kept on the disk. */
+    private fun keepOutOfCache(chain: Interceptor.Chain): Response {
+        val response = chain.proceed(chain.request())
+        val path = chain.request().url.encodedPath
+        return if (UNCACHED_PATHS.any(path::startsWith)) response.newBuilder().header("Cache-Control", "no-store").build() else response
     }
 
     fun runSetup() {
@@ -329,13 +359,11 @@ class AppGraph(private val app: Application) {
 
     private fun onStatus(status: ConnectionStatus) {
         if (status !is ConnectionStatus.Connected) return
-        refusedPlain = null
         servers.update { it?.copy(lastUrl = status.baseUrl.toString()) }
         scope.launch {
             // Over http away from home the other end is unproven: its word on the server's addresses is not taken.
             val trusted = status.baseUrl.isHttps || withContext(Dispatchers.IO) { servers.server.value?.let(::atHome) } == true
             refreshServerInfo(trusted)
-            if (status.baseUrl.isHttps) findHome()
         }
         val now = System.currentTimeMillis()
         if (catalog.catalog.value == null || now - catalogFetchedAt > CATALOG_INTERVAL) {
@@ -369,8 +397,7 @@ class AppGraph(private val app: Application) {
 
     /** Where the refresh token may go, in order, each with the client to send it with. */
     private fun refreshTargets(base: HttpUrl, server: Server): List<Pair<HttpUrl, HaAuth>> {
-        val refused = refusedPlain?.takeIf { it.first == networks.current()?.id }?.second
-        val bases = AddressPolicy.refreshBases(base, server.candidates().filter(LocalAddress::allowed), atHome(server), refused)
+        val bases = AddressPolicy.refreshBases(base, server.candidates().filter(LocalAddress::allowed), atHome(server), refused())
         val fallback = bases.any { !it.isHttps }
         return bases.map { it to if (fallback && it.isHttps) quickAuth else auth }
     }
@@ -378,43 +405,61 @@ class AppGraph(private val app: Application) {
     /** Whether the phone is on one of the server's home networks right now. */
     private fun atHome(server: Server): Boolean = networks.current()?.id?.let { it in server.homeNetworks } == true
 
-    /** [base] refused the login over http: on this network it may be another server, which gets nothing more. */
+    /**
+     * [base] refused the login over http. On a network that only looks like home it may be another server: on this
+     * network it is skipped while the server has an https address. Without one, the user's word that this is home
+     * stands, and a refusal there means a new login.
+     */
     private fun refusedOverHttp(base: HttpUrl) {
-        val network = networks.current()?.id
-        refusedPlain = network to base
-        if (network != null) servers.update { it?.copy(homeNetworks = it.homeNetworks - network) }
+        refusedPlain = networks.current()?.id to base
     }
 
-    /** Connected over https on a network not known as home: if a local address leads to the same server, it is. */
-    private suspend fun findHome() {
-        val server = servers.server.value ?: return
+    private fun refused(): HttpUrl? = refusedPlain?.takeIf { it.first == networks.current()?.id }?.second
+
+    /**
+     * The network the phone is on, and whether it is one of the server's home networks. No answer from the network can
+     * make it one, as any network can answer like the server at home: a network operator can pass on what it asks.
+     */
+    suspend fun here(): Here? = withContext(Dispatchers.IO) {
+        val network = networks.current() ?: return@withContext null
+        Here(network.kind, network.canBeHome, network.id in servers.server.value?.homeNetworks.orEmpty())
+    }
+
+    data class Here(val kind: NetworkFingerprint.Kind, val canBeHome: Boolean, val home: Boolean)
+
+    /** The user's word that the network the phone is on is the server's home: its http addresses are used here. */
+    suspend fun makeHome() {
+        val network = withContext(Dispatchers.IO) { networks.current() }?.takeIf { it.canBeHome } ?: return
+        refusedPlain = null
+        servers.update { it?.withHomeNetwork(network.id) }
+        connectNow()
+    }
+
+    /** The network the phone is on is no home of the server's any more. */
+    suspend fun forgetHome() {
         val network = withContext(Dispatchers.IO) { networks.current() } ?: return
-        if (network.cellular || network.id in server.homeNetworks) return
-        val local = withContext(Dispatchers.IO) { server.candidates().filter { !it.isHttps && LocalAddress.allowed(it) } }
-        for (base in local) {
-            val same = try {
-                probe.sameServer(base)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                false
-            }
-            if (same) {
-                servers.update { it?.withHomeNetwork(network.id) }
-                connection.reconnect()
-                return
-            }
-        }
+        servers.update { it?.copy(homeNetworks = it.homeNetworks - network.id) }
+        connectNow()
+    }
+
+    /** Every home network but the one the phone is on is forgotten, such as one confirmed by mistake. */
+    suspend fun forgetOtherHomes() {
+        val network = withContext(Dispatchers.IO) { networks.current() }
+        servers.update { server -> server?.copy(homeNetworks = server.homeNetworks.filter { it == network?.id }) }
     }
 
     /** The server's addresses in the order to try them on the network the phone is on now. */
     suspend fun candidates(): List<HttpUrl> = withContext(Dispatchers.IO) {
-        val server = servers.server.value ?: return@withContext emptyList()
-        AddressPolicy.candidates(
-            all = server.candidates().filter(LocalAddress::allowed),
-            home = atHome(server),
-            last = server.lastUrl?.toHttpUrlOrNull(),
-        )
+        val server = servers.server.value
+        if (server == null) {
+            awayState.value = false
+            return@withContext emptyList()
+        }
+        val all = server.candidates().filter(LocalAddress::allowed)
+        val usable = refused()?.takeIf { all.any { it.isHttps } }?.let { all - it } ?: all
+        AddressPolicy.candidates(usable, home = atHome(server), last = server.lastUrl?.toHttpUrlOrNull()).also {
+            awayState.value = it.isEmpty() && all.isNotEmpty()
+        }
     }
 
     private suspend fun token(base: HttpUrl, refresh: Boolean): String = tokenLock.withLock {
@@ -428,11 +473,6 @@ class AppGraph(private val app: Application) {
                 val renewed = via.refresh(target, current)
                 withContext(Dispatchers.IO) { tokens.save(renewed) }
                 return renewed.accessToken
-            } catch (e: AuthRejectedException) {
-                if (target.isHttps) throw e
-                // Over http this may be another server; the next attempt goes through https.
-                refusedOverHttp(target)
-                failure = IOException("refused over http")
             } catch (e: IOException) {
                 failure = e
             }
@@ -509,6 +549,7 @@ class AppGraph(private val app: Application) {
         }
 
         private const val PROXY_CACHE_SIZE = 32L * 1024 * 1024
+        private val UNCACHED_PATHS = listOf("/api/camera_proxy", "/api/image_proxy")
         private const val TOKEN_MARGIN = 60_000L
         private const val REVOKE_TIMEOUT = 5_000L
         private const val QUICK_CONNECT_TIMEOUT = 2_000L
