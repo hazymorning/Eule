@@ -33,6 +33,7 @@ object MaluStyle {
         "e1cf339b4ca2ba9484d3ff08c6fc173aa3834cd353031bca0962e6a603c1e6e9",
         "17a7b02da8d7168b26621dc0145be33fdd105bfd11f553dfb334368a196ad36d",
         "56ff160e8a48ec60a8abaf7bde09e7eb25ec4f9c8b28f78151d95b3a1696330e",
+        "bc50ef5a2af6937cc2b7fcff12d817bdb772c544eb07f358a0f6c9743074bb4c",
     )
 
     /** The current text for [content] when it is an earlier release of the stylesheet or the script, unchanged. */

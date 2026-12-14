@@ -456,6 +456,40 @@ test("a picture loads from Home Assistant or through the app, however its addres
   }
 });
 
+test("room pictures and scene tones kept on the phone come back only as the page itself writes them", async () => {
+  const tone = "linear-gradient(135deg, rgb(255 214 170), rgb(250 180 120))";
+  const scene = (id) => ({ entity_id: id, state: "2026-01-01T18:00:00+00:00", attributes: {} });
+  const page = await dashboard(
+    [
+      ["kitchen", "hall", "attic"].map((area) => `<div class="room" data-area="${area}"><div class="picture"><img alt=""></div></div>`).join("") +
+        ["scene.evening", "scene.night"].map((id) => `<div class="scene" data-entity="${id}"><span class="dot"></span></div>`).join(""),
+    ],
+    {
+      states: { "scene.evening": scene("scene.evening"), "scene.night": scene("scene.night") },
+      stub(window) {
+        window.localStorage.setItem("malu.rooms", JSON.stringify({
+          kitchen: "/api/image/serve/kitchen/512x512",
+          hall: "https://x.example/beacon.png",
+          attic: "//x.example/beacon.png",
+        }));
+        window.localStorage.setItem("malu.scenes", JSON.stringify({
+          "scene.evening": tone,
+          "scene.night": `${tone}, url(https://x.example/beacon.png)`,
+        }));
+      },
+    },
+  );
+  page.window.eval(style);
+  await wait(40);
+  const picture = (area) => page.$(`[data-area="${area}"] img`).getAttribute("src");
+  assert.equal(picture("kitchen"), "/api/image/serve/kitchen/512x512");
+  assert.equal(picture("hall"), null);
+  assert.equal(picture("attic"), null);
+  const dot = (id) => page.$(`[data-entity="${id}"] .dot`).style.getPropertyValue("--dot");
+  assert.equal(dot("scene.evening"), tone);
+  assert.equal(dot("scene.night"), "");
+});
+
 test("the more-info view of a held tile shows its status as the card does, live", async () => {
   const lamp = (id, state, brightness) => ({ entity_id: id, state, attributes: { brightness, friendly_name: id } });
   const page = await dashboard(

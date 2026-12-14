@@ -918,12 +918,19 @@
   const AREAS = "malu.rooms";
   // A smaller picture is enough for a room's card.
   const sized = (picture) => String(picture).replace(/\/original$/, "/512x512");
-  let rooms = {};
-  try {
-    rooms = JSON.parse(localStorage.getItem(AREAS)) || {};
-  } catch (error) {
-    rooms = {};
-  }
+  // Any script on the page can write here, so only what this script itself keeps is taken back: a path on Home
+  // Assistant, as an area's picture is. Anything else waits for the areas.
+  const kept = (key, keep) => {
+    const found = {};
+    try {
+      const saved = JSON.parse(localStorage.getItem(key));
+      if (saved && typeof saved === "object") for (const [name, value] of Object.entries(saved)) if (keep(name, value)) found[name] = value;
+    } catch (error) {
+      // Unreadable: nothing is kept.
+    }
+    return found;
+  };
+  let rooms = kept(AREAS, (area, picture) => typeof picture === "string" && /^\/(?![/\\])[^\s"'\\]*$/.test(picture));
   function roomPictures() {
     for (const room of all(".room[data-area]")) setPicture(room.querySelector(".picture img"), rooms[room.dataset.area]);
   }
@@ -991,12 +998,9 @@
   // Scene colors come from the scenes' settings in Home Assistant, kept on the phone and asked again once a
   // session. Scenes without settings (YAML) keep their tone.
   const SCENES = "malu.scenes";
-  let sceneColors = {};
-  try {
-    sceneColors = JSON.parse(localStorage.getItem(SCENES)) || {};
-  } catch (error) {
-    sceneColors = {};
-  }
+  // Only a gradient as sceneGradient writes it is taken back.
+  const TONE = /^linear-gradient\(135deg(?:, rgb\(\d{1,3} \d{1,3} \d{1,3}\)){2,3}\)$/;
+  let sceneColors = kept(SCENES, (id, tone) => valid(id) && typeof tone === "string" && TONE.test(tone));
   const asked = new Set();
   const queue = [];
   let asking = false;
