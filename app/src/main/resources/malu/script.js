@@ -22,12 +22,17 @@
   // or at once when the app or the network comes back.
   const failed = new Map();
   const RETRY = 60000;
-  // Home Assistant's own pictures are paths on its server; anything else but a picture on the web shows nothing.
+  // Home Assistant's own pictures are paths on its server; anything else but a picture on the web shows nothing. The
+  // address is read as the page reads it, so no spelling of another server passes for a path.
   const throughApp = (url) => {
-    const text = url.trim();
-    if (/^https?:\/\//i.test(text)) return `/_malu/image?url=${encodeURIComponent(text)}`;
-    if (text.startsWith("//")) return `/_malu/image?url=${encodeURIComponent(`https:${text}`)}`;
-    return /^\/(?!\/)/.test(text) ? text : null;
+    let target;
+    try {
+      target = new URL(url.trim(), location.href);
+    } catch {
+      return null;
+    }
+    if (target.origin === location.origin) return `${target.pathname}${target.search}`;
+    return /^https?:$/.test(target.protocol) ? `/_malu/image?url=${encodeURIComponent(target.href)}` : null;
   };
   const setPicture = (image, picture) => {
     if (!image) return;

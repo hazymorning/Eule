@@ -370,6 +370,31 @@ test("the more-info view takes back from storage only what it stores itself, and
   assert.ok(again.querySelector(".status b.strong"), "a harmless class stays");
 });
 
+test("a picture loads from Home Assistant or through the app, however its address is spelled", async () => {
+  const person = (picture) => ({ entity_id: "person.ada", state: "home", attributes: { entity_picture: picture } });
+  const page = await dashboard([`<div class="face" data-person="person.ada"><img alt=""></div>`], {
+    states: { "person.ada": person("/api/image/serve/ada/512x512") },
+  });
+  page.window.eval(style);
+  await wait(40);
+  const source = () => page.$("[data-person] img").getAttribute("src");
+  assert.equal(source(), "/api/image/serve/ada/512x512", "Home Assistant's own picture loads from its server");
+  const proxied = `/_malu/image?url=${encodeURIComponent("https://pictures.example/ada.png")}`;
+  for (const [picture, expected] of [
+    ["https://pictures.example/ada.png", proxied],
+    ["//pictures.example/ada.png", proxied],
+    ["/\t/pictures.example/ada.png", proxied],
+    ["/\\pictures.example/ada.png", proxied],
+    ["https://malu.localhost/api/image/serve/ada/512x512?size=2", "/api/image/serve/ada/512x512?size=2"],
+    ["javascript:hit()", null],
+    ["data:image/png;base64,AAAA", null],
+  ]) {
+    page.push({ changed: { "person.ada": person(picture) } });
+    await wait(40);
+    assert.equal(source(), expected, JSON.stringify(picture));
+  }
+});
+
 test("the more-info view of a held tile shows its status as the card does, live", async () => {
   const lamp = (id, state, brightness) => ({ entity_id: id, state, attributes: { brightness, friendly_name: id } });
   const page = await dashboard(
