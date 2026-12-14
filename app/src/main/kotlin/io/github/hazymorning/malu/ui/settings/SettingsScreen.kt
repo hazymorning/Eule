@@ -51,7 +51,13 @@ enum class SettingsSheet { THEME, LANGUAGE, UPDATES }
  * where it stands in its second line, so that most questions are answered without opening anything.
  */
 @Composable
-fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit, onEditDashboard: () -> Unit) {
+fun SettingsScreen(
+    graph: AppGraph,
+    onBack: () -> Unit,
+    onNavigate: (Route) -> Unit,
+    onEditDashboard: () -> Unit,
+    selected: Route? = null,
+) {
     val context = LocalContext.current
     val library by graph.library.library.collectAsStateWithLifecycle()
     val ready by graph.ready.collectAsStateWithLifecycle()
@@ -78,6 +84,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     state = statusText(status),
                     stateColor = if (status == ConnectionStatus.LoginRequired) palette.danger else Color.Unspecified,
                     glyph = Icons.Home,
+                    selected = selected == Route.Connection,
                     onClick = { onNavigate(Route.Connection) },
                 )
             }
@@ -96,6 +103,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     title = stringResource(R.string.fonts_title),
                     state = settings.dashboardFont ?: stringResource(R.string.fonts_default),
                     glyph = Icons.Fonts,
+                    selected = selected == Route.Fonts,
                     onClick = { onNavigate(Route.Fonts) },
                 )
             }
@@ -104,6 +112,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     title = stringResource(R.string.settings_backup),
                     state = stringResource(R.string.settings_backup_detail),
                     glyph = Icons.Backup,
+                    selected = selected == Route.Backup,
                     onClick = { onNavigate(Route.Backup) },
                 )
             }
@@ -117,6 +126,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                         // Until the dashboard is read, no count rather than a wrong one.
                         state = if (ready) countLine(library, kind) else null,
                         glyph = kind.icon,
+                        selected = selected == Route.Blocks(kind),
                         onClick = { onNavigate(Route.Blocks(kind)) },
                         modifier = Modifier.testTag("open-${kind.name.lowercase()}"),
                     )
@@ -157,6 +167,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
                     title = stringResource(R.string.licences),
                     state = stringResource(R.string.licences_detail),
                     glyph = Icons.Privacy,
+                    selected = selected == Route.Licences,
                     onClick = { onNavigate(Route.Licences) },
                 )
             }

@@ -43,6 +43,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -56,13 +57,16 @@ import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import kotlinx.coroutines.launch
 
+/** True for a page shown beside the list of settings: back closes the settings, so the page shows no way back. */
+val LocalBesideList = staticCompositionLocalOf { false }
+
 /** The top of a page: the way back, then its title and an optional sentence about it. */
 @Composable
 fun PageHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, hint: String? = null) {
     Column(modifier.fillMaxWidth()) {
         Spacer(Modifier.height(Spacing.aroundBar))
         Row(Modifier.fillMaxWidth().height(Sizes.bar).padding(start = Spacing.controlInset), verticalAlignment = Alignment.CenterVertically) {
-            if (onBack != null) {
+            if (onBack != null && !LocalBesideList.current) {
                 IconButton(onClick = onBack, modifier = Modifier.size(Sizes.touch)) {
                     Icon(Icons.Back, contentDescription = stringResource(R.string.action_back), modifier = Modifier.size(Sizes.glyph))
                 }

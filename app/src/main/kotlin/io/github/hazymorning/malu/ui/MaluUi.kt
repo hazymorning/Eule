@@ -8,6 +8,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -36,6 +37,7 @@ import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.Setup
 import io.github.hazymorning.malu.content.cards
 import io.github.hazymorning.malu.data.Block
+import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.blocks.BlocksScreen
 import io.github.hazymorning.malu.ui.cards.AddCardScreen
@@ -48,7 +50,10 @@ import io.github.hazymorning.malu.ui.settings.BackupScreen
 import io.github.hazymorning.malu.ui.settings.ConnectionScreen
 import io.github.hazymorning.malu.ui.settings.FontsScreen
 import io.github.hazymorning.malu.ui.settings.LicencesScreen
+import io.github.hazymorning.malu.ui.settings.SettingsPanes
 import io.github.hazymorning.malu.ui.settings.SettingsScreen
+import io.github.hazymorning.malu.ui.settings.besideList
+import io.github.hazymorning.malu.ui.settings.pageBeside
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
@@ -104,6 +109,23 @@ fun MaluUi(
         }
     }
     BackHandler(enabled = stack.isNotEmpty()) { back() }
+    // Beside the list, back leaves the settings: the list and its page go together.
+    val closeSettings: () -> Unit = {
+        val list = stack.lastIndexOf(Route.Settings)
+        if (list < 0) back() else while (stack.size > list) back()
+        // The list alone shows Home Assistant without it being in the stack.
+        if (Route.Connection !in stack) screens.removeState(Route.Connection.encode())
+    }
+    // Beside the list, a page takes the place of the one shown: never deeper than the list and one page.
+    val showBeside: (Route) -> Unit = { route ->
+        if (route.besideList && stack.lastOrNull() != route) {
+            val list = stack.lastIndexOf(Route.Settings)
+            while (stack.lastIndex > list) back()
+            navigate(route)
+        } else if (!route.besideList) {
+            navigate(route)
+        }
+    }
 
     var editing by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
@@ -183,11 +205,42 @@ fun MaluUi(
             }
             if (!layer) {
                 SettingsTheme(look) {
-                    AnimatedContent(top, transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null }, contentKey = ::screenKey) { route ->
-                        if (route != null) {
-                            Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
-                                screens.SaveableStateProvider(route.encode()) {
-                                    Screen(graph, route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
+                    // A wide window shows the list of settings and one page side by side.
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val beside = if (top != null && maxWidth >= Sizes.twoPanes) pageBeside(stack) else null
+                        BackHandler(enabled = beside != null, onBack = closeSettings)
+                        AnimatedContent(
+                            top?.let { Shown(it, beside) },
+                            transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null },
+                            contentKey = { it?.key },
+                        ) { shown ->
+                            if (shown != null) {
+                                Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
+                                    val page = shown.beside
+                                    if (page == null) {
+                                        screens.SaveableStateProvider(shown.route.encode()) {
+                                            Screen(graph, shown.route, Moves(navigate, back, editDashboard, cardAdded, ownCard))
+                                        }
+                                    } else {
+                                        SettingsPanes(
+                                            list = {
+                                                screens.SaveableStateProvider(Route.Settings.encode()) {
+                                                    SettingsScreen(graph, onBack = closeSettings, onNavigate = showBeside, onEditDashboard = editDashboard, selected = page)
+                                                }
+                                            },
+                                            page = {
+                                                AnimatedContent(
+                                                    page,
+                                                    transitionSpec = { (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null },
+                                                    contentKey = Route::encode,
+                                                ) { shownPage ->
+                                                    screens.SaveableStateProvider(shownPage.encode()) {
+                                                        Page(graph, shownPage, Moves(navigate, closeSettings, editDashboard, cardAdded, ownCard))
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -218,6 +271,12 @@ private fun SaveFailedNotice() {
 
 /** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
 private fun screenKey(route: Route?): String? = route?.encode()
+
+/** What the settings layer shows: [route] on its own, or the list of settings with [beside] next to it. */
+private data class Shown(val route: Route, val beside: Route?) {
+    // The two panes stay one screen while the page beside the list changes.
+    val key: String get() = if (beside != null) "panes" else route.encode()
+}
 
 private class Moves(
     val navigate: (Route) -> Unit,
