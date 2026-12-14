@@ -36,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
@@ -270,8 +271,36 @@ private fun RowContent(
     trailingControl: (@Composable () -> Unit)? = null,
 ) {
     val palette = MaluTheme.palette
-    Row(
-        modifier
+    Layout(
+        content = {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    leadingControl != null -> {
+                        leadingControl()
+                        Spacer(Modifier.width(Spacing.afterControl))
+                    }
+                    busy -> {
+                        Box(Modifier.size(Sizes.glyph), contentAlignment = Alignment.Center) {
+                            CircularProgressIndicator(color = palette.accent, strokeWidth = Sizes.stroke, modifier = Modifier.size(Sizes.spinner))
+                        }
+                        Spacer(Modifier.width(Spacing.glyph))
+                    }
+                    glyph != null -> {
+                        Icon(glyph, contentDescription = null, tint = glyphColor.takeOrElse { palette.inkMuted }, modifier = Modifier.size(Sizes.glyph))
+                        Spacer(Modifier.width(Spacing.glyph))
+                    }
+                }
+            }
+            Words(title, state, stateColor, stateLines, titleLines, titleFont, tag)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (trailing != null) {
+                    Spacer(Modifier.width(Spacing.trail))
+                    trailing()
+                }
+            }
+            Box { trailingControl?.invoke() }
+        },
+        modifier = modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else DISABLED)
             .heightIn(min = minHeight)
@@ -280,58 +309,73 @@ private fun RowContent(
                 end = if (trailingControl != null) Spacing.controlInset else Spacing.inset,
             )
             .padding(vertical = Spacing.row),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        when {
-            leadingControl != null -> {
-                leadingControl()
-                Spacer(Modifier.width(Spacing.afterControl))
-            }
-            busy -> {
-                Box(Modifier.size(Sizes.glyph), contentAlignment = Alignment.Center) {
-                    CircularProgressIndicator(color = palette.accent, strokeWidth = Sizes.stroke, modifier = Modifier.size(Sizes.spinner))
-                }
-                Spacer(Modifier.width(Spacing.glyph))
-            }
-            glyph != null -> {
-                Icon(glyph, contentDescription = null, tint = glyphColor.takeOrElse { palette.inkMuted }, modifier = Modifier.size(Sizes.glyph))
-                Spacer(Modifier.width(Spacing.glyph))
+    ) { (leadPart, wordsPart, trailPart, controlPart), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val lead = leadPart.measure(loose)
+        val trail = trailPart.measure(loose)
+        val control = controlPart.measure(loose)
+        val width = constraints.maxWidth
+        val room = width - lead.width - trail.width - control.width
+        // A button at the end that would leave the words less room than itself goes below them, as with a large font;
+        // the words then keep to the inset that a row without a button has.
+        val below = control.width > 0 && room < control.width
+        val reach = Spacing.reach.roundToPx()
+        val wordsWidth = (if (below) width - lead.width - trail.width - reach else room).coerceAtLeast(0)
+        val words = wordsPart.measure(loose.copy(minWidth = wordsWidth, maxWidth = wordsWidth))
+        val line = maxOf(lead.height, words.height, trail.height, if (below) 0 else control.height)
+        val height = maxOf(constraints.minHeight, if (below) line + control.height else line)
+        // Side by side, everything sits in the middle of the row; with the button below, the rest sits in the middle above it.
+        val middle = if (below) line else height
+        layout(width, height) {
+            lead.placeRelative(0, (middle - lead.height) / 2)
+            words.placeRelative(lead.width, (middle - words.height) / 2)
+            trail.placeRelative(lead.width + wordsWidth, (middle - trail.height) / 2)
+            if (below) {
+                control.placeRelative(width - control.width, line)
+            } else {
+                control.placeRelative(width - control.width, (height - control.height) / 2)
             }
         }
-        Column(
-            Modifier.weight(1f),
+    }
+}
+
+/** A row's title, with its tag, over its state. */
+@Composable
+private fun Words(
+    title: String,
+    state: String?,
+    stateColor: Color,
+    stateLines: Int,
+    titleLines: Int,
+    titleFont: FontFamily?,
+    tag: String?,
+) {
+    val palette = MaluTheme.palette
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
+        // A tag stands right after the title and goes to the next line when both do not fit.
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
             verticalArrangement = Arrangement.spacedBy(Spacing.line),
+            itemVerticalAlignment = Alignment.CenterVertically,
         ) {
-            // A tag stands right after the title and goes to the next line when both do not fit.
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
-                verticalArrangement = Arrangement.spacedBy(Spacing.line),
-                itemVerticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontFamily = titleFont,
-                    maxLines = titleLines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                if (tag != null) Tag(tag)
-            }
-            if (state != null) {
-                Text(
-                    state,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = stateColor.takeOrElse { palette.inkMuted },
-                    maxLines = stateLines,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                fontFamily = titleFont,
+                maxLines = titleLines,
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (tag != null) Tag(tag)
         }
-        if (trailing != null) {
-            Spacer(Modifier.width(Spacing.trail))
-            trailing()
+        if (state != null) {
+            Text(
+                state,
+                style = MaterialTheme.typography.bodyMedium,
+                color = stateColor.takeOrElse { palette.inkMuted },
+                maxLines = stateLines,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
-        trailingControl?.invoke()
     }
 }
 

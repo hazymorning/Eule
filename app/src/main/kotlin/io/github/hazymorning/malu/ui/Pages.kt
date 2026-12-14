@@ -1,5 +1,10 @@
 package io.github.hazymorning.malu.ui
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +37,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -68,7 +78,7 @@ fun PageHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifi
 
 /**
  * A page of groups: the header, then each group a section apart, then what closes the page, such as the sign-off.
- * [bottomBar] stays below what scrolls; toasts show above it.
+ * [bottomBar] stays below what scrolls while there is one, and slides in and out; toasts show above it.
  */
 @Composable
 fun GroupedPage(
@@ -81,6 +91,11 @@ fun GroupedPage(
     foot: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // The bar that slides away is the one shown last.
+    var lastBar by remember { mutableStateOf(bottomBar) }
+    SideEffect { if (bottomBar != null) lastBar = bottomBar }
+    // Below a bar, the bar keeps clear of the navigation bar; without one, the page does.
+    val clear = if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier
     Column(modifier.fillMaxSize()) {
         // Toasts lie over the page, never over its bottom bar.
         Box(Modifier.weight(1f)) {
@@ -89,7 +104,7 @@ fun GroupedPage(
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .statusBarsPadding()
-                    .then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier)
+                    .then(clear)
                     .padding(horizontal = Spacing.edge)
                     .padding(bottom = Spacing.foot),
                 verticalArrangement = Arrangement.spacedBy(Spacing.foot),
@@ -100,14 +115,11 @@ fun GroupedPage(
                 }
                 foot?.invoke()
             }
-            if (toasts != null) {
-                Toasts(
-                    toasts,
-                    Modifier.align(Alignment.BottomCenter).then(if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier),
-                )
-            }
+            if (toasts != null) Toasts(toasts, Modifier.align(Alignment.BottomCenter).then(clear))
         }
-        bottomBar?.invoke()
+        AnimatedVisibility(visible = bottomBar != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
+            (bottomBar ?: lastBar)?.invoke()
+        }
     }
 }
 

@@ -163,7 +163,6 @@
 
     <string name="connection_title">Home Assistant</string>
     <string name="connection_retry">Verbinden</string>
-    <string name="connection_addresses">Adressen</string>
     <string name="connection_internal">Im Heimnetz</string>
     <string name="connection_external">Von unterwegs</string>
     <string name="connection_external_hint">Braucht https</string>

@@ -1,24 +1,11 @@
 package io.github.hazymorning.malu.ui.settings
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -31,7 +18,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -44,18 +30,15 @@ import io.github.hazymorning.malu.ha.ConnectionStatus
 import io.github.hazymorning.malu.ha.LocalAddress
 import io.github.hazymorning.malu.ha.NetworkFingerprint
 import io.github.hazymorning.malu.ha.normalizeServerUrl
-import io.github.hazymorning.malu.ui.Card
+import io.github.hazymorning.malu.ui.BandRow
 import io.github.hazymorning.malu.ui.DiscardDialog
 import io.github.hazymorning.malu.ui.Field
-import io.github.hazymorning.malu.ui.Header
-import io.github.hazymorning.malu.ui.ListRow
+import io.github.hazymorning.malu.ui.GroupedPage
 import io.github.hazymorning.malu.ui.QuietButton
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.SaveBar
-import io.github.hazymorning.malu.ui.SectionTitle
-import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.SettingsGroup
 import io.github.hazymorning.malu.ui.theme.Icons
-import io.github.hazymorning.malu.ui.theme.Space
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -130,84 +113,80 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         }
     }
 
-    Column(Modifier.fillMaxSize().imePadding()) {
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            Column(
-                Modifier.fillMaxSize().verticalScroll(rememberScrollState())
-                    .then(if (changed) Modifier else Modifier.navigationBarsPadding())
-                    .padding(bottom = Space.xxl),
-            ) {
-                Header(title = server?.name ?: stringResource(R.string.connection_title), subtitle = server?.url, onBack = leave)
-
-                Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
+    GroupedPage(
+        title = server?.name ?: stringResource(R.string.connection_title),
+        onBack = leave,
+        hint = server?.url?.let(::breakable),
+        toasts = snackbars,
+        bottomBar = if (changed) {
+            { SaveBar(dirty = true, onSave = ::save, modifier = Modifier.navigationBarsPadding(), label = stringResource(R.string.connection_save)) }
+        } else {
+            null
+        },
+        modifier = Modifier.imePadding(),
+    ) {
+        // Once the local address refused the login, only a new login brings it back.
+        val refused = skipsLocal && status !is ConnectionStatus.Connected
+        SettingsGroup {
+            band {
+                BandRow(
+                    title = if (refused) stringResource(R.string.connection_local_refused) else statusText(status),
+                    glyph = Icons.Home,
+                    busy = status == ConnectionStatus.Connecting,
                     // Reconnecting happens by itself; the button is there for when waiting is not wanted.
-                    // Once the local address refused the login, only a new login brings it back.
-                    val refused = skipsLocal && status !is ConnectionStatus.Connected
-                    ListRow(
-                        title = if (refused) stringResource(R.string.connection_local_refused) else statusText(status),
-                        icon = Icons.Link,
-                        trailing = when {
-                            status is ConnectionStatus.Connected -> null
-                            status == ConnectionStatus.LoginRequired || refused -> {
-                                { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
-                            }
-                            else -> {
-                                { QuietButton(stringResource(R.string.connection_retry), graph::connectNow) }
-                            }
-                        },
-                    )
-                }
-
-                SectionTitle(stringResource(R.string.connection_addresses))
-                Column(Modifier.padding(horizontal = Space.screen), verticalArrangement = Arrangement.spacedBy(Space.xl)) {
-                    Field(
-                        state = internalField,
-                        label = stringResource(R.string.connection_internal),
-                        placeholder = stringResource(R.string.connection_internal_placeholder),
-                        error = internalError,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    )
-                    Field(
-                        state = externalField,
-                        label = stringResource(R.string.connection_external),
-                        placeholder = stringResource(R.string.connection_external_placeholder),
-                        error = externalError,
-                        hint = stringResource(R.string.connection_external_hint),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
-                    )
-                }
-
-                if (plain) {
-                    SectionTitle(stringResource(R.string.home_network_title))
-                    // Each action names the network the card showed, not whichever the phone is on by the time it runs.
-                    val shown = here
-                    HomeNetworkCard(
-                        here = shown,
-                        others = if (shown == null) 0 else server?.homeNetworks.orEmpty().size - if (shown.home) 1 else 0,
-                        onConfirm = { confirmHome = shown?.id },
-                        onForget = { shown?.let { scope.launch { graph.forgetHome(it.id) } } },
-                        onForgetOthers = { scope.launch { graph.forgetOtherHomes(keep = shown?.takeIf { it.home }?.id) } },
-                    )
-                }
-
-                SectionTitle(stringResource(R.string.connection_account))
-                Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
-                    ListRow(
-                        title = stringResource(R.string.connection_sign_in_again),
-                        icon = Icons.Refresh,
-                        onClick = { onNavigate(Route.Login()) },
-                    )
-                    ListRow(
-                        title = stringResource(R.string.connection_logout),
-                        icon = Icons.Logout,
-                        onClick = { confirmLogout = true },
-                    )
-                }
+                    trailingControl = when {
+                        status is ConnectionStatus.Connected || status == ConnectionStatus.Connecting -> null
+                        status == ConnectionStatus.LoginRequired || refused -> {
+                            { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
+                        }
+                        else -> {
+                            { QuietButton(stringResource(R.string.connection_retry), graph::connectNow) }
+                        }
+                    },
+                )
             }
-            Toasts(snackbars, Modifier.align(Alignment.BottomCenter).then(if (changed) Modifier else Modifier.navigationBarsPadding()))
         }
-        AnimatedVisibility(visible = changed, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            SaveBar(dirty = true, onSave = ::save, modifier = Modifier.navigationBarsPadding(), label = stringResource(R.string.connection_save))
+        Field(
+            state = internalField,
+            label = stringResource(R.string.connection_internal),
+            placeholder = stringResource(R.string.connection_internal_placeholder),
+            error = internalError,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+        )
+        Field(
+            state = externalField,
+            label = stringResource(R.string.connection_external),
+            placeholder = stringResource(R.string.connection_external_placeholder),
+            error = externalError,
+            hint = stringResource(R.string.connection_external_hint),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
+        )
+        if (plain) {
+            // Each action names the network the band showed, not whichever the phone is on by the time it runs.
+            val shown = here
+            HomeNetworkGroup(
+                here = shown,
+                others = if (shown == null) 0 else server?.homeNetworks.orEmpty().size - if (shown.home) 1 else 0,
+                onConfirm = { confirmHome = shown?.id },
+                onForget = { shown?.let { scope.launch { graph.forgetHome(it.id) } } },
+                onForgetOthers = { scope.launch { graph.forgetOtherHomes(keep = shown?.takeIf { it.home }?.id) } },
+            )
+        }
+        SettingsGroup(label = stringResource(R.string.connection_account)) {
+            band {
+                BandRow(
+                    title = stringResource(R.string.connection_sign_in_again),
+                    glyph = Icons.Refresh,
+                    onClick = { onNavigate(Route.Login()) },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.connection_logout),
+                    glyph = Icons.Logout,
+                    onClick = { confirmLogout = true },
+                )
+            }
         }
     }
 
@@ -231,7 +210,7 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
             confirmButton = {
                 QuietButton(stringResource(R.string.home_network_confirm), onClick = {
                     confirmHome = null
-                    // On another network by now, nothing is confirmed; the card shows where the phone is.
+                    // On another network by now, nothing is confirmed; the band shows where the phone is.
                     scope.launch { if (!graph.makeHome(asked)) here = graph.here() }
                 })
             },
@@ -257,48 +236,52 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
 
 /** The network the phone is on, and whether Malu takes it for the server's home: only the user can say it is. */
 @Composable
-private fun HomeNetworkCard(
+private fun HomeNetworkGroup(
     here: AppGraph.Here?,
     others: Int,
     onConfirm: () -> Unit,
     onForget: () -> Unit,
     onForgetOthers: () -> Unit,
 ) {
-    Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
-        ListRow(
-            title = stringResource(
-                when (here?.kind) {
-                    null -> R.string.home_network_none
-                    NetworkFingerprint.Kind.WIFI -> R.string.home_network_wifi
-                    NetworkFingerprint.Kind.VPN -> R.string.home_network_vpn
-                    NetworkFingerprint.Kind.CELLULAR -> R.string.home_network_cellular
-                    else -> R.string.home_network_this
+    SettingsGroup(label = stringResource(R.string.home_network_title)) {
+        band {
+            BandRow(
+                title = stringResource(
+                    when (here?.kind) {
+                        null -> R.string.home_network_none
+                        NetworkFingerprint.Kind.WIFI -> R.string.home_network_wifi
+                        NetworkFingerprint.Kind.VPN -> R.string.home_network_vpn
+                        NetworkFingerprint.Kind.CELLULAR -> R.string.home_network_cellular
+                        else -> R.string.home_network_this
+                    },
+                ),
+                state = when {
+                    here == null -> null
+                    !here.canBeHome -> stringResource(R.string.home_network_never)
+                    here.home -> stringResource(R.string.home_network_yes)
+                    else -> stringResource(R.string.home_network_no)
                 },
-            ),
-            subtitle = when {
-                here == null -> null
-                !here.canBeHome -> stringResource(R.string.home_network_never)
-                here.home -> stringResource(R.string.home_network_yes)
-                else -> stringResource(R.string.home_network_no)
-            },
-            icon = Icons.Home,
-            trailing = when {
-                here == null || !here.canBeHome -> null
-                here.home -> {
-                    { QuietButton(stringResource(R.string.home_network_forget), onForget) }
-                }
-                else -> {
-                    { QuietButton(stringResource(R.string.home_network_confirm), onConfirm) }
-                }
-            },
-        )
-        if (others > 0) {
-            ListRow(
-                title = stringResource(R.string.home_network_others),
-                subtitle = pluralStringResource(R.plurals.home_network_others_count, others, others),
-                icon = Icons.Delete,
-                trailing = { QuietButton(stringResource(R.string.home_network_forget), onForgetOthers) },
+                glyph = if (here == null) Icons.Offline else Icons.Home,
+                trailingControl = when {
+                    here == null || !here.canBeHome -> null
+                    here.home -> {
+                        { QuietButton(stringResource(R.string.home_network_forget), onForget) }
+                    }
+                    else -> {
+                        { QuietButton(stringResource(R.string.home_network_confirm), onConfirm) }
+                    }
+                },
             )
+        }
+        if (others > 0) {
+            band {
+                BandRow(
+                    title = stringResource(R.string.home_network_others),
+                    state = pluralStringResource(R.plurals.home_network_others_count, others, others),
+                    glyph = Icons.Home,
+                    trailingControl = { QuietButton(stringResource(R.string.home_network_forget), onForgetOthers) },
+                )
+            }
         }
     }
 }

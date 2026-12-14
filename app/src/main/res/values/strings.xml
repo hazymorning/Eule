@@ -167,7 +167,6 @@
 
     <string name="connection_title">Home Assistant</string>
     <string name="connection_retry">Connect</string>
-    <string name="connection_addresses">Addresses</string>
     <string name="connection_internal">In your home network</string>
     <string name="connection_internal_placeholder" translatable="false">http://homeassistant.local:8123</string>
     <string name="connection_external">From outside</string>

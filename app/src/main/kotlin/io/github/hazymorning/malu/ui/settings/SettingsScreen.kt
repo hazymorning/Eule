@@ -204,11 +204,13 @@ val ThemeChoice.label: Int
 
 @Composable
 fun statusText(status: ConnectionStatus): String = when (status) {
-    is ConnectionStatus.Connected -> stringResource(R.string.status_connected, status.baseUrl.host.replace(".", ".$WRAP"))
+    is ConnectionStatus.Connected -> stringResource(R.string.status_connected, breakable(status.baseUrl.host))
     else -> stringResource(status.short)
 }
 
-// A width of nothing after each dot of an address: a large font then breaks it there, not inside a word.
+/** [address] with a width of nothing after each dot and slash: a large font then breaks it there, not inside a word. */
+fun breakable(address: String): String = address.replace(".", ".$WRAP").replace("/", "/$WRAP")
+
 private const val WRAP = '​'
 
 fun copyToClipboard(context: Context, label: String, text: String, sensitive: Boolean = false): Boolean = try {
