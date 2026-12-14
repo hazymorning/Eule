@@ -9,9 +9,12 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.SystemClock
 import android.view.HapticFeedbackConstants
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
@@ -21,8 +24,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.OptIn
 import androidx.core.net.toUri
-import androidx.core.view.ViewCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.webkit.JavaScriptReplyProxy
 import androidx.webkit.Profile
 import androidx.webkit.WebSettingsCompat
@@ -65,6 +66,7 @@ import java.io.FilterInputStream
 import java.io.IOException
 import java.io.InputStream
 import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.roundToInt
 
 /** Something a page reported: a refused tap, a failed action or a script error. */
@@ -119,6 +121,8 @@ class PageHost private constructor(
         fun onOwnSettings(own: Boolean) {}
         /** The look the page declares for the app's screens in its light or [dark] design, or null for none. */
         fun onLook(look: DashboardLook?, dark: Boolean) {}
+        /** Whether another screen of the app covers the page, so that nothing of the page may show above it. */
+        fun covered(): Boolean = false
     }
 
     @Volatile private var page: Page? = null
@@ -141,8 +145,20 @@ class PageHost private constructor(
     private var selected: String? = null
     /** The scroll position of the replaced page in CSS pixels, where the new one starts. */
     private var scrollTo = 0
-    /** The last touch, key press or click through an accessibility service on the page, in [SystemClock.uptimeMillis]. */
-    private var lastInput = 0L
+    /**
+     * The last touch, key press, edit of the keyboard or click through an accessibility service on the page, in
+     * [SystemClock.elapsedRealtime]. The keyboard's edits arrive on a thread of their own.
+     */
+    @Volatile private var lastInput = 0L
+    /**
+     * How many inputs the user began on the page: a touch counts once, as the finger goes down, however long it moves;
+     * a key press, an edit of the keyboard and a click through an accessibility service count once each.
+     */
+    private val inputs = AtomicLong()
+    private val dialogs = OncePerInput()
+    /** Removing or choosing a module while the dashboard is edited. */
+    private val edits = OncePerInput()
+    private val budget = MessageBudget(MOST_MESSAGES_PER_SECOND, LEAST_MESSAGE)
     private val context: Context get() = webView.context
 
     init {
@@ -248,15 +264,36 @@ class PageHost private constructor(
         // Covered by another screen, the page still loads and answers, so its renderer must not be frozen.
         webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
-        webView.setOnTouchListener { _, _ ->
-            lastInput = SystemClock.uptimeMillis()
+        webView.setOnTouchListener { _, event ->
+            noteInput(startsInput(event.actionMasked))
             false
         }
-        (webView as? PageView)?.onUserInput = { lastInput = SystemClock.uptimeMillis() }
+        (webView as? PageView)?.onUserInput = ::noteInput
         // What a page writes to its console may name the home's states: outside a debug build it stays out of the log.
         val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
         webView.webChromeClient = object : WebChromeClient() {
             override fun onConsoleMessage(message: ConsoleMessage): Boolean = !debuggable
+
+            override fun onJsAlert(view: WebView, url: String, message: String, result: JsResult) =
+                refuseDialog(result, message.length)
+
+            override fun onJsConfirm(view: WebView, url: String, message: String, result: JsResult) =
+                refuseDialog(result, message.length)
+
+            override fun onJsPrompt(
+                view: WebView,
+                url: String,
+                message: String,
+                defaultValue: String?,
+                result: JsPromptResult,
+            ) = refuseDialog(result, message.length + defaultValue.orEmpty().length)
+
+            // The page is left for the app's own rebuild or for its own reload. Staying would keep a page the app has
+            // replaced, such as one whose code was just switched off, so the page is never asked and always left.
+            override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
+                result.confirm()
+                return true
+            }
         }
         webView.webViewClient = Client()
         WebViewCompat.addWebMessageListener(webView, BRIDGE, setOf(PageBuilder.ORIGIN)) { _, message, _, isMainFrame, replyProxy ->
@@ -265,8 +302,26 @@ class PageHost private constructor(
         }
     }
 
+    /**
+     * Refuses a dialog with [length] characters of text that the page opens by alert, confirm or prompt, as if the user
+     * had dismissed it, unless [dialogShows] lets it show. Returns whether it refused it.
+     */
+    private fun refuseDialog(result: JsResult, length: Int): Boolean {
+        val preview = served?.preview == true
+        if (dialogShows(listener.covered(), preview, length, dialogs, inputs.get(), lastInput, now())) return false
+        result.cancel()
+        return true
+    }
+
+    /** Notes the user's input on the page: one that [starts], or one that goes on, as a finger moves. */
+    private fun noteInput(starts: Boolean) {
+        if (starts) inputs.incrementAndGet()
+        lastInput = now()
+    }
+
     private fun receive(data: String, replyProxy: JavaScriptReplyProxy) {
-        if (destroyed || data.length > MOST_MESSAGE) return
+        // What a page sends beyond its budget is dropped unread: reading it would keep the main thread busy.
+        if (destroyed || data.length > MOST_MESSAGE || !budget.take(data.length, now())) return
         val message = runCatching { HaJson.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
         if ((message["load"] as? JsonPrimitive)?.intOrNull != generation) return
         when (message.text("t")) {
@@ -301,7 +356,7 @@ class PageHost private constructor(
             "read" -> read(message, replyProxy)
             // Settings opens, and the phone buzzes, only right after a touch: a page cannot do either by itself.
             "settings" -> when {
-                message.flag("open") -> if (inUse()) listener.onSettings()
+                message.flag("open") -> if (opensSettings(dialogs, inputs.get(), lastInput, now())) listener.onSettings()
                 message["own"] is JsonPrimitive -> listener.onOwnSettings(message.flag("own"))
             }
             "problem" -> listener.onProblem(
@@ -316,18 +371,27 @@ class PageHost private constructor(
                 ),
             )
             "tap" -> if (inUse()) webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            // Choosing, moving and removing modules only counts while the user edits the dashboard, removing only after a touch.
-            "module" -> if (editing) message.text("id")?.let { id -> listener.onModule(id, message.texts("leads")) }
+            // Choosing, moving and removing modules only counts while the user edits the dashboard; choosing and
+            // removing only once for each touch, so that a page cannot remove one module after another by itself, nor
+            // keep a module's sheet open above the Undo of one it removed.
+            "module" -> message.text("id")?.let { id ->
+                if (editAllowed(editing, edits, inputs.get(), lastInput, now())) listener.onModule(id, message.texts("leads"))
+            }
             "popups" -> listener.onPopups(message.flag("open"))
             "look" -> listener.onLook(readLook(message), message.flag("dark"))
             "view" -> listener.onView(message.flag("away"))
-            "drag" -> listener.onDrag(message.text("phase").orEmpty(), message.flag("bin"))
+            "drag" -> {
+                val phase = message.text("phase").orEmpty()
+                dragOverBin(phase, message.flag("bin"), editing, inUse())?.let { bin -> listener.onDrag(phase, bin) }
+            }
             "order" -> if (editing) {
                 val ids = message.texts("ids")
                 arranged = ids
                 listener.onOrder(ids)
             }
-            "remove" -> if (editing && inUse()) message.text("id")?.let(listener::onRemove)
+            "remove" -> message.text("id")?.let { id ->
+                if (editAllowed(editing, edits, inputs.get(), lastInput, now())) listener.onRemove(id)
+            }
         }
     }
 
@@ -407,9 +471,11 @@ class PageHost private constructor(
         }
     }
 
-    /** Whether the user touched the page, pressed a key or clicked through TalkBack on it a moment ago, or is typing into it. */
-    private fun inUse(): Boolean = SystemClock.uptimeMillis() - lastInput <= INPUT_WINDOW ||
-        webView.hasFocus() && ViewCompat.getRootWindowInsets(webView)?.isVisible(WindowInsetsCompat.Type.ime()) == true
+    /** Whether the user touched the page, pressed a key, typed into it or clicked through TalkBack on it a moment ago. */
+    private fun inUse(): Boolean = recentInput(lastInput, now())
+
+    /** The time for the user's input: it also counts while the phone sleeps, as uptime does not. */
+    private fun now(): Long = SystemClock.elapsedRealtime()
 
     /** Answers a page that reads what the states do not hold: the areas, a past or a scene's settings ([HomeReads]). */
     private fun read(message: JsonObject, proxy: JavaScriptReplyProxy) {
@@ -638,8 +704,6 @@ class PageHost private constructor(
         /** The past a page reads when it names no span, in hours. */
         private const val DEFAULT_HOURS = 24
         private const val SCENE_WAIT = 10_000L
-        /** How long after a touch the preview runs actions: as long as a tap counts in the page. */
-        private const val INPUT_WINDOW = 5_000L
         /** Actions that only read, which the preview runs without a tap, as the runtime does. */
         private val READ_ONLY = setOf("weather.get_forecasts", "calendar.get_events", "todo.get_items")
         private val counter = AtomicInteger()
@@ -659,6 +723,10 @@ class PageHost private constructor(
         private val WEB = setOf("http", "https")
         /** No message of a page comes near this; a larger one is not read at all. */
         private const val MOST_MESSAGE = 1 shl 20
+        /** What the app reads of a page's messages in one second, in characters: far more than a page needs. */
+        private const val MOST_MESSAGES_PER_SECOND = 4 shl 20
+        /** What even a short message costs of that, so that at most 256 are read in a second: a page sends a few. */
+        private const val LEAST_MESSAGE = 16 shl 10
         private const val MOST_REDIRECTS = 3
         // A document from Home Assistant, such as a picture in an iframe, runs in an origin of its own, not the page's.
         private val FORWARDED_GUARD = mapOf(
@@ -747,24 +815,30 @@ private fun JsonObject.texts(key: String): List<String> =
 
 /**
  * Whether an action may open the home: unlocking a door, disarming the alarm, moving a garage door or another cover,
- * opening a water valve, also through an action of another domain that names one or reaches one through an area or a
- * group. A page's script runs these only right after a touch, never on its own, such as while nobody is home.
+ * opening a water valve, also through an action of another domain that names one or reaches one through an area, a
+ * device or a group, through an integration's own command to a device, or through words that a conversation agent
+ * turns into a command. A page's script runs these only right after a touch, never on its own, such as while nobody is
+ * home.
  */
 internal fun opensHome(action: String, data: JsonObject, target: JsonObject?): Boolean {
     // Home Assistant reads actions and entity IDs in any case.
-    val domain = action.trim().lowercase().substringBefore('.')
-    if (domain in GUARDED) return true
+    val name = action.stripped().lowercase()
+    val domain = name.substringBefore('.')
+    // An integration's own action may command a device by its node, address, output or a code of its own, which no
+    // entity ID names, and new integrations come all the time: only the domains looked at here run without a touch.
+    if (domain in GUARDED || name in SPOKEN || domain !in ENTITY_DOMAINS && domain !in REVIEWED) return true
     val parts = listOfNotNull(data, target)
     // An entity may stand anywhere in what is sent, also as a key, as in the states that scene.apply sets.
-    val ids = parts.flatMap(::words).map { it.trim().lowercase() }.filter(EntityIdPattern::matches)
+    val ids = parts.flatMap(::words).map { it.stripped().lowercase() }.filter(EntityIdPattern::matches)
     if (ids.any { it.substringBefore('.') in GUARDED }) return true
-    // An area, device, floor, label or group, or all entities at once, may hold a cover or valve, which the actions
-    // that serve every domain then reach.
-    return domain == "homeassistant" && (
+    if (domain in ENTITY_DOMAINS) return false
+    // The other domains' actions, such as those that serve every domain, reach what an area, device, floor, label or
+    // group holds, or all entities at once, which may be a cover or valve. An ID that this cannot read counts the same:
+    // it may be one that Home Assistant reads after all.
+    val named = parts.mapNotNull { it["entity_id"] }.flatMap(::words).map { it.stripped().lowercase() }
+    return named.any { !EntityIdPattern.matches(it) } ||
         ids.any { it.startsWith("group.") } ||
-            parts.any { part -> INDIRECT.any { part[it] != null && part[it] != JsonNull } } ||
-            parts.any { part -> (part["entity_id"] as? JsonPrimitive)?.contentOrNull?.trim().equals("all", ignoreCase = true) }
-        )
+        parts.any { part -> INDIRECT.any { part[it] != null && part[it] != JsonNull } }
 }
 
 /** Every key and text in [element], lists of IDs split where Home Assistant splits them. */
@@ -774,8 +848,140 @@ private fun words(element: JsonElement): List<String> = when (element) {
     is JsonPrimitive -> if (element.isString) element.content.split(',') else emptyList()
 }
 
+/**
+ * This text without the spaces around it that Home Assistant takes away from each ID of a list, by Python's strip. That
+ * also takes the line break NEL (U+0085), which Kotlin's trim keeps.
+ */
+private fun String.stripped(): String = trim { it.isWhitespace() || it == '\u0085' }
+
 private val GUARDED = setOf("lock", "alarm_control_panel", "cover", "valve")
+/**
+ * Domains whose actions reach only their own entities, also through an area, device, floor, label or group. Not among
+ * them: homeassistant, whose actions serve every domain; scene, which sets the states of any entities; script and
+ * automation, which hand what they are given on to actions of their own; and the integrations.
+ */
+private val ENTITY_DOMAINS = setOf(
+    "ai_task", "air_quality", "alert", "assist_satellite", "binary_sensor", "button", "calendar", "camera", "climate",
+    "counter", "date", "datetime", "device_tracker", "event", "fan", "geo_location", "humidifier", "image",
+    "image_processing", "input_boolean", "input_button", "input_datetime", "input_number", "input_select", "input_text",
+    "lawn_mower", "light", "media_player", "notify", "number", "person", "remote", "schedule", "select", "sensor",
+    "siren", "stt", "sun", "switch", "text", "time", "timer", "todo", "tts", "update", "vacuum", "wake_word",
+    "water_heater", "weather", "zone",
+)
+/**
+ * The other domains whose actions run without a touch: they reach a cover or valve only through what they name, which
+ * [opensHome] reads. Not among them: conversation, whose words its agent turns into any command, such as "open the
+ * garage door", and the integrations' own actions, which may command a device directly.
+ */
+private val REVIEWED = setOf(
+    "homeassistant", "scene", "script", "automation", "group",
+    "persistent_notification", "logbook", "system_log", "shopping_list", "recorder", "frontend",
+)
+/** Actions that hand a page's words to a conversation agent, which may turn the answer to them into any command. */
+private val SPOKEN = setOf("assist_satellite.start_conversation")
 private val INDIRECT = setOf("area_id", "device_id", "floor_id", "label_id")
+/** How long after a touch the preview runs actions: as long as a tap counts in the page. */
+private const val INPUT_WINDOW = 5_000L
+/** The most text a page's dialog may hold, in characters: more would take long to lay out. */
+private const val MOST_DIALOG_TEXT = 1_000
+
+/** Whether a touch event of [action], as [MotionEvent.getActionMasked] gives it, begins an input: a finger goes down. */
+internal fun startsInput(action: Int): Boolean = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN
+
+/**
+ * Whether input at [lastInput] still counts at [now], both in [SystemClock.elapsedRealtime]: for as long as a tap counts
+ * in the page. That clock goes on while the phone sleeps, so a touch right before the screen went off does not count
+ * once it comes back on. A keyboard on the screen is no input by itself, as a page raises it by focusing a field.
+ */
+internal fun recentInput(lastInput: Long, now: Long): Boolean = lastInput > 0 && now - lastInput <= INPUT_WINDOW
+
+/**
+ * Lets a page do something once for each input of the user, while that input is recent: show a dialog, or remove a
+ * module while the dashboard is edited. Doing it again takes new input, so a page cannot repeat it by itself.
+ */
+internal class OncePerInput {
+    /** The input that let it happen last. */
+    private var used = 0L
+
+    /**
+     * Whether it may happen at [now] for [input], the number of inputs the user began so far, the last of which came at
+     * [lastInput]. A touch is one input however long the finger moves, so that a page cannot repeat it with each move.
+     */
+    fun allow(input: Long, lastInput: Long, now: Long): Boolean {
+        if (!recentInput(lastInput, now) || input == used) return false
+        used = input
+        return true
+    }
+}
+
+/**
+ * Whether a dialog that a page opens, with [length] characters of text, may show: once for each input of the user, so
+ * that one opened over and over ends; never while another screen of the app covers the page, such as Settings opened to
+ * switch the page's code off; never in the [preview], whose code may only have been pasted to look at, while its
+ * dialog looks like one of the app's own; and never one too long to lay out at once.
+ */
+internal fun dialogShows(
+    covered: Boolean,
+    preview: Boolean,
+    length: Int,
+    dialogs: OncePerInput,
+    input: Long,
+    lastInput: Long,
+    now: Long,
+): Boolean = !covered && !preview && length <= MOST_DIALOG_TEXT && dialogs.allow(input, lastInput, now)
+
+/**
+ * Whether a page may open Settings: right after the user's input, which then opens no dialog of the page. Settings
+ * covers the page only from its next frame on, so a dialog the page asks for in the same tap would show above it.
+ */
+internal fun opensSettings(dialogs: OncePerInput, input: Long, lastInput: Long, now: Long): Boolean {
+    if (!recentInput(lastInput, now)) return false
+    dialogs.allow(input, lastInput, now)
+    return true
+}
+
+/**
+ * Whether a page may remove a module, or choose one and so open its sheet: only while the user edits the dashboard, and
+ * once for each input, so that it can neither remove one module after another nor keep a sheet above an Undo.
+ */
+internal fun editAllowed(editing: Boolean, edits: OncePerInput, input: Long, lastInput: Long, now: Long): Boolean =
+    editing && edits.allow(input, lastInput, now)
+
+/**
+ * Whether a card that a page drags in [phase] is over the bin, which lights the bin and makes the phone buzz, or null
+ * for a drag the app does not follow. It follows only a drag of the user's while the dashboard is edited, and every end,
+ * so that the app never stays in a drag; an end is never over the bin, so that a page cannot buzz by ending drags.
+ */
+internal fun dragOverBin(phase: String, bin: Boolean, editing: Boolean, recentInput: Boolean): Boolean? = when {
+    phase == "end" -> false
+    editing && recentInput -> bin
+    else -> null
+}
+
+/**
+ * How much of a page's messages the app reads: [perSecond] characters in each second, a message counting as at least
+ * [least], as even a short one takes its time to read and act on. Once a message no longer fits, the rest of that
+ * second is dropped unread, so that a page sending without pause cannot keep the app busy reading.
+ */
+internal class MessageBudget(private val perSecond: Int, private val least: Int) {
+    private var second = -1L
+    private var spent = 0L
+
+    /** Whether a message of [length] characters, arriving at [now] in milliseconds, is read. */
+    fun take(length: Int, now: Long): Boolean {
+        if (now / 1000 != second) {
+            second = now / 1000
+            spent = 0
+        }
+        val cost = maxOf(length, least)
+        if (spent + cost > perSecond) {
+            spent = perSecond.toLong()
+            return false
+        }
+        spent += cost
+        return true
+    }
+}
 
 /** The address of a picture a page asks the app to fetch: http or https with a host, nothing else. */
 internal fun imageTarget(source: String?): HttpUrl? = source?.trim()?.toHttpUrlOrNull()?.takeIf { it.host.isNotEmpty() }

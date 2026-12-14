@@ -9,11 +9,12 @@ import kotlinx.coroutines.launch
 import kotlinx.serialization.KSerializer
 import java.io.File
 import java.io.IOException
+import java.util.concurrent.atomic.AtomicBoolean
 
 /** A JSON document on disk that is replaced atomically, so a crash mid-write never leaves half a file. */
 class JsonFile<T>(file: File, private val serializer: KSerializer<T>) {
     private val atomic = AtomicFile(file.also { it.parentFile?.mkdirs() })
-    private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1))
+    private val background = Coalesced(CoroutineScope(SupervisorJob() + Dispatchers.IO.limitedParallelism(1)))
 
     /** The stored value, or null when there is none or it cannot be read. */
     fun read(): T? = try {
@@ -32,7 +33,9 @@ class JsonFile<T>(file: File, private val serializer: KSerializer<T>) {
 
     /**
      * Writes what [latest] gives when its turn comes, or deletes the file for null, away from the caller's thread so
-     * that a slow disk never holds it up; writes take turns, so the latest value is the one that stays.
+     * that a slow disk never holds it up; writes take turns, so the latest value is the one that stays. A write that
+     * still waits for its turn also serves the calls that come meanwhile, so that many changes in a row, however fast,
+     * end in one write instead of a queue the disk never works off.
      */
     fun writeInBackground(latest: () -> T?) {
         background.launch {
@@ -62,4 +65,20 @@ class JsonFile<T>(file: File, private val serializer: KSerializer<T>) {
     }
 
     fun delete() = atomic.delete()
+}
+
+/**
+ * Runs jobs on [scope], but only one at a time waits for its turn: a job launched while another still waits is left
+ * out, as the waiting one reads what is newest once it runs. One launched while another runs gets a turn of its own.
+ */
+internal class Coalesced(private val scope: CoroutineScope) {
+    private val waiting = AtomicBoolean(false)
+
+    fun launch(job: () -> Unit) {
+        if (!waiting.compareAndSet(false, true)) return
+        scope.launch {
+            waiting.set(false)
+            job()
+        }
+    }
 }

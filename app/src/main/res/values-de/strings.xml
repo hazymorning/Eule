@@ -66,11 +66,12 @@
     <string name="problem_failed">%1$s hat nicht geklappt: %2$s</string>
     <string name="problem_preview">Die Vorschau führt %1$s nur nach einem Tippen aus.</string>
     <string name="problem_touch">Das geht nur direkt nach einem Tippen.</string>
-    <string name="problem_preview_home">Die Vorschau schaltet keine Schlösser, Alarmanlagen, Rollläden oder Ventile.</string>
+    <string name="problem_preview_home">Die Vorschau führt nichts aus, was Schlösser, Alarmanlagen, Rollläden oder Ventile schalten könnte.</string>
     <string name="problem_script">Skriptfehler: %1$s</string>
     <string name="problem_link">Keine App kann %1$s öffnen.</string>
     <string name="problem_not_connected">Nicht verbunden. Versuche es gleich noch einmal.</string>
     <string name="problem_no_answer">Home Assistant hat nicht geantwortet.</string>
+    <string name="problem_from_page">Dashboard: %1$s</string>
 
     <string name="settings_title">Einstellungen</string>
     <string name="settings_edit_dashboard">Dashboard bearbeiten</string>
@@ -196,6 +197,10 @@
     <string name="library_loading">Wird geöffnet</string>
 
     <string name="block_deleted">%1$s gelöscht</string>
+    <plurals name="cards_deleted">
+        <item quantity="one">%d Karte gelöscht</item>
+        <item quantity="other">%d Karten gelöscht</item>
+    </plurals>
     <string name="block_copy_name">%1$s (Kopie)</string>
     <string name="block_rename">Umbenennen</string>
     <string name="block_name">Name</string>

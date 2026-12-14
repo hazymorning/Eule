@@ -79,6 +79,7 @@ import io.github.hazymorning.malu.appupdate.UpdateMessages
 import io.github.hazymorning.malu.content.cards
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.DashboardLook
+import io.github.hazymorning.malu.data.LibraryStore
 import io.github.hazymorning.malu.design.Elevation
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
@@ -102,6 +103,7 @@ import io.github.hazymorning.malu.web.PageProblem
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -161,10 +163,17 @@ fun DashboardScreen(
     var reportedOwn by remember(generation) { mutableStateOf<Boolean?>(null) }
     val navigate by rememberUpdatedState(onNavigate)
     val quiet by rememberUpdatedState(editing || covered)
+    val stillCovered by rememberUpdatedState(covered)
     val resources = LocalResources.current
     val view = LocalView.current
+    val removals = remember { RecentRemovals() }
+    LaunchedEffect(editing) { if (!editing) removals.clear() }
+    // The problem the page reported last, while it shows or waits for an Undo to go.
+    var problemShown by remember { mutableStateOf<Job?>(null) }
     fun tell(text: String, action: String? = null, onAction: () -> Unit = {}) {
         uiScope.launch {
+            // Malu's own word goes first: a problem the page reported is dropped, also one still waiting to show.
+            problemShown?.cancel()
             snackbars.currentSnackbarData?.dismiss()
             val answer = snackbars.showSnackbar(text, actionLabel = action, withDismissAction = false)
             if (answer == SnackbarResult.ActionPerformed) onAction()
@@ -174,7 +183,16 @@ fun DashboardScreen(
     fun removeModule(id: String) {
         val name = graph.library.library.value[id]?.name.orEmpty()
         val removed = graph.library.delete(id) ?: return
-        say(resources.getString(R.string.block_deleted, name)) { graph.library.restore(removed) }
+        val together = removals.add(removed)
+        val text = if (together.size == 1) {
+            resources.getString(R.string.block_deleted, name)
+        } else {
+            resources.getQuantityString(R.plurals.cards_deleted, together.size, together.size)
+        }
+        say(text) {
+            graph.library.restore(together)
+            removals.restored(together)
+        }
     }
 
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
@@ -195,10 +213,8 @@ fun DashboardScreen(
                 val now = System.currentTimeMillis()
                 if (lastProblem.first == text && now - lastProblem.second < PROBLEM_REPEAT) return
                 lastProblem = text to now
-                uiScope.launch {
-                    snackbars.currentSnackbarData?.dismiss()
-                    snackbars.showSnackbar(text)
-                }
+                problemShown?.cancel()
+                problemShown = uiScope.launch { snackbars.showProblem(text) }
             }
 
             override fun onGone() {
@@ -244,6 +260,8 @@ fun DashboardScreen(
             override fun onLook(look: DashboardLook?, dark: Boolean) {
                 graph.settings.update { it.withDashboardLook(look, dark) }
             }
+
+            override fun covered(): Boolean = stillCovered
         })
     }
     DisposableEffect(host) {
@@ -293,7 +311,6 @@ fun DashboardScreen(
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val font = settings.dashboardFont
     val look = settings.dashboardLook(isSystemInDarkTheme())
-    val stillCovered by rememberUpdatedState(covered)
     var built by remember(host) { mutableStateOf(false) }
     var shownEmpty by remember(host) { mutableStateOf(true) }
     LaunchedEffect(host, library, language, loaded, fonts, font) {
@@ -617,28 +634,92 @@ fun rememberProblemText(): (PageProblem) -> String {
     val resources = LocalResources.current
     return remember(resources) {
         { problem ->
-            when (problem.code) {
-                "entity" -> resources.getString(R.string.problem_entity, problem.detail)
-                "entity_id" -> resources.getString(R.string.problem_entity_id, problem.detail)
-                "unavailable" -> resources.getString(R.string.problem_unavailable, problem.detail)
-                "params_json" -> resources.getString(R.string.problem_params_json, problem.detail)
-                "params_object" -> resources.getString(R.string.problem_params_object, problem.detail)
-                "params_value" -> resources.getString(R.string.problem_params_value, problem.detail)
-                "action" -> if (problem.detail.isBlank()) {
-                    resources.getString(R.string.problem_action_empty)
-                } else {
-                    resources.getString(R.string.problem_action, problem.detail)
-                }
-                "preview" -> resources.getString(R.string.problem_preview, problem.detail)
-                "script" -> resources.getString(R.string.problem_script, problem.detail)
-                "link" -> resources.getString(R.string.problem_link, problem.detail)
-                else -> resources.getString(
-                    R.string.problem_failed,
-                    problem.detail,
-                    problem.message.ifBlank { resources.getString(R.string.problem_no_answer) },
-                )
+            problemText(problem) { id, arguments ->
+                if (arguments.isEmpty()) resources.getString(id) else resources.getString(id, *arguments)
             }
         }
+    }
+}
+
+/**
+ * What the app says about a page's [problem], in the words that [string] looks up by their resource and arguments. A
+ * page may report anything, also in the app's own wording, so the text is marked as the dashboard's, and what the page
+ * wrote is kept to one short line.
+ */
+internal fun problemText(problem: PageProblem, string: (Int, Array<out Any>) -> String): String {
+    val detail = fromPage(problem.detail)
+    val text = when (problem.code) {
+        "entity" -> string(R.string.problem_entity, arrayOf(detail))
+        "entity_id" -> string(R.string.problem_entity_id, arrayOf(detail))
+        "unavailable" -> string(R.string.problem_unavailable, arrayOf(detail))
+        "params_json" -> string(R.string.problem_params_json, arrayOf(detail))
+        "params_object" -> string(R.string.problem_params_object, arrayOf(detail))
+        "params_value" -> string(R.string.problem_params_value, arrayOf(detail))
+        "action" -> if (detail.isBlank()) {
+            string(R.string.problem_action_empty, emptyArray())
+        } else {
+            string(R.string.problem_action, arrayOf(detail))
+        }
+        "preview" -> string(R.string.problem_preview, arrayOf(detail))
+        "script" -> string(R.string.problem_script, arrayOf(detail))
+        "link" -> string(R.string.problem_link, arrayOf(detail))
+        else -> string(
+            R.string.problem_failed,
+            arrayOf(detail, fromPage(problem.message).ifBlank { string(R.string.problem_no_answer, emptyArray()) }),
+        )
+    }
+    return string(R.string.problem_from_page, arrayOf(text))
+}
+
+/**
+ * Text that a page wrote, on one line and cut short after [MOST_PAGE_TEXT] characters. Every line break, space and
+ * control character becomes a plain space, the same on the phone as in the tests, and the embeddings, overrides and
+ * isolates of bidirectional text are dropped, so that what the page wrote cannot turn the app's own words around.
+ */
+internal fun fromPage(text: String): String {
+    val kept = StringBuilder()
+    for (char in text) {
+        if (char in '\u202A'..'\u202E' || char in '\u2066'..'\u2069') continue
+        val plain = if (char.isWhitespace() || char.isISOControl()) ' ' else char
+        if (plain == ' ' && (kept.isEmpty() || kept.last() == ' ')) continue
+        kept.append(plain)
+        // A page may send a long text; what follows once it has to be cut no longer matters.
+        if (plain != ' ' && kept.length > MOST_PAGE_TEXT) break
+    }
+    val line = kept.toString().trimEnd()
+    if (line.length <= MOST_PAGE_TEXT) return line
+    val cut = line.take(MOST_PAGE_TEXT - 1)
+    return (if (cut.last().isHighSurrogate()) cut.dropLast(1) else cut).trimEnd() + "…"
+}
+
+/**
+ * Shows a page's problem [text] in place of a message without an action. A message with one, such as the Undo of a
+ * removed card, is never replaced by what a page reports: the problem waits until it has gone.
+ */
+internal suspend fun SnackbarHostState.showProblem(text: String) {
+    val current = currentSnackbarData
+    if (current?.visuals?.actionLabel == null) current?.dismiss()
+    showSnackbar(text)
+}
+
+/**
+ * The cards removed in one session of editing the dashboard. The Undo for the last one brings them all back, so that a
+ * page that removes one card after another, one for each touch, cannot leave all but the last beyond undoing.
+ */
+internal class RecentRemovals {
+    private var removed: List<LibraryStore.Removed> = emptyList()
+
+    /** Adds [one] and returns all that its Undo brings back, in the order they were removed. */
+    fun add(one: LibraryStore.Removed): List<LibraryStore.Removed> = (removed + one).also { removed = it }
+
+    /** An Undo brought [these] back, so that a later Undo leaves them be. */
+    fun restored(these: List<LibraryStore.Removed>) {
+        removed = removed - these.toSet()
+    }
+
+    /** The session ended: a card removed in the next one has an Undo of its own. */
+    fun clear() {
+        removed = emptyList()
     }
 }
 
@@ -677,6 +758,8 @@ private fun openWebViewUpdate(context: Context) {
 
 private const val OFFLINE_HINT_DELAY = 2_000L
 private const val PROBLEM_REPEAT = 4_000L
+// What a page wrote shows up to this long in a problem, in characters.
+private const val MOST_PAGE_TEXT = 100
 // Longer than the fade of a screen that opens above the dashboard.
 private const val COVER_FADE = Motion.ENTER + 120L
 private const val COVERED_REBUILD_WAIT = 750L

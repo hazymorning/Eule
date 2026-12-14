@@ -106,9 +106,17 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         return Removed(library.blocks[index], index)
     }
 
-    fun restore(removed: Removed) = change { library ->
+    fun restore(removed: Removed) = restore(listOf(removed))
+
+    /**
+     * Puts back blocks removed one after another, the last first, so that each returns to the place it held. One that is
+     * back already, such as through an earlier Undo, is not put back twice.
+     */
+    fun restore(removed: List<Removed>) = change { library ->
         val blocks = library.blocks.toMutableList()
-        blocks.add(removed.index.coerceAtMost(blocks.size), removed.block)
+        for (each in removed.asReversed()) {
+            if (blocks.none { it.id == each.block.id }) blocks.add(each.index.coerceAtMost(blocks.size), each.block)
+        }
         library.copy(blocks = blocks)
     }
 

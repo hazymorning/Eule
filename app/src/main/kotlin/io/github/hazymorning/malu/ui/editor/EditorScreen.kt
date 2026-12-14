@@ -82,6 +82,7 @@ import io.github.hazymorning.malu.ui.DiscardDialog
 import io.github.hazymorning.malu.ui.SaveBar
 import io.github.hazymorning.malu.ui.StateMessage
 import io.github.hazymorning.malu.ui.blocks.NameDialog
+import io.github.hazymorning.malu.ui.dashboard.fromPage
 import io.github.hazymorning.malu.ui.dashboard.rememberProblemText
 import io.github.hazymorning.malu.ui.settings.copyToClipboard
 import io.github.hazymorning.malu.ui.settings.singular
@@ -379,15 +380,7 @@ private fun rememberPreviewHost(graph: AppGraph, id: String, onProblem: (Diagnos
     val host = remember(generation) {
         PageHost.create(context, graph, scope, object : PageHost.Listener {
             override fun onProblem(problem: PageProblem) {
-                val line = problem.line
-                val inDraft = problem.source?.contains("${PageBuilder.SCRIPT_PATH}$id.js") == true
-                problem(
-                    if (problem.code == "script" && inDraft && line > 0) {
-                        Diagnostic(-line, -line, Severity.ERROR, Issue.SCRIPT_ERROR, problem.detail)
-                    } else {
-                        Diagnostic(-1, -1, Severity.ERROR, Issue.PAGE_PROBLEM, describe(problem))
-                    },
-                )
+                problem(previewDiagnostic(problem, id, describe))
             }
 
             override fun onGone() {
@@ -402,6 +395,21 @@ private fun rememberPreviewHost(graph: AppGraph, id: String, onProblem: (Diagnos
         }
     }
     return host
+}
+
+/**
+ * What the editor shows of a [problem] the preview of block [id] reported: a script error in the draft at its line,
+ * anything else as [describe] words it. The page names the error's source, line and text itself, so its text stays one
+ * short line there too.
+ */
+internal fun previewDiagnostic(problem: PageProblem, id: String, describe: (PageProblem) -> String): Diagnostic {
+    val line = problem.line
+    val inDraft = problem.source?.contains("${PageBuilder.SCRIPT_PATH}$id.js") == true
+    return if (problem.code == "script" && inDraft && line > 0) {
+        Diagnostic(-line, -line, Severity.ERROR, Issue.SCRIPT_ERROR, fromPage(problem.detail))
+    } else {
+        Diagnostic(-1, -1, Severity.ERROR, Issue.PAGE_PROBLEM, describe(problem))
+    }
 }
 
 @Composable

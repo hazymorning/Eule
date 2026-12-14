@@ -68,11 +68,12 @@
     <string name="problem_failed">%1$s didn’t work: %2$s</string>
     <string name="problem_preview">The preview only runs %1$s after a tap.</string>
     <string name="problem_touch">It only runs right after a tap.</string>
-    <string name="problem_preview_home">The preview never switches locks, alarms, covers or valves.</string>
+    <string name="problem_preview_home">The preview never runs what could switch locks, alarms, covers or valves.</string>
     <string name="problem_script">Script error: %1$s</string>
     <string name="problem_link">No app can open %1$s.</string>
     <string name="problem_not_connected">Not connected. Try again in a moment.</string>
     <string name="problem_no_answer">Home Assistant didn’t answer.</string>
+    <string name="problem_from_page">Dashboard: %1$s</string>
 
     <string name="settings_title">Settings</string>
     <string name="language_english" translatable="false">English</string>
@@ -202,6 +203,10 @@
     <string name="library_loading">Opening</string>
 
     <string name="block_deleted">%1$s deleted</string>
+    <plurals name="cards_deleted">
+        <item quantity="one">%d card deleted</item>
+        <item quantity="other">%d cards deleted</item>
+    </plurals>
     <string name="block_copy_name">%1$s (copy)</string>
     <string name="block_rename">Rename</string>
     <string name="block_name">Name</string>
