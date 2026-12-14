@@ -1,6 +1,7 @@
 package io.github.hazymorning.balm
 
 import android.net.ConnectivityManager
+import android.os.Build
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -17,6 +18,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -66,6 +68,9 @@ class FlowTest {
         until("module b showing $before", 20_000) { app.shown("#b") == listOf(before, before, before) }
 
         val next = if (before == "on") "off" else "on"
+        // The first change can arrive before the emulator starts on the page's first frame; the measured one waits
+        // until the app is at rest.
+        app.rest()
         // The page records the moment itself: a read from here waits for the main thread, which an emulator without a
         // GPU can block for seconds.
         app.page(
@@ -183,6 +188,29 @@ class FlowTest {
         }
     }
 
+    // A start shows the dashboard once and whole: nothing of it before it is drawn, all of it after. From Android 12 the
+    // window opens under a cover, which goes once the page is drawn; before that its first frame waits for the page.
+    @Test
+    fun f3_aColdStartShowsTheDashboardOnceItIsDrawnAndNotBefore(): Unit = FirstFrame().use { first ->
+        App().use { app ->
+            until("the dashboard") { app.has(TILE) }
+            val (frame, after) = first.await()
+            val covers = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            if (covers) until("the cover gone from the drawn dashboard") { !app.covered() }
+            SystemClock.sleep(1_000)
+            val settled = app.screen()?.let(::ink) ?: 0.0
+            assumeTrue("the device copies its screen, and the copy shows the page ($settled)", frame != null && settled > 0.002)
+            val shown = ink(frame!!)
+            if (covers) {
+                assertTrue("the first frame showed $shown of the window, before the dashboard that fills $settled was drawn", shown < settled / 10)
+            } else {
+                // An emulator can take longer over the dashboard than the start waits for it; that frame is empty by design.
+                assumeTrue("the first frame came after $after ms, as late as the start waits", after < MainActivity.FIRST_FRAME_LIMIT - 250)
+                assertTrue("the first frame showed $shown of the window, the dashboard fills $settled", shown > settled / 2)
+            }
+        }
+    }
+
     @Test
     fun g1_theAppIsClosedAndTheNetworkGoesAway() {
         network(on = false)
@@ -229,9 +257,19 @@ class FlowTest {
 
             app.page("(() => { location.replace('#more'); return 0; })()")
             until("the more view") { app.pageText("location.hash") == "#more" }
-            app.page(RECORD)
-            app.swipe((0..8).map { intArrayOf(width - 2 - it * width / 16, y) }, rest = 0, step = 8)
-            until("the start view after back") { app.pageText("location.hash") == "" }
+            // Right after the switch to gesture navigation the system may not yet take a swipe from the edge as its
+            // back gesture: the swipe is repeated until it does.
+            eventually<Boolean>("the start view after back", SWIPES) {
+                app.page(RECORD)
+                app.swipe((0..8).map { intArrayOf(width - 2 - it * width / 16, y) }, rest = 0, step = 8)
+                val end = SystemClock.elapsedRealtime() + BACK_ANSWER
+                var back = false
+                while (!back && SystemClock.elapsedRealtime() < end) {
+                    SystemClock.sleep(100)
+                    back = app.pageText("location.hash") == ""
+                }
+                true.takeIf { back }
+            }
             assertFalse(app.pageText(RECORDED), app.pageText(RECORDED)!!.contains("click"))
 
             app.page(RECORD)
@@ -276,6 +314,8 @@ class FlowTest {
         // Timeouts for one swipe to reach Home Assistant and for all attempts together.
         const val SWIPE_ANSWER = 8_000L
         const val SWIPES = 60_000L
+        // How long the page may take to go back after a swipe that the system took as its back gesture.
+        const val BACK_ANSWER = 3_000L
 
         const val EXAMPLES = """String(document.documentElement.classList.contains("balm-ready")
             && document.querySelectorAll("section.module").length >= 3

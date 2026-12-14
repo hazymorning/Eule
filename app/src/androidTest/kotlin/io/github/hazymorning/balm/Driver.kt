@@ -1,13 +1,21 @@
 package io.github.hazymorning.balm
 
 import android.app.Activity
+import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
 import android.graphics.Rect
 import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.HandlerThread
 import android.os.SystemClock
 import android.view.InputDevice
 import android.view.MotionEvent
+import android.view.PixelCopy
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.webkit.WebView
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
@@ -39,12 +47,17 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import java.io.ByteArrayOutputStream
 import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 import java.util.regex.Pattern
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 const val WAIT = 20_000L
 private const val SETTINGS_WAIT = 60_000L
+// How long the app may take to come to rest, and how soon it draws a frame once it has.
+private const val REST_WAIT = 30_000L
+private const val QUICK_FRAME = 500L
 private const val TAP_ANSWER = 5_000L
 private const val PRESS_LENGTH = 50L
 
@@ -81,10 +94,37 @@ class App : AutoCloseable {
     private val scenario: ActivityScenario<MainActivity> = ActivityScenario.launch(MainActivity::class.java)
 
     // On the emulator's software renderer a page that has just appeared can hold the main thread for seconds; closed
-    // then, the window would not answer its loss of focus in time.
+    // then, the window would not answer its loss of focus in time, and the system would end the test.
     override fun close() {
-        instrumentation.waitForIdleSync()
+        rest()
         scenario.close()
+    }
+
+    /**
+     * Waits until the app has nothing left to do and draws without delay. The main thread can be idle for a moment
+     * before the software renderer takes seconds over a page's first frame, so a frame is asked for and timed until
+     * one comes quickly.
+     */
+    fun rest() {
+        val end = SystemClock.elapsedRealtime() + REST_WAIT
+        do {
+            instrumentation.waitForIdleSync()
+            val asked = SystemClock.elapsedRealtime()
+            val drawn = CountDownLatch(1)
+            var draws = false
+            scenario.onActivity { activity ->
+                val decor = activity.window.decorView
+                draws = decor.isAttachedToWindow && decor.windowVisibility == View.VISIBLE
+                if (draws) {
+                    decor.viewTreeObserver.registerFrameCommitCallback { drawn.countDown() }
+                    decor.invalidate()
+                }
+            }
+            if (!draws) return
+            drawn.await((end - asked).coerceAtLeast(0), TimeUnit.MILLISECONDS)
+            val took = SystemClock.elapsedRealtime() - asked
+        } while (took > QUICK_FRAME && SystemClock.elapsedRealtime() < end)
+        instrumentation.waitForIdleSync()
     }
 
     fun find(selector: BySelector, timeout: Long = WAIT): UiObject2 = try {
@@ -200,6 +240,27 @@ class App : AutoCloseable {
         send(MotionEvent.ACTION_UP, points.last())
     }
 
+    /** Whether the start's cover still lies over the window. */
+    fun covered(): Boolean {
+        var covered = false
+        scenario.onActivity { covered = it.findViewById<View>(R.id.start_cover) != null }
+        return covered
+    }
+
+    /** A copy of what the app's window shows now, or null where the device gives none. */
+    fun screen(): Bitmap? {
+        var window: Window? = null
+        scenario.onActivity { window = it.window }
+        return HandlerThread("screen").let { thread ->
+            thread.start()
+            try {
+                copy(window!!, Handler(thread.looper))
+            } finally {
+                thread.quitSafely()
+            }
+        }
+    }
+
     private fun dashboard(activity: Activity): WebView? =
         webViews(activity.window.decorView).firstOrNull { it.isShown && it.url?.startsWith(PageBuilder.ORIGIN) == true }
 
@@ -211,6 +272,75 @@ class App : AutoCloseable {
 }
 
 fun quote(text: String): String = JsonPrimitive(text).toString()
+
+/** Copies what [window] shows; the answer comes on [handler]'s thread, which must not be the caller's. */
+private fun copy(window: Window, handler: Handler): Bitmap? {
+    val decor = window.decorView
+    if (decor.width == 0 || decor.height == 0) return null
+    val bitmap = Bitmap.createBitmap(decor.width, decor.height, Bitmap.Config.ARGB_8888)
+    val result = ArrayBlockingQueue<Int>(1)
+    PixelCopy.request(window, bitmap, { result.offer(it) }, handler)
+    return bitmap.takeIf { result.poll(5, TimeUnit.SECONDS) == PixelCopy.SUCCESS }
+}
+
+/**
+ * The share of [frame] that stands out from its most common brightness: text, icons and pictures, but not the plain
+ * page under them, and next to nothing of a page that is only beginning to fade in.
+ */
+fun ink(frame: Bitmap): Double {
+    val pixels = IntArray(frame.width * frame.height)
+    frame.getPixels(pixels, 0, frame.width, 0, 0, frame.width, frame.height)
+    fun brightness(index: Int): Int = pixels[index].let { (Color.red(it) * 299 + Color.green(it) * 587 + Color.blue(it) * 114) / 1000 }
+    val sampled = pixels.indices step 7
+    val counts = IntArray(256)
+    for (index in sampled) counts[brightness(index)] += 1
+    val common = counts.indices.maxByOrNull { counts[it] } ?: 0
+    return sampled.count { abs(brightness(it) - common) > 80 }.toDouble() / sampled.count()
+}
+
+/**
+ * Keeps a copy of the first frame that the window of the next activity draws, the one the system's start screen comes
+ * off, and how long after the activity's creation it was drawn. Opened before the app is started.
+ */
+class FirstFrame : AutoCloseable {
+    private val application = InstrumentationRegistry.getInstrumentation().targetContext.applicationContext as Application
+    // One thread asks for the copy and waits for it, the other takes the answer.
+    private val asking = HandlerThread("first frame").apply { start() }
+    private val answers = HandlerThread("first frame copy").apply { start() }
+    private val frame = ArrayBlockingQueue<Pair<Bitmap?, Long>>(1)
+
+    private val watch = object : Application.ActivityLifecycleCallbacks {
+        override fun onActivityCreated(activity: Activity, savedInstanceState: Bundle?) {
+            val created = SystemClock.uptimeMillis()
+            // The callback comes from the thread that draws, which also makes the copy: it must not wait for it.
+            activity.window.decorView.viewTreeObserver.registerFrameCommitCallback {
+                val after = SystemClock.uptimeMillis() - created
+                Handler(asking.looper).post { frame.offer(copy(activity.window, Handler(answers.looper)) to after) }
+            }
+        }
+
+        override fun onActivityStarted(activity: Activity) = Unit
+        override fun onActivityResumed(activity: Activity) = Unit
+        override fun onActivityPaused(activity: Activity) = Unit
+        override fun onActivityStopped(activity: Activity) = Unit
+        override fun onActivitySaveInstanceState(activity: Activity, outState: Bundle) = Unit
+        override fun onActivityDestroyed(activity: Activity) = Unit
+    }
+
+    init {
+        application.registerActivityLifecycleCallbacks(watch)
+    }
+
+    /** The first frame, or null where the device gave no copy of it, and the ms from the activity's creation to it. */
+    fun await(): Pair<Bitmap?, Long> =
+        frame.poll(WAIT, TimeUnit.MILLISECONDS) ?: throw AssertionError("the window drew no frame within $WAIT ms")
+
+    override fun close() {
+        application.unregisterActivityLifecycleCallbacks(watch)
+        asking.quitSafely()
+        answers.quitSafely()
+    }
+}
 
 class HomeAssistant {
     private val arguments = InstrumentationRegistry.getArguments()
