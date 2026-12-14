@@ -116,6 +116,7 @@ fun DashboardScreen(
     focus: String?,
     onFocused: () -> Unit,
     onNavigate: (Route) -> Unit,
+    opening: () -> Boolean,
     onReady: () -> Unit,
     onBackground: (Int?) -> Unit,
 ) {
@@ -128,6 +129,7 @@ fun DashboardScreen(
     val snackbars = remember { SnackbarHostState() }
     val describe = rememberProblemText()
     val readyCallback by rememberUpdatedState(onReady)
+    val stillOpening by rememberUpdatedState(opening)
     val backgroundCallback by rememberUpdatedState(onBackground)
     var generation by remember { mutableIntStateOf(0) }
     val dark = BalmTheme.palette.isDark
@@ -161,12 +163,15 @@ fun DashboardScreen(
     val hostScope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
     val host = remember(generation) {
         PageHost.create(context, graph, hostScope, object : PageHost.Listener {
+            override fun opening(): Boolean = stillOpening()
+
             override fun onReady(background: Int?) {
                 popups = false
                 pageColor = background
                 backgroundCallback(background)
-                readyCallback()
             }
+
+            override fun onDrawn() = readyCallback()
 
             override fun onProblem(problem: PageProblem) {
                 val text = describe(problem)

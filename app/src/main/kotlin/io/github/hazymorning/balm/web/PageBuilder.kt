@@ -49,6 +49,7 @@ object PageBuilder {
     const val FONT_PATH = "/_balm/font/"
     const val CABIN_PATH = "/_balm/cabin.woff2"
     private const val LOAD_MARK = "<meta name=\"balm-load\" content=\"0\">"
+    private const val OPENING_MARK = " data-opening"
 
     fun dashboard(library: Library, snapshot: EntitySnapshot, insets: Insets, language: String, fonts: PageFonts = PageFonts()): Page = build(
         styles = library.enabled(BlockKind.STYLE),
@@ -134,10 +135,11 @@ object PageBuilder {
 
     /**
      * The page as served for load number [load]. The runtime sends the number with every message, so that the app
-     * can ignore a page that was replaced.
+     * can ignore a page that was replaced. The page the app is [opening] with appears whole and at once, with no
+     * fade of its own: the system's start screen uncovers it.
      */
-    fun forLoad(html: String, load: Int): String =
-        html.replaceFirst(LOAD_MARK, "<meta name=\"balm-load\" content=\"$load\">")
+    fun forLoad(html: String, load: Int, opening: Boolean = false): String =
+        html.replaceFirst(LOAD_MARK, "<meta name=\"balm-load\" content=\"$load\"${if (opening) OPENING_MARK else ""}>")
 
     /** The user's fonts under their own names; the chosen one becomes the page's font and var(--balm-font). */
     private fun fontsCss(fonts: PageFonts): String = buildString {

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- No splash icon: the dashboard fades in over a plain surface. -->
+    <!-- No splash icon: the start screen is a plain surface in the color of the dashboard's page, and the system
+         lifts it off the finished dashboard. -->
     <style name="Theme.Balm" parent="Base.Theme.Balm">
-        <item name="android:windowSplashScreenBackground">@color/canvas</item>
+        <item name="android:windowSplashScreenBackground">@color/page</item>
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_blank</item>
     </style>
 </resources>

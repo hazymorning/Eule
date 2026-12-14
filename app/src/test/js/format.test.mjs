@@ -10,12 +10,16 @@ function light(state, brightness) {
 }
 
 // Builds a page as the app does, with a stand-in for the app that records every message. stub adds what jsdom lacks;
-// serve answers what the page loads, such as a stylesheet a module links.
-async function dashboard(modules, { states = {}, missing = [], styles = "", stub = () => {}, serve = null } = {}) {
+// serve answers what the page loads, such as a stylesheet a module links. opening marks the page the app starts with;
+// hidden returns the page before it has appeared.
+async function dashboard(
+  modules,
+  { states = {}, missing = [], styles = "", stub = () => {}, serve = null, opening = false, hidden = false } = {},
+) {
   const boot = JSON.stringify({ states, missing, modules, preview: false }).replaceAll("<", "\\u003c");
   const sent = [];
   const dom = new JSDOM(
-    `<!doctype html><html><head><meta name="balm-load" content="1">` +
+    `<!doctype html><html><head><meta name="balm-load" content="1"${opening ? " data-opening" : ""}>` +
       (styles ? `<style>${styles}</style>` : "") +
       `<script id="balm-boot" type="application/json">${boot}</script>` +
       `<script>${runtime}</script></head><body><main class="board" data-balm-root>` +
@@ -34,7 +38,7 @@ async function dashboard(modules, { states = {}, missing = [], styles = "", stub
   );
   const window = dom.window;
   opened.push(window);
-  while (!sent.some((message) => message.t === "ready")) await settle();
+  while (!hidden && !sent.some((message) => message.t === "ready")) await settle();
   return {
     window,
     document: window.document,
@@ -795,4 +799,104 @@ test("what the first render and the first live values change shows at once, whil
   page.push({ changed: { "light.kitchen": light("off", 0) } });
   await wait(50);
   assert.deepEqual(finished, [], "a later change plays");
+});
+
+test("the page the app opens with appears whole and at once: its board does not fade in", async () => {
+  const finished = [];
+  await dashboard([`<p id="card">{{ light.kitchen }}</p>`], {
+    states: { "light.kitchen": light("off", 0) },
+    opening: true,
+    stub: (window) => {
+      window.CSSTransition = class {
+        constructor(target) {
+          this.effect = { target };
+        }
+
+        finish() {
+          finished.push(this.effect.target.id || this.effect.target.localName);
+        }
+      };
+      window.document.getAnimations = () =>
+        [...window.document.querySelectorAll("main, #card")].map((target) => new window.CSSTransition(target));
+    },
+  });
+  await wait(50);
+  assert.ok(finished.includes("card"));
+  assert.ok(finished.includes("main"), "the system's start screen uncovers the page, so its first frame is the whole of it");
+});
+
+// jsdom lays nothing out and loads no pictures: a picture is in sight where its data-box says, and has arrived once
+// the test says so.
+function pictures(window) {
+  Object.defineProperty(window.HTMLImageElement.prototype, "complete", {
+    get() {
+      return !this.getAttribute("src") || this.dataset.arrived !== undefined;
+    },
+  });
+  window.HTMLImageElement.prototype.getBoundingClientRect = function () {
+    const [left, top, width, height] = (this.dataset.box || "0 0 0 0").split(" ").map(Number);
+    return { left, top, width, height, right: left + width, bottom: top + height };
+  };
+}
+
+function arrive(page, selector, type = "load") {
+  const picture = page.$(selector);
+  picture.dataset.arrived = "";
+  picture.dispatchEvent(new page.window.Event(type));
+}
+
+const appeared = (page) => page.document.documentElement.classList.contains("balm-ready");
+
+test("a page appears with the pictures in sight, and does not wait for those out of sight or without an address", async () => {
+  const page = await dashboard(
+    [
+      `<img id="room" src="/api/image/serve/room/512x512" data-box="24 290 156 104">
+       <img id="face" src="/api/image/serve/face/512x512" data-box="310 72 48 48">
+       <img id="below" src="/api/image/serve/below/512x512" data-box="24 4000 156 104">
+       <img id="aside" src="/api/image/serve/aside/512x512" data-box="2000 290 156 104">
+       <img id="unseen" src="/api/image/serve/unseen/512x512">
+       <img id="drawing" data-box="24 500 156 104">`,
+    ],
+    { stub: pictures, hidden: true },
+  );
+  await wait(30);
+  assert.ok(!appeared(page), "the page stays hidden while pictures in sight are on their way");
+  assert.ok(!page.sent.some((message) => message.t === "ready"));
+
+  arrive(page, "#room");
+  await settle();
+  assert.ok(!appeared(page), "one of two has arrived");
+
+  arrive(page, "#face", "error");
+  await settle();
+  assert.ok(appeared(page), "a picture that cannot be loaded holds the page no longer than one that can");
+  assert.equal(page.sent.filter((message) => message.t === "ready").length, 1);
+
+  await wait(200);
+  assert.equal(page.sent.filter((message) => message.t === "ready").length, 1, "the page appears once");
+});
+
+test("a page does not wait long for a picture that does not come", async () => {
+  const page = await dashboard([`<img id="room" src="/api/image/serve/room/512x512" data-box="24 290 156 104">`], {
+    stub: pictures,
+    hidden: true,
+  });
+  await wait(30);
+  assert.ok(!appeared(page));
+  await wait(200);
+  assert.ok(appeared(page));
+  assert.equal(page.sent.filter((message) => message.t === "ready").length, 1);
+
+  arrive(page, "#room");
+  await settle();
+  assert.equal(page.sent.filter((message) => message.t === "ready").length, 1, "a late picture does not make it appear again");
+});
+
+test("a page whose pictures are there appears at once", async () => {
+  const page = await dashboard([`<img id="room" src="/api/image/serve/room/512x512" data-box="24 290 156 104" data-arrived>`], {
+    stub: pictures,
+    hidden: true,
+  });
+  await wait(30);
+  assert.ok(appeared(page));
 });

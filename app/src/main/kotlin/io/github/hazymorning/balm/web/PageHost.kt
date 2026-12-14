@@ -87,7 +87,15 @@ class PageHost private constructor(
     private val listener: Listener,
 ) {
     interface Listener {
+        /**
+         * Whether the app's window is still to show its first frame: the page loaded then is what the system's start
+         * screen uncovers, so it appears whole and at once. Asked from the thread that serves the page.
+         */
+        fun opening(): Boolean = false
+        /** The page has appeared, on a [background] of this color; the WebView may still be drawing it. */
         fun onReady(background: Int?) {}
+        /** The WebView can draw the page that appeared: a frame drawn from now on shows it. */
+        fun onDrawn() {}
         fun onProblem(problem: PageProblem) {}
         /** The renderer died; this host is unusable and must be replaced. */
         fun onGone() {}
@@ -119,6 +127,8 @@ class PageHost private constructor(
     /** Counts the loads, so that a page being replaced cannot answer for the one that replaces it. */
     @Volatile private var generation = 0
     private var reply: JavaScriptReplyProxy? = null
+    /** The WebView is gone; messages its page sent before still arrive and are dropped. */
+    private var destroyed = false
     private var shown: Map<String, EntityState> = emptyMap()
     private var shownMissing: Set<String> = emptySet()
     private var insets = Insets()
@@ -182,6 +192,7 @@ class PageHost private constructor(
     }
 
     fun destroy() {
+        destroyed = true
         reply = null
         graph.following.pageUses(key, emptySet(), replace = true)
         webView.stopLoading()
@@ -250,6 +261,7 @@ class PageHost private constructor(
     }
 
     private fun receive(data: String, replyProxy: JavaScriptReplyProxy) {
+        if (destroyed) return
         val message = runCatching { HaJson.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
         if ((message["load"] as? JsonPrimitive)?.intOrNull != generation) return
         when (message.text("t")) {
@@ -273,6 +285,7 @@ class PageHost private constructor(
                 listener.onOwnSettings(message.flag("settings"))
                 listener.onReady(parseCssColor(message.text("background")))
                 listener.onView(message.flag("away"))
+                whenDrawn()
             }
             "need" -> {
                 graph.following.pageUses(key, message.texts("ids").toSet(), replace = fresh)
@@ -309,6 +322,26 @@ class PageHost private constructor(
             }
             "remove" -> if (editing) message.text("id")?.let(listener::onRemove)
         }
+    }
+
+    /**
+     * Tells the listener once the WebView can draw the page as it is now. A page reports itself ready from its
+     * script, before the WebView has drawn any of it; a window that showed its first frame on that word alone would
+     * show an empty page. Should the WebView not answer, the page counts as drawn after [DRAWN_LIMIT].
+     */
+    private fun whenDrawn() {
+        val load = generation
+        var told = false
+        val tell = Runnable {
+            if (!told && !destroyed && load == generation) {
+                told = true
+                listener.onDrawn()
+            }
+        }
+        webView.postVisualStateCallback(load.toLong(), object : WebView.VisualStateCallback() {
+            override fun onComplete(requestId: Long) = tell.run()
+        })
+        webView.postDelayed(tell, DRAWN_LIMIT)
     }
 
     private fun push(snapshot: EntitySnapshot) {
@@ -521,7 +554,7 @@ class PageHost private constructor(
             served = current
             fresh = true
         }
-        return text("text/html", PageBuilder.forLoad(current.html, generation))
+        return text("text/html", PageBuilder.forLoad(current.html, generation, opening = mainFrame && listener.opening()))
     }
 
     /**
@@ -582,6 +615,8 @@ class PageHost private constructor(
         private val LONG_CACHE = mapOf("Cache-Control" to "max-age=31536000, immutable")
         private const val IMAGE_PATH = "/_balm/image"
         private const val MOST_IMAGE_BYTES = 20L * 1024 * 1024
+        // The WebView answers within a frame or two; this only keeps a start from waiting on one that does not.
+        private const val DRAWN_LIMIT = 250L
         // A picture opened as a document, such as an SVG in an iframe, runs no script in the page's origin.
         private val IMAGE_HEADERS = mapOf(
             "Cache-Control" to "max-age=3600",

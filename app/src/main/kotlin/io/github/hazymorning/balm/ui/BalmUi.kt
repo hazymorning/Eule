@@ -63,11 +63,13 @@ import io.github.hazymorning.balm.ui.theme.rememberSettingsPalette
 
 /**
  * The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups.
+ * [opening] says whether the app's window is still to show its first frame; [onDashboardReady] lets it.
  * [onScreenBackground] receives the background color of a screen shown above the dashboard, or null.
  */
 @Composable
 fun BalmUi(
     graph: AppGraph,
+    opening: () -> Boolean,
     onDashboardReady: () -> Unit,
     onDashboardBackground: (Int?) -> Unit,
     onDashboardVisible: (Boolean) -> Unit,
@@ -145,6 +147,7 @@ fun BalmUi(
                 focus = added,
                 onFocused = { added = null },
                 onNavigate = navigate,
+                opening = opening,
                 onReady = onDashboardReady,
                 onBackground = onDashboardBackground,
             )

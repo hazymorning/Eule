@@ -24,10 +24,16 @@
   const IDLE_WAIT = 600;
   // Live values that arrive this many ms after the page appeared still only replace the last known ones.
   const SETTLING = 1500;
+  // How long the page stays hidden for pictures in sight that are still loading, so that it appears with them.
+  const PICTURE_WAIT = 150;
 
   const native = window.balmNative;
   // A page being replaced may still send messages; the app accepts only those of the page it loaded last.
-  const load = Number(document.querySelector('meta[name="balm-load"]')?.content) || 0;
+  const mark = document.querySelector('meta[name="balm-load"]');
+  const load = Number(mark?.content) || 0;
+  // The page the app opens with is uncovered by the system's start screen once it is drawn. It appears whole and at
+  // once: a fade of its own would leave that first frame empty.
+  const opening = mark?.dataset.opening !== undefined;
   const send = (message) => native && native.postMessage(JSON.stringify({ ...message, load }));
 
   const boot = document.getElementById("balm-boot");
@@ -1728,18 +1734,50 @@
 
   // A transition plays a change as it happens. What the first render and the first live values change is no change to
   // watch: played as the page appears, it would look like a second load. Those transitions end at once; the board's
-  // own fade plays on.
+  // own fade plays on, except on the page the app opens with.
   function settleTransitions(again = true) {
     if (!document.getAnimations) return;
     for (const animation of document.getAnimations()) {
-      if (animation instanceof CSSTransition && animation.effect?.target !== root) animation.finish();
+      if (animation instanceof CSSTransition && (opening || animation.effect?.target !== root)) animation.finish();
     }
     // A script may draw what it was told in the next frame.
     if (again) requestAnimationFrame(() => settleTransitions(false));
   }
 
+  // The pictures in sight that are still on their way. A page that appeared without them would change a moment later.
+  function picturesInSight() {
+    return Array.from(document.images).filter((picture) => {
+      if (picture.complete) return false;
+      const box = picture.getBoundingClientRect();
+      return box.width > 0 && box.height > 0 && box.bottom > 0 && box.right > 0 && box.top < innerHeight && box.left < innerWidth;
+    });
+  }
+
+  // The page appears once the document and its scripts are through, and the pictures in sight with them, should they
+  // come within PICTURE_WAIT.
   function reveal() {
     start();
+    const pictures = picturesInSight();
+    if (!pictures.length) return appear();
+    let hidden = true;
+    const show = () => {
+      if (!hidden) return;
+      hidden = false;
+      appear();
+    };
+    let left = pictures.length;
+    const arrived = () => {
+      left -= 1;
+      if (!left) show();
+    };
+    for (const picture of pictures) {
+      picture.addEventListener("load", arrived, { once: true });
+      picture.addEventListener("error", arrived, { once: true });
+    }
+    setTimeout(show, PICTURE_WAIT);
+  }
+
+  function appear() {
     document.documentElement.classList.add("balm-ready");
     revealedAt = performance.now();
     settleTransitions();

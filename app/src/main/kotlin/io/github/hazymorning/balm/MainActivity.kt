@@ -5,7 +5,9 @@ import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewTreeObserver
+import androidx.annotation.RequiresApi
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -24,10 +26,14 @@ import io.github.hazymorning.balm.ui.theme.Appearance
 import io.github.hazymorning.balm.ui.theme.BalmTheme
 
 class MainActivity : ComponentActivity() {
-    private var firstFrameReady = false
+    /** The start still hides the dashboard, under the system's start screen or the cover. Pages ask from other threads. */
+    @Volatile private var opening = true
+    /** Hides the window in the start screen's color until the dashboard is drawn. */
+    private var cover: View? = null
+    /** The system's start screen is out of the way: handed over and removed, or never there. */
+    private var handedOver = false
     private var dashboardDrawn = false
-    /** What fades the start into the app, while it waits for the dashboard. */
-    private var reveal: (() -> Unit)? = null
+    private var firstFrameReady = true
 
     // The app's own light or dark and language, before anything reads a resource.
     override fun attachBaseContext(newBase: Context) {
@@ -44,8 +50,13 @@ class MainActivity : ComponentActivity() {
         val night = resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
         val savedBackground = graph.settings.settings.value.dashboardPage(night)
         if (graph.signedIn.value && savedBackground != null) window.setBackgroundDrawable(savedBackground.toDrawable())
-        fadeIn()
-        holdFirstFrame()
+        // From Android 12 the system covers a new start with its start screen and hands it over when asked to, from
+        // Android 13 also a plain one, as on the return to an app that it closed in the background. A screen that only
+        // replaces itself in the running app, as after a change of light or dark, comes with none.
+        val restarted = savedInstanceState != null && !started && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+        val startScreen = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && (savedInstanceState == null || restarted)
+        started = true
+        if (!startScreen) holdFirstFrame()
         setContent {
             BalmTheme {
                 val palette = BalmTheme.palette
@@ -63,6 +74,7 @@ class MainActivity : ComponentActivity() {
                 }
                 BalmUi(
                     graph = graph,
+                    opening = { opening },
                     onDashboardReady = ::dashboardReady,
                     onDashboardBackground = { color ->
                         pageBackground = color
@@ -74,6 +86,7 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+        if (startScreen) coverUntilDrawn()
     }
 
     override fun onStop() {
@@ -82,33 +95,50 @@ class MainActivity : ComponentActivity() {
     }
 
     /**
-     * From Android 12 the system's splash screen, which shows no logo here, fades out over the first frame; before
-     * that the first frame fades in over the window. Either waits for the dashboard, should the first frame come
-     * without it, so that the start gives way to the dashboard once and not to an empty page first.
+     * The window draws at once, under a cover in the color of the system's start screen, and the cover fades once the
+     * dashboard is drawn: the dashboard appears once, whole, and never before. For the fade the app has to take the
+     * start screen over, and the system hands it over as a copy inside the app's window; between the system's screen
+     * going and the copy arriving, a frame of what lies below can show. Below lies the cover, which looks the same,
+     * and the copy goes as soon as it arrives.
      */
-    private fun fadeIn() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            splashScreen.setOnExitAnimationListener { splash ->
-                afterDashboard { splash.animate().alpha(0f).setDuration(FADE_IN).withEndAction(splash::remove).start() }
-            }
-        } else {
-            findViewById<View>(android.R.id.content).alpha = 0f
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun coverUntilDrawn() {
+        val cover = View(this).apply {
+            id = R.id.start_cover
+            // In the system's light or dark, like its start screen, not in the app's own.
+            setBackgroundColor(applicationContext.getColor(R.color.page))
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         }
+        (window.decorView as ViewGroup).addView(cover, ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+        this.cover = cover
+        splashScreen.setOnExitAnimationListener { startScreen ->
+            startScreen.remove()
+            startScreenGone()
+        }
+        // A start for which the system showed no start screen hands none over; it counts as gone a while after the
+        // first frame is drawn, which is what the handover follows.
+        cover.viewTreeObserver.registerFrameCommitCallback { cover.postDelayed(::startScreenGone, START_SCREEN_LIMIT) }
+        cover.postDelayed(::uncover, FIRST_FRAME_LIMIT)
     }
 
-    private fun afterDashboard(fade: () -> Unit) {
-        if (dashboardDrawn) return fade()
-        reveal = fade
-        window.decorView.postDelayed(::revealNow, REVEAL_LIMIT)
+    private fun startScreenGone() {
+        handedOver = true
+        if (dashboardDrawn) uncover()
     }
 
-    private fun revealNow() {
-        reveal?.invoke()
-        reveal = null
+    private fun uncover() {
+        val cover = cover ?: return
+        this.cover = null
+        opening = false
+        cover.animate().alpha(0f).setDuration(UNCOVER).withEndAction { (cover.parent as? ViewGroup)?.removeView(cover) }.start()
     }
 
-    /** Keeps the window as it is until the dashboard has drawn its page, so the first frame is the real one. */
+    /**
+     * Where the system hands no start screen over, it keeps what it shows until the window has drawn: the first frame
+     * waits for the dashboard, so that the system uncovers the finished dashboard, and only once.
+     */
     private fun holdFirstFrame() {
+        firstFrameReady = false
         val content = findViewById<View>(android.R.id.content)
         content.viewTreeObserver.addOnPreDrawListener(object : ViewTreeObserver.OnPreDrawListener {
             override fun onPreDraw(): Boolean {
@@ -120,26 +150,30 @@ class MainActivity : ComponentActivity() {
         content.postDelayed(::releaseFirstFrame, FIRST_FRAME_LIMIT)
     }
 
-    /** The dashboard has drawn its page: the first frame may show, and the start is done. */
+    /** The dashboard has drawn its page: the start gives way to it, and is done. */
     private fun dashboardReady() {
         dashboardDrawn = true
         releaseFirstFrame()
-        revealNow()
+        if (handedOver) uncover()
         reportFullyDrawn()
     }
 
     private fun releaseFirstFrame() {
         if (firstFrameReady) return
         firstFrameReady = true
-        val content = findViewById<View>(android.R.id.content)
-        content.invalidate()
-        if (content.alpha < 1f) afterDashboard { content.animate().alpha(1f).setDuration(FADE_IN).start() }
+        opening = false
+        findViewById<View>(android.R.id.content).invalidate()
     }
 
-    private companion object {
-        const val FIRST_FRAME_LIMIT = 900L
-        // How long the start may wait for the dashboard after the first frame, should the page take longer.
-        const val REVEAL_LIMIT = 2_000L
-        const val FADE_IN = 220L
+    companion object {
+        /** This process has shown the app before: a screen created now has saved state from here, not from an earlier run. */
+        private var started = false
+
+        /** How long the start waits for the dashboard; a page that takes longer appears in the open window. */
+        const val FIRST_FRAME_LIMIT = 3_000L
+        // The system hands its start screen over within a few frames of the first one, on a slow device within a
+        // second. The cover never fades before that, or the frame that can show at the handover would show the dashboard.
+        private const val START_SCREEN_LIMIT = 1_500L
+        private const val UNCOVER = 150L
     }
 }
