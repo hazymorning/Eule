@@ -525,7 +525,7 @@ private fun SuggestionBar(
                     modifier = Modifier.heightIn(min = 44.dp),
                 ) {
                     Column(Modifier.padding(horizontal = Space.l, vertical = Space.s), verticalArrangement = Arrangement.Center) {
-                        Text(suggestion.label, style = CodeStyle)
+                        Text(suggestion.label, style = CodeStyle, maxLines = 1)
                         suggestion.detail?.let {
                             Text(it, style = MaterialTheme.typography.bodySmall, color = palette.inkMuted, maxLines = 1)
                         }

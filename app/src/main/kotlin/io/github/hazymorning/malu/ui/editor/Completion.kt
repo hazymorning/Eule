@@ -2,6 +2,7 @@ package io.github.hazymorning.malu.ui.editor
 
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.Catalog
+import io.github.hazymorning.malu.ha.EntityIdPattern
 
 data class Suggestion(val insert: String, val label: String, val detail: String?, val start: Int, val end: Int)
 
@@ -20,6 +21,13 @@ object Completion {
     private val paramsContext = Regex("""data-params\s*=\s*'[^']*"$""")
     private val tagAction = Regex("""data-action\s*=\s*["']([a-z_][a-z0-9_]*\.[a-z0-9_]+)["']""")
 
+    // Names come from Home Assistant, where integrations and devices choose them, and a tap writes them into code: only
+    // plain words are offered, so no name can close a string, a tag or a placeholder.
+    private const val LONGEST_NAME = 64
+    private val plainName = Regex("""[\p{L}\p{N}_-]+(?: [\p{L}\p{N}_-]+)*""")
+
+    private fun plain(name: String) = name.length <= LONGEST_NAME && plainName.matches(name)
+
     fun suggest(kind: BlockKind, text: String, cursor: Int, catalog: Catalog?): List<Suggestion> {
         if (catalog == null || cursor > text.length) return emptyList()
         var start = cursor
@@ -32,7 +40,7 @@ object Completion {
         if (actionContext.any { it.containsMatchIn(before) }) return actions(catalog, token, start, end)
         attributeContext.find(before)?.let { match ->
             val entity = catalog.entity(match.groupValues[1]) ?: return emptyList()
-            return entity.attributes.keys.filter { it.startsWith(token) }.sorted().take(LIMIT)
+            return entity.attributes.keys.filter { it.startsWith(token) && plain(it) }.sorted().take(LIMIT)
                 .map { Suggestion(it, it, null, start, end) }
         }
         if (kind == BlockKind.MODULE && paramsContext.containsMatchIn(before)) {
@@ -40,14 +48,14 @@ object Completion {
             val action = if (tagStart >= 0) tagAction.find(text.substring(tagStart, text.indexOf('>', start).let { if (it < 0) text.length else it }))
             else null
             val fields = action?.groupValues?.get(1)?.let { id -> catalog.actions.firstOrNull { it.id == id }?.fields }.orEmpty()
-            return fields.filter { it.startsWith(token) }.take(LIMIT).map { Suggestion(it, it, null, start, end) }
+            return fields.filter { it.startsWith(token) && plain(it) }.take(LIMIT).map { Suggestion(it, it, null, start, end) }
         }
         val inEntityContext = entityContext.any { it.containsMatchIn(before) }
         val parts = token.split('.')
         if (parts.size >= 3 && (inEntityContext || kind == BlockKind.MODULE)) {
             val entity = catalog.entity("${parts[0]}.${parts[1]}") ?: return emptyList()
             val prefix = parts.drop(2).joinToString(".")
-            return entity.attributes.keys.filter { it.startsWith(prefix) }.sorted().take(LIMIT).map { name ->
+            return entity.attributes.keys.filter { it.startsWith(prefix) && plain(it) }.sorted().take(LIMIT).map { name ->
                 Suggestion("${entity.entityId}.$name", name, entity.attribute(name), start, end)
             }
         }
@@ -60,6 +68,7 @@ object Completion {
         val query = token.lowercase()
         val scored = catalog.entities.mapNotNull { entity ->
             val id = entity.entityId
+            if (!EntityIdPattern.matches(id)) return@mapNotNull null
             val name = entity.friendlyName.lowercase()
             val score = when {
                 query.isEmpty() -> 2
@@ -78,6 +87,7 @@ object Completion {
     private fun actions(catalog: Catalog, token: String, start: Int, end: Int): List<Suggestion> {
         val query = token.lowercase()
         return catalog.actions.asSequence()
+            .filter { EntityIdPattern.matches(it.id) }
             .filter { query.isEmpty() || it.id.startsWith(query) || it.id.substringAfter('.').startsWith(query) || it.id.contains(query) }
             .sortedBy { if (it.id.startsWith(query)) 0 else 1 }
             .take(LIMIT)
