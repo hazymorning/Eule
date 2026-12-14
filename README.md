@@ -20,7 +20,9 @@ The picture shows the dashboard that comes with Malu, which sets itself up autom
 
 ## But... Why?
 
-The idea comes from years of building dashboards out of Home Assistant cards. One result of that is [Origami](https://github.com/hazymorning/origami), which tries to keep everything as clean as possible and to get by with as few extras as possible. But even that got pretty complicated, because with cards, a dashboard that's supposed to look and feel a certain way turns into a series of workarounds. Origami even has an extra card that is mostly there to hide the Home Assistant header without a flicker. And at least in this household, after all that effort the result is still a bit slow and feels like a compromise, and waiting for it to load just to turn on a light gets pretty annoying after a while. This kind of itched. A web page, on the other hand, can be laid out and styled directly, and because it's stored on the phone, it's fast as well.
+The idea comes from years of building dashboards out of Home Assistant cards. One result of that is [Origami](https://github.com/hazymorning/origami), which tries to keep everything as clean as possible and to get by with as few extras as possible. But even that got pretty complicated, because with cards, a dashboard that's supposed to look and feel a certain way turns into a series of workarounds. Origami even has an extra card that is mostly there to hide the Home Assistant header without a flicker.
+
+And at least in this household, after all that effort the result is still a bit slow and feels like a compromise, and waiting for it to load just to turn on a light gets pretty annoying after a while. This kind of itched. A web page, on the other hand, can be laid out and styled directly, and because it's stored on the phone, it's fast as well.
 
 ## More
 
