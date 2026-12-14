@@ -2,19 +2,26 @@ package io.github.hazymorning.malu.web
 
 import android.content.Context
 import android.os.Bundle
+import android.view.KeyEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import android.webkit.WebView
 
 /**
- * The WebView of a dashboard page. A click, long press or value that a service such as TalkBack, Switch Access or Voice
- * Access gives the page for the user counts as the user's input, as a touch does: what only runs right after a tap
- * also runs after a tap made that way.
+ * The WebView of a dashboard page. A key press, and a click, long press or value that a service such as TalkBack,
+ * Switch Access or Voice Access gives the page for the user, count as the user's input, as a touch does: what only runs
+ * right after a tap also runs after a tap made that way.
  */
 internal class PageView(context: Context) : WebView(context) {
     var onUserInput: () -> Unit = {}
     private var own: AccessibilityNodeProvider? = null
     private var counting: AccessibilityNodeProvider? = null
+
+    // Keys reach the page only through here, and no page can make one.
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.action == KeyEvent.ACTION_DOWN) onUserInput()
+        return super.dispatchKeyEvent(event)
+    }
 
     override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider? {
         val provider = super.getAccessibilityNodeProvider() ?: return null
@@ -36,13 +43,16 @@ internal class PageView(context: Context) : WebView(context) {
             arguments: Bundle?,
         ) = provider.addExtraDataToAccessibilityNodeInfo(virtualViewId, info, extraDataKey, arguments)
 
-        override fun findAccessibilityNodeInfosByText(text: String, virtualViewId: Int): List<AccessibilityNodeInfo>? =
+        // A service may ask without a text; WebView's own provider takes that.
+        override fun findAccessibilityNodeInfosByText(text: String?, virtualViewId: Int): List<AccessibilityNodeInfo>? =
             provider.findAccessibilityNodeInfosByText(text, virtualViewId)
 
         override fun findFocus(focus: Int): AccessibilityNodeInfo? = provider.findFocus(focus)
 
         override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
-            if (action in INPUT_ACTIONS) onUserInput()
+            // TalkBack moves a slider by scrolling it; scrolling the page along as it reads is no input.
+            val adjusts = action in SCROLLS && provider.createAccessibilityNodeInfo(virtualViewId)?.rangeInfo != null
+            if (action in INPUT_ACTIONS || adjusts) onUserInput()
             return provider.performAction(virtualViewId, action, arguments)
         }
     }
@@ -55,5 +65,6 @@ internal class PageView(context: Context) : WebView(context) {
             AccessibilityNodeInfo.ACTION_SET_TEXT,
             android.R.id.accessibilityActionSetProgress,
         )
+        val SCROLLS = setOf(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD, AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)
     }
 }

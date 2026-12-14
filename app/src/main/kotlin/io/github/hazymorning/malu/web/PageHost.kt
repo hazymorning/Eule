@@ -252,10 +252,6 @@ class PageHost private constructor(
             lastInput = SystemClock.uptimeMillis()
             false
         }
-        webView.setOnKeyListener { _, _, _ ->
-            lastInput = SystemClock.uptimeMillis()
-            false
-        }
         (webView as? PageView)?.onUserInput = { lastInput = SystemClock.uptimeMillis() }
         // What a page writes to its console may name the home's states: outside a debug build it stays out of the log.
         val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
@@ -751,21 +747,35 @@ private fun JsonObject.texts(key: String): List<String> =
 
 /**
  * Whether an action may open the home: unlocking a door, disarming the alarm, moving a garage door or another cover,
- * opening a water valve, also through an action of another domain that names one. A page's script runs these only right
- * after a touch, never on its own, such as while nobody is home.
+ * opening a water valve, also through an action of another domain that names one or reaches one through an area or a
+ * group. A page's script runs these only right after a touch, never on its own, such as while nobody is home.
  */
 internal fun opensHome(action: String, data: JsonObject, target: JsonObject?): Boolean {
-    val named = listOfNotNull(data["entity_id"], target?.get("entity_id")).flatMap { ids ->
-        when (ids) {
-            is JsonArray -> ids.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
-            is JsonPrimitive -> ids.contentOrNull?.split(',').orEmpty()
-            else -> emptyList()
-        }
-    }
-    return (named + action).any { it.trim().substringBefore('.') in GUARDED }
+    // Home Assistant reads actions and entity IDs in any case.
+    val domain = action.trim().lowercase().substringBefore('.')
+    if (domain in GUARDED) return true
+    val parts = listOfNotNull(data, target)
+    // An entity may stand anywhere in what is sent, also as a key, as in the states that scene.apply sets.
+    val ids = parts.flatMap(::words).map { it.trim().lowercase() }.filter(EntityIdPattern::matches)
+    if (ids.any { it.substringBefore('.') in GUARDED }) return true
+    // An area, device, floor, label or group, or all entities at once, may hold a cover or valve, which the actions
+    // that serve every domain then reach.
+    return domain == "homeassistant" && (
+        ids.any { it.startsWith("group.") } ||
+            parts.any { part -> INDIRECT.any { part[it] != null && part[it] != JsonNull } } ||
+            parts.any { part -> (part["entity_id"] as? JsonPrimitive)?.contentOrNull?.trim().equals("all", ignoreCase = true) }
+        )
+}
+
+/** Every key and text in [element], lists of IDs split where Home Assistant splits them. */
+private fun words(element: JsonElement): List<String> = when (element) {
+    is JsonObject -> element.flatMap { (key, value) -> listOf(key) + words(value) }
+    is JsonArray -> element.flatMap(::words)
+    is JsonPrimitive -> if (element.isString) element.content.split(',') else emptyList()
 }
 
 private val GUARDED = setOf("lock", "alarm_control_panel", "cover", "valve")
+private val INDIRECT = setOf("area_id", "device_id", "floor_id", "label_id")
 
 /** The address of a picture a page asks the app to fetch: http or https with a host, nothing else. */
 internal fun imageTarget(source: String?): HttpUrl? = source?.trim()?.toHttpUrlOrNull()?.takeIf { it.host.isNotEmpty() }

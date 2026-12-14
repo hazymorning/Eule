@@ -1,6 +1,7 @@
 package io.github.hazymorning.malu
 
 import android.content.Context
+import android.content.Intent
 import android.content.res.Configuration
 import android.os.Build
 import android.os.Bundle
@@ -24,6 +25,8 @@ import androidx.core.view.WindowCompat
 import io.github.hazymorning.malu.ui.MaluUi
 import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.ui.theme.MaluTheme
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class MainActivity : ComponentActivity() {
     /** The start still hides the dashboard, under the system's start screen or the cover. Pages ask from other threads. */
@@ -34,6 +37,9 @@ class MainActivity : ComponentActivity() {
     private var handedOver = false
     private var dashboardDrawn = false
     private var firstFrameReady = true
+    /** How often the launcher's shortcut asked for Settings while the app was open. */
+    private val settingsAsked = MutableStateFlow(0)
+    private val askedForSettings = settingsAsked.asStateFlow()
 
     // The app's own light or dark and language, before anything reads a resource.
     override fun attachBaseContext(newBase: Context) {
@@ -58,7 +64,7 @@ class MainActivity : ComponentActivity() {
         started = true
         if (!startScreen) holdFirstFrame()
         // The launcher's shortcut opens Settings above the dashboard, a way there that no page can hide.
-        val openSettings = savedInstanceState == null && intent?.action == OPEN_SETTINGS
+        val openSettings = savedInstanceState == null && asksForSettings(intent)
         setContent {
             MaluTheme {
                 val palette = MaluTheme.palette
@@ -77,6 +83,7 @@ class MainActivity : ComponentActivity() {
                 MaluUi(
                     graph = graph,
                     openSettings = openSettings,
+                    settingsAsked = askedForSettings,
                     opening = { opening },
                     onDashboardReady = ::dashboardReady,
                     onDashboardBackground = { color ->
@@ -91,6 +98,17 @@ class MainActivity : ComponentActivity() {
         }
         if (startScreen) coverUntilDrawn()
     }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (asksForSettings(intent)) settingsAsked.value += 1
+    }
+
+    // Reopened from Recents, the app shows what it showed, not what the shortcut that once started it asked for.
+    // Another app may start this screen with extras that do not unpack; that asks for nothing.
+    private fun asksForSettings(intent: Intent?): Boolean = intent != null &&
+        intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 &&
+        (intent.action == OPEN_SETTINGS || runCatching { intent.getBooleanExtra(OPEN_SETTINGS, false) }.getOrDefault(false))
 
     override fun onStop() {
         super.onStop()
@@ -171,8 +189,8 @@ class MainActivity : ComponentActivity() {
         /** This process has shown the app before: a screen created now has saved state from here, not from an earlier run. */
         private var started = false
 
-        /** The action of the launcher's shortcut to Settings, in res/xml/shortcuts.xml. */
-        private const val OPEN_SETTINGS = "io.github.hazymorning.malu.SETTINGS"
+        /** What the launcher's shortcut to Settings asks for, through [SettingsShortcut]; earlier versions used it as the action. */
+        const val OPEN_SETTINGS = "io.github.hazymorning.malu.SETTINGS"
 
         /** How long the start waits for the dashboard; a page that takes longer appears in the open window. */
         const val FIRST_FRAME_LIMIT = 3_000L

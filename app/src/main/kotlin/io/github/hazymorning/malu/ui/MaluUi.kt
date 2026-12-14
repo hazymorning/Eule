@@ -61,17 +61,19 @@ import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.SettingsTheme
 import io.github.hazymorning.malu.ui.theme.Space
 import io.github.hazymorning.malu.ui.theme.rememberSettingsPalette
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups.
- * With [openSettings], a first start shows Settings above it. [opening] says whether the app's window is still to
- * show its first frame; [onDashboardReady] lets it.
+ * With [openSettings], a first start shows Settings above it, as does each new count of [settingsAsked]. [opening]
+ * says whether the app's window is still to show its first frame; [onDashboardReady] lets it.
  * [onScreenBackground] receives the background color of a screen shown above the dashboard, or null.
  */
 @Composable
 fun MaluUi(
     graph: AppGraph,
     openSettings: Boolean,
+    settingsAsked: StateFlow<Int>,
     opening: () -> Boolean,
     onDashboardReady: () -> Unit,
     onDashboardBackground: (Int?) -> Unit,
@@ -86,6 +88,10 @@ fun MaluUi(
         mutableStateListOf<Route>().apply { if (openSettings && graph.signedIn.value) add(Route.Settings) }
     }
     var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
+    val asked by settingsAsked.collectAsStateWithLifecycle()
+    LaunchedEffect(asked) {
+        if (asked > 0 && graph.signedIn.value && stack.lastOrNull() != Route.Settings) stack.add(Route.Settings)
+    }
     LaunchedEffect(signedIn) {
         if (stackOwner != signedIn) {
             stackOwner = signedIn

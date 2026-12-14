@@ -7,7 +7,7 @@
         android:shortcutShortLabel="@string/settings_title">
         <intent
             android:action="io.github.hazymorning.malu.SETTINGS"
-            android:targetClass="io.github.hazymorning.malu.MainActivity"
+            android:targetClass="io.github.hazymorning.malu.SettingsShortcut"
             android:targetPackage="io.github.hazymorning.zuhause" />
     </shortcut>
 </shortcuts>

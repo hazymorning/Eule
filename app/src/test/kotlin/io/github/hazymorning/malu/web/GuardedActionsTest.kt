@@ -5,6 +5,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.putJsonObject
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -28,9 +29,36 @@ class GuardedActionsTest {
     }
 
     @Test
+    fun whateverTheLetterCase() {
+        assertTrue(opensHome("Lock.unlock", none, target("LOCK.front_door")))
+        assertTrue(opensHome("homeassistant.toggle", none, target("COVER.garage")))
+    }
+
+    @Test
+    fun alsoWhereTheyStandDeeperInTheCall() {
+        val states = buildJsonObject {
+            putJsonObject("entities") {
+                put("lock.front_door", "unlocked")
+                put("light.hall", "on")
+            }
+        }
+        assertTrue(opensHome("scene.apply", states, null))
+    }
+
+    @Test
+    fun andWhereAnAreaOrGroupMayHoldThem() {
+        assertTrue(opensHome("homeassistant.toggle", none, buildJsonObject { put("area_id", "garage") }))
+        assertTrue(opensHome("homeassistant.turn_on", none, buildJsonObject { put("label_id", "outside") }))
+        assertTrue(opensHome("homeassistant.toggle", none, target("group.garage_doors")))
+        assertTrue(opensHome("homeassistant.turn_off", buildJsonObject { put("entity_id", "all") }, null))
+    }
+
+    @Test
     fun everythingElseRunsAsAScriptAsks() {
         assertFalse(opensHome("light.turn_on", none, target("light.hall")))
+        assertFalse(opensHome("light.turn_off", none, buildJsonObject { put("area_id", "garage") }))
         assertFalse(opensHome("homeassistant.turn_off", none, target("light.hall", "switch.kettle")))
         assertFalse(opensHome("weather.get_forecasts", none, target("weather.home")))
+        assertFalse(opensHome("notify.phone", buildJsonObject { put("message", "lock.front_door is open") }, null))
     }
 }
