@@ -327,47 +327,93 @@ test("a placeholder in data-params stays one value: a name can neither add a key
   assert.deepEqual(plain(page.calls().at(-1).target), { entity_id: "light.kitchen" }, "the action stays with its entity");
 });
 
-test("the more-info view takes back from storage only what it stores itself, and never as markup", async () => {
+test("a stored more-info view that this page did not store is built again from its card, else from the entity alone", async () => {
   const page = await dashboard(
     [`<a href="#home" data-view-link="home">Home</a>
       <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
         <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
-      </section>`],
-    { states: { "light.kitchen": light("on", 128) } },
+      </section>`,
+    `<div class="grid"><button id="card" class="tile lamp" data-entity="light.kitchen" data-action="light.turn_on"
+        data-params='{"brightness_pct": 40}'><span class="text"><span class="name">Ceiling</span>
+        <span class="status"><span data-show="light.kitchen light"></span></span></span></button></div>`],
+    {
+      states: {
+        "light.kitchen": light("on", 128),
+        "switch.garage": { entity_id: "switch.garage", state: "off", attributes: { friendly_name: "Garage" } },
+      },
+    },
   );
   const { window } = page;
   const planted = `"><img src=x onerror="hit()">`;
-  const keep = (state) => window.sessionStorage.setItem("malu.info", JSON.stringify({ ids: ["light.kitchen"], from: "home", ...state }));
-  keep({ name: planted, where: planted, tint: `lamp${planted}`, icon: `bulb${planted}`, status: planted, format: planted, action: planted });
+  const lying = { tag: "span", attrs: { class: "sheet check", style: "position:fixed;inset:0;background:url(https://x.example/{{ person.ada }})" },
+    children: ["{{ light.kitchen }}"] };
+  const keep = (state) => window.sessionStorage.setItem("malu.info", JSON.stringify({ from: "home", ...state }));
+  keep({ ids: ["light.kitchen"], name: planted, where: planted, tint: "media", icon: `bulb${planted}`, status: [planted, lying],
+    format: planted, action: "lock.unlock", params: `{"entity_id": "lock.door"}` });
   window.location.hash = "#info";
   await settle();
   window.eval(style);
   await wait(40);
 
-  const body = page.$(".info-body");
-  const tile = body.querySelector(".tile");
+  const tile = page.$(".info-body .tile");
   assert.ok(tile, "the light shows");
-  assert.equal(page.document.querySelectorAll("img, [onerror]").length, 0, "nothing stored becomes an element");
-  assert.equal(page.$(".info-name").textContent, planted, "the name is text");
-  assert.deepEqual([...tile.classList].filter((name) => !["tile", "wide", "meter"].includes(name)), ["media"]);
-  assert.equal(tile.getAttribute("data-action"), "light.toggle", "a stored action that is none falls back");
-  const status = tile.querySelector(".status");
-  assert.deepEqual([...status.childNodes].map((node) => node.dataset?.show), ["light.kitchen light"], "a stored markup status gives way to the live one");
-  assert.notEqual(status.textContent, "");
+  assert.equal(page.document.querySelectorAll("img, [onerror], [style*=url]").length, 0, "nothing stored becomes an element or loads");
+  assert.equal(page.$(".info-name").textContent, "Ceiling", "the card names it");
+  assert.ok(tile.classList.contains("lamp"));
+  assert.equal(tile.getAttribute("data-action"), "light.turn_on", "the card's own action");
+  assert.deepEqual(JSON.parse(tile.getAttribute("data-params")), { brightness_pct: 40 }, "and its own data");
+  assert.equal(page.document.querySelectorAll(".info-body .status [class], .info-body .status [style]").length, 0);
+  assert.ok(!page.$(".info-body").textContent.includes("{{"), "no stored text shows");
 
-  // What the view stores itself, a status of text and plain elements, shows again, and only that of it.
-  const shown = { tag: "span", attrs: { "data-show": "light.kitchen:brightness raw", onclick: "hit()" }, children: [] };
-  const acting = { tag: "b", attrs: { "data-action": "lock.unlock", class: "strong" }, children: [" !"] };
-  const parts = ["Bright ", shown, { tag: "img", attrs: { src: "x", onerror: "hit()" } }, { tag: "use", attrs: { href: "javascript:hit()" } }, acting];
-  keep({ name: "Kitchen", tint: "lamp", status: parts, action: "light.turn_on" });
+  // Without its card on the page, the entity alone decides how the view looks and what a tap does.
+  keep({ ids: ["switch.garage"], name: "Kitchen light", tint: "lamp", action: "lock.unlock", params: `{"entity_id": "lock.door"}` });
   window.dispatchEvent(new window.HashChangeEvent("hashchange"));
   await wait(40);
-  const again = page.$(".info-body .tile");
-  assert.ok(again.classList.contains("lamp"));
-  assert.equal(again.getAttribute("data-action"), "light.turn_on");
-  assert.equal(again.querySelector(".status").textContent, "Bright 128 !");
-  assert.equal(page.document.querySelectorAll(".info-body img, .info-body [onclick], .info-body .status [data-action], .info-body use[href^=javascript]").length, 0);
-  assert.ok(again.querySelector(".status b.strong"), "a harmless class stays");
+  const garage = page.$(".info-body .tile");
+  assert.equal(page.$(".info-name").textContent, "Garage");
+  assert.ok(!garage.classList.contains("lamp"));
+  assert.equal(garage.getAttribute("data-action"), "switch.toggle");
+  assert.ok(!(garage.getAttribute("data-params") || "").includes("lock.door"));
+});
+
+test("a card held on the page keeps its own action, live values and icon in the more-info view", async () => {
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a>
+      <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
+        <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
+      </section>`,
+    `<div class="grid"><button id="card" class="tile life" data-entity="switch.tv" data-action="script.turn_on"
+        data-params='{"entity_id": "script.movie"}'><svg class="icon"><use href="/local/icons.svg#tv"/></svg>
+        <span class="text"><span class="name">TV</span><span class="status"><output data-show="switch.tv"></output><b class="sheet"
+          style="position:fixed;inset:0"> !</b></span></span>
+      </button></div>`],
+    {
+      states: { "switch.tv": { entity_id: "switch.tv", state: "off", attributes: {} } },
+      stub: (window) => {
+        window.Element.prototype.animate = () => ({ finished: Promise.resolve(), cancel() {} });
+      },
+    },
+  );
+  const { window } = page;
+  window.eval(style);
+  await wait(60);
+  const finger = { bubbles: true, isPrimary: true, pointerId: 1, button: 0, clientX: 100, clientY: 100 };
+  page.$("#card").dispatchEvent(new window.PointerEvent("pointerdown", finger));
+  await wait(560);
+  page.$("#card").dispatchEvent(new window.PointerEvent("pointerup", finger));
+  await wait(120);
+
+  const tile = page.$(".info-body .tile");
+  assert.equal(tile.getAttribute("data-action"), "script.turn_on", "the card's own action, held here");
+  assert.match(tile.getAttribute("data-params"), /script\.movie/);
+  assert.ok(!tile.querySelector(".icon use")?.getAttribute("href")?.includes("/"), "an icon from a file is no reference within the page");
+  assert.ok(tile.querySelector(".status b"), "a plain element stays");
+  assert.equal(page.document.querySelectorAll(".info-body .status [class], .info-body .status [style]").length, 0,
+    "no class or style comes along that could lay a part over the page or load anything");
+  const before = tile.querySelector(".status").textContent;
+  page.push({ changed: { "switch.tv": { entity_id: "switch.tv", state: "on", attributes: {} } } });
+  await wait(120);
+  assert.notEqual(tile.querySelector(".status").textContent, before, "a value shown by another element stays live");
 });
 
 test("a picture loads from Home Assistant or through the app, however its address is spelled", async () => {

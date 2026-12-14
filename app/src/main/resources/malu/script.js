@@ -1061,31 +1061,61 @@
 
   // Storage outlasts the page that wrote it, so the info view takes back only what it stores itself and never
   // markup. A status is kept as its text and plain inline elements, and built anew with harmless attributes only:
-  // nothing in it can run, load or act.
+  // nothing in it can run, load, act or lie over the page, and no text in it becomes a placeholder.
   const stored = (value) => (typeof value === "string" ? value : "");
+  const quiet = (value) => stored(value).replace(/\{(?=\{)/g, "{\u200b");
   const STATUS_TAGS = new Set(["span", "b", "strong", "i", "em", "small", "sub", "sup", "mark", "s", "u", "abbr", "time", "br", "svg", "use"]);
-  const STATUS_ATTRIBUTES = new Set(["class", "style", "title", "lang", "dir", "viewBox", "aria-label", "aria-hidden",
-    "data-show", "data-count", "data-none", "data-unit", "data-entity"]);
+  const STATUS_ATTRIBUTES = new Set(["title", "lang", "dir", "viewBox", "aria-label", "aria-hidden", "data-show", "data-count",
+    "data-none", "data-unit", "data-entity"]);
   const statusAttribute = (tag, name, value) => typeof value === "string"
     && (STATUS_ATTRIBUTES.has(name) || (tag === "use" && name === "href" && value.startsWith("#")));
   const MOST_STATUS_PARTS = 200;
   function statusParts(parts, depth = 0) {
     if (!Array.isArray(parts) || depth > 8) return [];
     return parts.slice(0, MOST_STATUS_PARTS).flatMap((part) => {
-      if (typeof part === "string") return [part];
+      if (typeof part === "string") return [quiet(part)];
       if (!STATUS_TAGS.has(part?.tag)) return [];
-      const attrs = Object.fromEntries(Object.entries(Object(part.attrs)).filter(([name, value]) => statusAttribute(part.tag, name, value)));
+      const attrs = Object.fromEntries(Object.entries(Object(part.attrs))
+        .filter(([name, value]) => statusAttribute(part.tag, name, value)).map(([name, value]) => [name, quiet(value)]));
       return [{ tag: part.tag, attrs, children: statusParts(part.children, depth + 1) }];
     });
   }
+  // A view comes back as stored only when this page stored it, from a card held here. Any other, such as one from
+  // before a reload, is built again from its card on the page, else from the entity alone: storage can neither name
+  // nor label it, nor turn its tap to another action or entity.
+  const heldHere = new Set();
+  const heldKey = (state) => JSON.stringify(["ids", "name", "where", "tint", "icon", "status", "format", "action", "params"]
+    .map((key) => state[key] ?? null));
+  function cardFor(id) {
+    const mentions = (element) => element && listOf([element.dataset.entity, element.dataset.info, element.dataset.hold].join(" ")).includes(id);
+    for (const card of all(".tile, .scene[data-entity], .mini-card, [data-info]")) {
+      if (card.closest(".info") || !(mentions(card) || mentions(card.querySelector(":scope > .press")))) continue;
+      const spec = describe(card);
+      if (spec?.ids[0] === id) return spec;
+    }
+    return null;
+  }
+  function own(state) {
+    if (heldHere.has(heldKey(state))) return state;
+    const [id] = state.ids;
+    const card = cardFor(id);
+    const spec = card || { ids: [id], name: String(friendly(id)), tint: TINT_OF[domainOf(id)] || "media" };
+    const rebuilt = { ...spec, from: state.from, scroll: state.scroll, stack: state.stack };
+    if (card) {
+      heldHere.add(heldKey(card));
+      writeInfo(rebuilt);
+    }
+    return rebuilt;
+  }
   function checked(state) {
+    const icon = stored(state.icon);
     return {
       ids: state.ids,
-      name: stored(state.name),
-      where: stored(state.where),
+      name: quiet(state.name),
+      where: quiet(state.where),
       tint: TINTS.includes(state.tint) ? state.tint : "media",
       // Always written escaped into a reference within the page.
-      icon: stored(state.icon),
+      icon: /^[^\s#/]+$/.test(icon) ? icon : "",
       status: statusParts(state.status),
       format: Object.hasOwn(FORMATS, stored(state.format)) ? state.format : "state",
       action: valid(state.action) ? state.action : "",
@@ -1098,7 +1128,7 @@
   const readInfo = () => {
     try {
       const state = JSON.parse(sessionStorage.getItem(INFO));
-      return state && Array.isArray(state.ids) && state.ids.length && state.ids.every(valid) ? checked(state) : null;
+      return state && Array.isArray(state.ids) && state.ids.length && state.ids.every(valid) ? checked(own(state)) : null;
     } catch (error) {
       return null;
     }
@@ -1109,10 +1139,12 @@
     const walk = (node) => [...node.childNodes].flatMap((child) => {
       if (child.nodeType === Node.TEXT_NODE) return [child.data];
       if (child.nodeType !== Node.ELEMENT_NODE || child.hidden || getComputedStyle(child).display === "none") return [];
-      const tag = child.localName;
-      if (!STATUS_TAGS.has(tag)) return walk(child);
-      const attrs = Object.fromEntries([...child.attributes].map(({ name, value }) => [name, value]).filter(([name, value]) => statusAttribute(tag, name, value)));
-      return [{ tag, attrs, children: walk(child) }];
+      const own = STATUS_TAGS.has(child.localName);
+      const attrs = Object.fromEntries([...child.attributes].map(({ name, value }) => [name, value])
+        .filter(([name, value]) => statusAttribute(child.localName, name, value)));
+      // An element of another kind stays only for what keeps it live, as a span.
+      if (!own && !Object.keys(attrs).some((name) => name.startsWith("data-"))) return walk(child);
+      return [{ tag: own ? child.localName : "span", attrs, children: walk(child) }];
     });
     return element ? walk(element) : [];
   }
@@ -1145,7 +1177,7 @@
       name,
       where: placeOf(card, name),
       tint: TINTS.find((tint) => card.classList.contains(tint)) || TINT_OF[domainOf(ids[0])] || "media",
-      icon: card.querySelector(".icon use")?.getAttribute("href")?.slice(1) || "",
+      icon: card.querySelector(".icon use")?.getAttribute("href")?.match(/^#(.+)/)?.[1] || "",
       status: statusOf(card.querySelector(".status")),
       format: shown[0]?.split(":")[0] === ids[0] ? shown[1] || "state" : "state",
       action: (source.dataset.action || card.dataset.action || "").trim(),
@@ -1156,6 +1188,7 @@
   function openInfo(card) {
     const spec = describe(card);
     if (!spec) return;
+    heldHere.add(heldKey(spec));
     const now = readInfo();
     const inside = html.dataset.view === "info" && now;
     const { from, scroll, stack, ...shown } = now || {};
