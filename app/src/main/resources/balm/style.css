@@ -1503,6 +1503,7 @@ html.balm-editing .menu-bar {
 @media (min-width: 600px) {
   :root {
     --rail: 96px;
+    --gap: 16px;
   }
 
   html:not(.balm-editing) .board {
@@ -1539,18 +1540,15 @@ html.balm-editing .menu-bar {
     width: 58px;
   }
 
-  /* The mini player floats over the content beside the rail, as wide as on a phone at most. */
+  /* The mini player floats at the bottom right of the content, never over the rail, and leaves the rest in sight. */
   .mini {
-    inset: auto var(--balm-inset-right, 0px) calc(8px + var(--balm-inset-bottom, 0px)) calc(var(--balm-inset-left, 0px) + var(--rail));
+    inset: auto var(--balm-inset-right, 0px) calc(12px + var(--balm-inset-bottom, 0px)) calc(var(--balm-inset-left, 0px) + var(--rail));
   }
 
-  .mini-track {
-    max-width: 560px;
-    margin-inline: auto;
-  }
-
-  .grid {
-    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  :is(.mini-track, .mini-dots) {
+    max-width: calc(480px + 2 * var(--edge));
+    margin-left: auto;
+    margin-right: 0;
   }
 
   .tile.wide {
@@ -1578,6 +1576,46 @@ html.balm-editing .menu-bar {
   /* In that width the more-info view lays its tiles out as on a phone. */
   .info .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/*
+ * Tiles in as many columns as the content beside the rail holds at about 210 to 280px each: three on a phone on its
+ * side, an unfolded phone or a tablet upright, four on a tablet on its side, five and six on wider screens.
+ */
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 624px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 944px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --edge: 32px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1660px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
   }
 }
 
