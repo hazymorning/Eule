@@ -390,6 +390,25 @@ class ExamplesTest {
     }
 
     @Test
+    fun theCatalogAsThePhoneStoresItMakesTheSameDashboard() {
+        // Without a connection after a restart, the examples come from the stored catalog.
+        fun made(known: Catalog) = Examples.create(english, known, registry, "Our Home").map { Triple(it.kind, it.name, it.content) }
+        assertEquals(made(catalog), made(Catalog(catalog.entities.map { it.forCatalog() })))
+    }
+
+    @Test
+    fun aPersonHomeAssistantHasNoStateForStaysOutAlsoOfflineFromTheStoredCatalog() {
+        // Such as a former housemate: the live catalog leaves them out, and so does the one the phone stores.
+        val former = entity("person.former", "unavailable", "friendly_name" to "Former")
+        val known = Catalog((home.filter { it.domain != "person" } + former).sortedBy { it.entityId })
+        fun made(known: Catalog) = page(Examples.create(english, known, registry, "Our Home"))
+        val stored = made(known.forStorage())
+        assertFalse(stored.contains("person.former"))
+        assertFalse(values(stored, "data-view").any { Examples.PEOPLE in it.split(' ') })
+        assertEquals(made(known), stored)
+    }
+
+    @Test
     fun aNameLeavesOutThePlaceItStandsIn() {
         assertEquals("Ceiling", Examples.shortName("Kitchen Ceiling", "Kitchen"))
         assertEquals("Lamp", Examples.shortName("Lamp café", "Café"))

@@ -39,6 +39,26 @@ class AiTemplateTest {
         assertFalse(AiTemplate.line(entity("sensor.code", "4711"), words, attributes = false).contains("4711"))
     }
 
+    @Test
+    fun theCatalogAsThePhoneStoresItGivesTheSameLines() {
+        val entities = listOf(
+            entity("person.anna", "home", """{"friendly_name":"Anna","latitude":52.52}"""),
+            entity("zone.home", "2", """{"friendly_name":"Home","radius":100,"persons":["person.anna"]}"""),
+            entity("climate.living", "heat", """{"friendly_name":"Living","hvac_modes":["heat","off"],"current_temperature":20.5}"""),
+            entity("sensor.kitchen", "21.4", """{"unit_of_measurement":"°C","device_class":"temperature"}"""),
+            entity("sensor.steps", "4321"),
+            entity("input_select.mode", "Home", """{"options":["Home","Away"]}"""),
+            entity("water_heater.boiler", "eco", """{"operation_list":["eco","performance"]}"""),
+            entity("sensor.phone_geocoded_location", "Musterstraße 12", """{"thoroughfare":"Musterstraße","postal_code":"10115"}"""),
+            entity("sensor.phone_wifi_connection", "PraxisMuster-Gast", """{"friendly_name":"Phone Wi-Fi"}"""),
+            entity("sensor.phone_next_alarm", "2026-12-15T05:30:00+00:00", """{"device_class":"timestamp"}"""),
+            entity("person.former", "unavailable", """{"friendly_name":"Former"}"""),
+        )
+        for (entity in entities) {
+            assertEquals(AiTemplate.line(entity, words, attributes = true), AiTemplate.line(entity.forCatalog(), words, attributes = true))
+        }
+    }
+
     // Unit tests have no Android context, so the templates come straight from the resource files.
     private fun template(folder: String) = File("src/main/res/$folder/ai_template.md").readLines()
 

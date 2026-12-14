@@ -55,4 +55,26 @@ class CompletionTest {
         assertEquals(listOf("sensor.phone"), suggest(BlockKind.SCRIPT, "ha.state(\"sensor."))
         assertEquals(listOf("light.turn_on"), suggest(BlockKind.SCRIPT, "ha.call(\"light."))
     }
+
+    @Test
+    fun theCatalogAsThePhoneStoresItOffersEntitiesAndAttributesWithoutWhereAnyoneIs() {
+        val anna = EntityState("person.anna", "home", buildJsonObject { put("friendly_name", JsonPrimitive("Anna")); put("latitude", JsonPrimitive(52.52)) })
+        val stored = Catalog(entities = (catalog.entities + anna).map { it.forCatalog() })
+        fun offered(text: String) = Completion.suggest(BlockKind.SCRIPT, text, text.length, stored)
+        val people = offered("ha.state(\"person.")
+        assertEquals(listOf("person.anna"), people.map { it.insert })
+        assertEquals("Anna", people.single().detail)
+        assertEquals(listOf("80"), offered("ha.state(\"sensor.ph").map { it.detail!!.substringAfter(" · ") })
+        assertEquals(listOf("battery state", "battery_level"), offered("ha.attr(\"sensor.phone\", \"batt").map { it.insert })
+    }
+
+    @Test
+    fun theCatalogAsThePhoneStoresItOffersASensorWithoutWhatItSaysInWords() {
+        // Such as the Wi-Fi a phone is on, which names the place.
+        val wifi = EntityState("sensor.pixel_wifi", "PraxisMuster-Gast", buildJsonObject { put("friendly_name", JsonPrimitive("Pixel Wi-Fi")) })
+        val stored = Catalog(entities = (catalog.entities + wifi).map { it.forCatalog() })
+        val offered = Completion.suggest(BlockKind.SCRIPT, "ha.state(\"sensor.pixel", "ha.state(\"sensor.pixel".length, stored)
+        assertEquals(listOf("sensor.pixel_wifi"), offered.map { it.insert })
+        assertEquals("Pixel Wi-Fi", offered.single().detail)
+    }
 }

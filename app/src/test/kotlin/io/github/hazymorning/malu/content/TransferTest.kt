@@ -4,11 +4,18 @@ import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.Library
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class TransferTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private fun module(id: String, content: String = "<p>Hello</p>") = Block(id = id, kind = BlockKind.MODULE, name = "Card", content = content)
 
     /** The blocks a backup of [blocks] brings back, or null where it is not imported. */
@@ -44,6 +51,22 @@ class TransferTest {
         val most = "a".repeat(Transfer.MAX_BLOCK_TEXT - "Card".length)
         assertEquals(full, imported(List(full) { module("m$it", most) })?.size)
         assertNull(Transfer.parse("notes.txt", "text/plain", "Hello"))
+    }
+
+    @Test
+    fun whatWasSharedIsForgottenAndTheRestOfTheCacheStays() {
+        val cache = folder.newFolder("cache")
+        // Where the share sheet takes files from, as res/xml/file_paths.xml names it.
+        val shared = File(cache, "malu-share").apply { mkdirs() }
+        File(shared, "malu-backup.json").writeText(Transfer.backup(Library(listOf(module("a")))))
+        val fetched = File(cache, "malu-http").apply { mkdirs() }
+        File(fetched, "journal").writeText("libcore.io.DiskLruCache")
+        Transfer.forgetShared(cache)
+        assertFalse(shared.exists())
+        assertTrue(File(fetched, "journal").exists())
+        // Nothing shared since: nothing to forget, and no error.
+        Transfer.forgetShared(cache)
+        assertFalse(shared.exists())
     }
 
     private fun parsed(blocks: List<Block>) = Transfer.parse("backup.json", Transfer.BACKUP_MIME, Transfer.backup(Library(blocks)))

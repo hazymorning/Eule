@@ -4,7 +4,6 @@ import io.github.hazymorning.malu.ha.EntityState
 import io.github.hazymorning.malu.ha.HaConnection
 import io.github.hazymorning.malu.ha.HaJson
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -39,6 +38,9 @@ data class Catalog(val entities: List<EntityState> = emptyList(), val actions: L
     fun entity(id: String): EntityState? = byId[id]
     fun action(id: String): CatalogAction? = actionsById[id]
     fun hasAction(id: String): Boolean = id in actionsById
+
+    /** This catalog as the phone keeps it on disk: each entity as [EntityState.forCatalog] has it. */
+    fun forStorage(): Catalog = copy(entities = entities.map(EntityState::forCatalog))
 }
 
 class CatalogStore(file: File, private val connection: HaConnection, private val scope: CoroutineScope) {
@@ -55,7 +57,11 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
     /** Reads the stored catalog, unless a fresh one arrived in the meantime. */
     fun load() {
         try {
-            json.read()?.let { state.compareAndSet(null, it) }
+            json.read()?.let { read ->
+                // A catalog an older version stored keeps every value; the file keeps only what is kept now, at once.
+                val stored = read.forStorage()
+                if (state.compareAndSet(null, stored) && stored != read) save()
+            }
         } finally {
             // The entities are followed only after this; whatever happened, that must not wait forever.
             isLoaded.value = true
@@ -81,8 +87,13 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
             }.sortedBy { it.id },
         )
         state.value = catalog
-        scope.launch(Dispatchers.IO) { json.tryWrite(catalog.copy(entities = catalog.entities.map { it.forStorage() })) }
+        save()
         return catalog
+    }
+
+    /** Writes the newest catalog when its turn comes, so that an older one written alongside never ends up on disk. */
+    private fun save() {
+        json.writeInBackground { state.value?.forStorage() }
     }
 
     fun refreshInBackground() {

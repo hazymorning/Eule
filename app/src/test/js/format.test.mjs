@@ -820,6 +820,48 @@ test("a picture loads from Home Assistant or through the app, however its addres
   assert.ok(!page.needed().includes("lock.door"), "no picture reads another entity into its address");
 });
 
+test("the first picture from the states the phone kept shows who is home, and a camera once the live states come", async () => {
+  // As the phone keeps states between starts: no camera token, nor the picture address that holds it, and no address
+  // or coordinates of where someone is.
+  const camera = (token) => ({
+    entity_id: "camera.front_door",
+    state: "idle",
+    attributes: { friendly_name: "Front Door", access_token: token, entity_picture: token && `/api/camera_proxy/camera.front_door?token=${token}` },
+  });
+  const page = await dashboard(
+    [
+      `<figure class="camera" data-entity="camera.front_door"><img data-camera="camera.front_door" alt=""></figure>` +
+        `<div class="face" data-person="person.anna"><img alt=""></div><p id="where">{{ sensor.phone_geocoded_location }}` +
+        `{{ sensor.phone_geocoded_location.thoroughfare }}</p>`,
+    ],
+    {
+      states: {
+        "camera.front_door": camera(null),
+        "person.anna": {
+          entity_id: "person.anna",
+          state: "home",
+          attributes: { friendly_name: "Anna", latitude: null, longitude: null, entity_picture: "/api/image/serve/anna/512x512" },
+        },
+        "sensor.phone_geocoded_location": {
+          entity_id: "sensor.phone_geocoded_location",
+          state: "",
+          attributes: { friendly_name: "Phone Geocoded Location", location: null, thoroughfare: null, postal_code: null },
+        },
+      },
+    },
+  );
+  page.window.eval(style);
+  await wait(40);
+  assert.equal(page.$("[data-camera]").getAttribute("src"), null);
+  assert.equal(page.$("[data-person] img").getAttribute("src"), "/api/image/serve/anna/512x512");
+  assert.ok(!page.$("[data-person]").classList.contains("away"));
+  assert.equal(page.$("#where").textContent, "");
+  assert.deepEqual(page.problems(), []);
+  page.push({ changed: { "camera.front_door": camera("fresh") } });
+  await wait(40);
+  assert.match(page.$("[data-camera]").getAttribute("src"), /^\/api\/camera_proxy\/camera\.front_door\?token=fresh&t=\d+$/);
+});
+
 test("room pictures and scene tones kept on the phone come back only as the page itself writes them", async () => {
   const tone = "linear-gradient(135deg, rgb(255 214 170), rgb(250 180 120))";
   const scene = (id) => ({ entity_id: id, state: "2026-01-01T18:00:00+00:00", attributes: {} });

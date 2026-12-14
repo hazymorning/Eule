@@ -48,4 +48,8 @@ class ServerStore(file: File) {
         state.value = next
         json.writeInBackground { state.value }
     }
+
+    companion object {
+        const val FILE = "server.json"
+    }
 }

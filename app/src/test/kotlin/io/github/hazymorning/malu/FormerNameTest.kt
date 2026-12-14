@@ -3,13 +3,22 @@ package io.github.hazymorning.malu
 import io.github.hazymorning.malu.content.MaluStyle
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.data.LegacyData
+import io.github.hazymorning.malu.data.Server
+import io.github.hazymorning.malu.ha.HaJson
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 class FormerNameTest {
     private val old = FormerName.NAME
     private val title = old.replaceFirstChar(Char::uppercaseChar)
+
+    @get:Rule
+    val folder = TemporaryFolder()
 
     @Test
     fun theNamesPagesUseGetTheNewName() {
@@ -43,6 +52,67 @@ class FormerNameTest {
         val text = "sensor.${old}_room light.${old}oral ${old}y \"${old}\" ${title}oral"
         assertSame(text, FormerName.rename(text))
         assertSame(MaluStyle.STYLESHEET, FormerName.rename(MaluStyle.STYLESHEET))
+    }
+
+    @Test
+    fun theHomeNetworksFromBeforeTheRenameAreForgottenAndNothingElse() {
+        // server.json as the app kept it before the rename, with networks it took for home by itself.
+        val kept = """
+            {"url":"http://192.168.1.20:8123/","internalUrl":"http://192.168.1.20:8123/","externalUrl":"https://ha.example.org/",
+            "name":"Home","lastUrl":"http://192.168.1.20:8123/","homeNetworks":["a","b"],"addressesSet":true}
+        """.trimIndent()
+        val before = HaJson.decodeFromString(Server.serializer(), kept)
+        val after = HaJson.decodeFromString(Server.serializer(), HaJson.encodeToString(Server.serializer(), FormerName.withoutHomes(before)))
+        assertEquals(emptyList<String>(), after.homeNetworks)
+        assertEquals(before.url, after.url)
+        assertEquals(before.internalUrl, after.internalUrl)
+        assertEquals(before.externalUrl, after.externalUrl)
+        assertEquals(before.lastUrl, after.lastUrl)
+        assertEquals(before.name, after.name)
+        assertEquals(before.addressesSet, after.addressesSet)
+    }
+
+    @Test
+    fun aServerWithoutHomeNetworksStaysAsItIs() {
+        val server = Server(url = "https://ha.example.org/", lastUrl = "https://ha.example.org/")
+        assertSame(server, FormerName.withoutHomes(server))
+    }
+
+    @Test
+    fun theHomeNetworksAreForgottenOnceAlsoWhereTheFoldersMovedBefore() {
+        // No folder of before the rename: a release after it moved them, with homes it took for itself.
+        val local = folder.newFolder(LegacyData.OWN)
+        var stored: Server? = Server(url = "http://192.168.1.20:8123/", lastUrl = "http://192.168.1.20:8123/", homeNetworks = listOf("a", "b"))
+        fun start() = FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
+        start()
+        assertEquals(emptyList<String>(), stored?.homeNetworks)
+        assertEquals("http://192.168.1.20:8123/", stored?.lastUrl)
+        // The home the user confirms then stays.
+        stored = stored?.withHomeNetwork("c")
+        start()
+        assertEquals(listOf("c"), stored?.homeNetworks)
+    }
+
+    @Test
+    fun homesThatCouldNotBeForgottenAreForgottenAtTheNextStart() {
+        val local = folder.newFolder(LegacyData.OWN)
+        var stored: Server? = Server(url = "http://192.168.1.20:8123/", homeNetworks = listOf("a"))
+        FormerName.forgetHomesOnce(local, { stored }, { false })
+        assertEquals(listOf("a"), stored?.homeNetworks)
+        FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
+        assertEquals(emptyList<String>(), stored?.homeNetworks)
+    }
+
+    @Test
+    fun aNewInstallKeepsEveryHomeConfirmedOnIt() {
+        // At the first start of a new install the folder is not there yet.
+        val local = File(folder.root, LegacyData.OWN)
+        var stored: Server? = null
+        fun start() = FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
+        start()
+        stored = Server(url = "http://192.168.1.20:8123/", homeNetworks = listOf("c"))
+        start()
+        assertEquals(listOf("c"), stored?.homeNetworks)
     }
 
     @Test

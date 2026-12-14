@@ -275,6 +275,7 @@ private fun HomeNetworkGroup(
                 state = when {
                     here == null -> null
                     !here.canBeHome -> stringResource(R.string.home_network_never)
+                    here.home && !here.carries -> stringResource(R.string.home_network_not_carried)
                     here.home -> stringResource(R.string.home_network_yes)
                     else -> stringResource(R.string.home_network_no)
                 },

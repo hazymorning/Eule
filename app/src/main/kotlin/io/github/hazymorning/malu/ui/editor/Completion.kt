@@ -80,7 +80,9 @@ object Completion {
             score to entity
         }
         return scored.sortedWith(compareBy({ it.first }, { it.second.entityId })).take(LIMIT).map { (_, entity) ->
-            Suggestion(entity.entityId, entity.entityId, "${entity.friendlyName} · ${entity.state}", start, end)
+            // The stored catalog keeps no state for where someone is.
+            val detail = if (entity.state.isEmpty()) entity.friendlyName else "${entity.friendlyName} · ${entity.state}"
+            Suggestion(entity.entityId, entity.entityId, detail, start, end)
         }
     }
 

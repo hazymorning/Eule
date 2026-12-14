@@ -619,7 +619,7 @@ private fun ConnectionHint(
             },
         ),
         glyph = Icons.Offline,
-        // Away from home with only a local address, the connection settings are where the user can say otherwise.
+        // Away from home, or at a home not confirmed yet, the connection settings are where the user can say otherwise.
         onClick = when {
             loginRequired -> onSignIn
             away -> onAway

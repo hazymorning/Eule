@@ -9,6 +9,7 @@ import android.net.Network
 import android.os.Build
 import android.webkit.CookieManager
 import android.webkit.WebStorage
+import android.webkit.WebView
 import androidx.lifecycle.DefaultLifecycleObserver
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
@@ -17,6 +18,7 @@ import io.github.hazymorning.malu.appupdate.UpdateController
 import io.github.hazymorning.malu.content.Cards
 import io.github.hazymorning.malu.content.Examples
 import io.github.hazymorning.malu.content.MaluStyle
+import io.github.hazymorning.malu.content.Transfer
 import io.github.hazymorning.malu.content.cards
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.CatalogStore
@@ -133,7 +135,7 @@ class AppGraph(private val app: Application) {
     private val quickAuth =
         HaAuth(lazy { loginClient.value.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build() })
     val entities = EntityStore()
-    val servers = ServerStore(File(local, "server.json"))
+    val servers = ServerStore(File(local, ServerStore.FILE))
     val tokens = TokenStore(File(local, TokenStore.FILE))
     val settings = SettingsStore(File(local, "settings.json"))
     val drafts = DraftStore(File(local, "drafts.json"))
@@ -204,8 +206,14 @@ class AppGraph(private val app: Application) {
     val ready: StateFlow<Boolean> = readyState.asStateFlow()
 
     private val awayState = MutableStateFlow(false)
-    /** The server has only http addresses, and the phone is on none of its home networks: there is none to try. */
+    /**
+     * The server has an http address the phone may not use on the network it is on, which leaves nothing to try, or is
+     * one the user could confirm as home; see [AddressPolicy.away].
+     */
     val away: StateFlow<Boolean> = awayState.asStateFlow()
+
+    /** The http address of the connection while the network the phone is on still leads to it; see [checkPlain]. */
+    @Volatile private var plainHere: HttpUrl? = null
 
     fun load() {
         servers.load()
@@ -257,12 +265,15 @@ class AppGraph(private val app: Application) {
 
     /** The address pages fetch Home Assistant's files from. */
     fun baseUrl(): HttpUrl? {
-        (connection.status.value as? ConnectionStatus.Connected)?.let { return it.baseUrl }
+        val connected = (connection.status.value as? ConnectionStatus.Connected)?.baseUrl
+        // The connection's own over http only while this network still leads there, as a VPN may stop to.
+        if (connected != null && (connected.isHttps || connected == plainHere)) return connected
         val server = servers.server.value ?: return null
         // Not the address that refused the login here.
         val skipped = refused()
         val last = (server.lastUrl ?: server.url).toHttpUrlOrNull()?.takeIf { it != skipped }
-        return AddressPolicy.fallback(last, server.candidates().filter { it != skipped }, atHome(server))
+        val home = last != null && homeHere(server)?.carries(last) == true
+        return AddressPolicy.fallback(last, server.candidates().filter { it != skipped }, home)
     }
 
     /** The settings a scene made in Home Assistant's editor keeps, read for a page with the login it never sees. */
@@ -286,8 +297,12 @@ class AppGraph(private val app: Application) {
             // only becomes one when the user says so for it: many apps keep one up on every network.
             val network = if (base.isHttps) null else networks.current()?.takeIf { it.homeBySignIn }?.id
             servers.update { current ->
-                val server = if (current != null && (current.url == base.toString() || base in current.candidates())) {
-                    current.copy(lastUrl = base.toString())
+                // Also where a proxy now moves one of its addresses to https: it is still the same server.
+                val same = current != null &&
+                    (current.url == base.toString() || AddressPolicy.sameServer(current.candidates(), base))
+                val server = if (current != null && same) {
+                    val upgraded = current.url.toHttpUrlOrNull()?.let { AddressPolicy.isUpgrade(it, base) } == true
+                    current.copy(url = if (upgraded) base.toString() else current.url, lastUrl = base.toString())
                 } else {
                     switched = current != null
                     Server(url = base.toString(), lastUrl = base.toString())
@@ -298,6 +313,7 @@ class AppGraph(private val app: Application) {
                 stateCache.clear()
                 catalog.clear()
                 clearProxyCache()
+                withContext(Dispatchers.Main) { forgetPages() }
             }
             switched
         }
@@ -334,15 +350,35 @@ class AppGraph(private val app: Application) {
             stateCache.clear()
             catalog.clear()
             clearProxyCache()
+            Transfer.forgetShared(app.cacheDir)
         }
-        // Whatever the sign-in page, or a proxy in front of the server, kept in cookies goes with the login.
-        withContext(Dispatchers.Main) { runCatching { CookieManager.getInstance().removeAllCookies(null) } }
+        withContext(Dispatchers.Main) {
+            forgetPages()
+            // Whatever the sign-in page, or a proxy in front of the server, kept in cookies goes with the login.
+            runCatching { CookieManager.getInstance().removeAllCookies(null) }
+        }
         entities.clear()
         refusedPlain = null
         awayState.value = false
         setupState.value = Setup.Done
         noticeState.value = null
         signedInState.value = false
+    }
+
+    /**
+     * Forgets what pages kept of a home: their storage, with its rooms, scene colors and favorites, and what WebView
+     * cached of what they loaded. On the main thread, before the next page opens.
+     */
+    private fun forgetPages() {
+        // What pages kept before the rename and no page has taken over yet is that home's too.
+        carried = emptyMap()
+        try {
+            // All storage: removing that of one address leaves its localStorage, where the pages keep these.
+            WebStorage.getInstance().deleteAllData()
+            WebView(app).apply { clearCache(true) }.destroy()
+        } catch (e: Exception) {
+            // A WebView that cannot start, as while it updates, has nothing to reach its data with.
+        }
     }
 
     /** Empties what pages fetched from Home Assistant, also where nothing opened the cache since the app started. */
@@ -510,11 +546,13 @@ class AppGraph(private val app: Application) {
     }
 
     private fun onStatus(status: ConnectionStatus) {
+        checkPlain()
         if (status !is ConnectionStatus.Connected) return
         servers.update { it?.copy(lastUrl = status.baseUrl.toString()) }
         scope.launch {
             // Over http away from home the other end is unproven: its word on the server's addresses is not taken.
-            val trusted = status.baseUrl.isHttps || withContext(Dispatchers.IO) { servers.server.value?.let(::atHome) } == true
+            val trusted = status.baseUrl.isHttps ||
+                withContext(Dispatchers.IO) { servers.server.value?.let(::homeHere)?.carries(status.baseUrl) } == true
             refreshServerInfo(trusted)
         }
         val now = System.currentTimeMillis()
@@ -549,22 +587,36 @@ class AppGraph(private val app: Application) {
 
     /** Where the refresh token may go, in order, each with the client to send it with. */
     private fun refreshTargets(base: HttpUrl, server: Server): List<Pair<HttpUrl, HaAuth>> {
-        val home = atHome(server)
-        val bases = AddressPolicy.refreshBases(base, usable(server, home), home, refused())
+        val home = homeHere(server)
+        val bases = AddressPolicy.refreshBases(base, usable(server, home), home != null, refused())
         val fallback = bases.any { !it.isHttps }
         return bases.map { it to if (fallback && it.isHttps) quickAuth else auth }
     }
 
-    /** Whether the phone is on one of the server's home networks right now. */
-    private fun atHome(server: Server): Boolean =
-        networks.current()?.takeIf { it.canBeHome }?.id?.let { it in server.homeNetworks } == true
+    /** The network the phone is on right now, where it is one of the server's home networks. */
+    private fun homeHere(server: Server): NetworkFingerprint.Network? =
+        AddressPolicy.home(networks.current(), server.homeNetworks)
+
+    /**
+     * Checks again whether the network the phone is on leads to the http address the connection is on. A VPN whose
+     * routes change stays the same network and may stop carrying it: the connection then starts over, and meanwhile
+     * pages fetch nothing from there, as it would leave over the network underneath.
+     */
+    private fun checkPlain() {
+        val base = (connection.status.value as? ConnectionStatus.Connected)?.baseUrl?.takeUnless { it.isHttps }
+        val homes = servers.server.value?.homeNetworks.orEmpty()
+        val leads = base != null && AddressPolicy.stillUsable(base, networks.current(), homes)
+        plainHere = base?.takeIf { leads }
+        if (base != null && !leads) connection.reconnect()
+    }
 
     /**
      * The server's addresses Malu may use here. Away from home its http addresses are left out unasked, so that no
-     * name of the home's own goes to the DNS of someone else's network.
+     * name of the home's own goes to the DNS of someone else's network; at a [home] that is a VPN, those it does not
+     * carry, which would leave over the network underneath.
      */
-    private fun usable(server: Server, home: Boolean): List<HttpUrl> =
-        server.candidates().filter { it.isHttps || home && LocalAddress.allowed(it) }
+    private fun usable(server: Server, home: NetworkFingerprint.Network?): List<HttpUrl> =
+        server.candidates().filter { it.isHttps || home != null && home.carries(it) && LocalAddress.allowed(it) }
 
     /**
      * [base] refused the login over http. On a network that only looks like home it may be another server: on this
@@ -583,11 +635,20 @@ class AppGraph(private val app: Application) {
      */
     suspend fun here(): Here? = withContext(Dispatchers.IO) {
         val network = networks.current() ?: return@withContext null
-        val home = network.canBeHome && network.id in servers.server.value?.homeNetworks.orEmpty()
-        Here(network.id, network.kind, network.canBeHome, home)
+        val server = servers.server.value
+        val home = network.canBeHome && network.id in server?.homeNetworks.orEmpty()
+        val plain = server?.candidates().orEmpty().filter { !it.isHttps }
+        Here(network.id, network.kind, network.canBeHome, home, carries = plain.isEmpty() || plain.any(network::carries))
     }
 
-    data class Here(val id: String, val kind: NetworkFingerprint.Kind, val canBeHome: Boolean, val home: Boolean)
+    /** [carries]: the server's http addresses lead through this network, as through a VPN they may not. */
+    data class Here(
+        val id: String,
+        val kind: NetworkFingerprint.Kind,
+        val canBeHome: Boolean,
+        val home: Boolean,
+        val carries: Boolean = true,
+    )
 
     /**
      * The user's word that the network [id] is the server's home: its http addresses are used there. Only while the
@@ -622,12 +683,12 @@ class AppGraph(private val app: Application) {
             awayState.value = false
             return@withContext emptyList()
         }
-        val home = atHome(server)
+        val network = networks.current()
+        val home = AddressPolicy.home(network, server.homeNetworks)
         val all = usable(server, home)
         val tried = refused()?.takeIf { !again && all.any { it.isHttps } }?.let { all - it } ?: all
-        AddressPolicy.candidates(tried, home = home, last = server.lastUrl?.toHttpUrlOrNull()).also {
-            // Nothing to try only because the server is reached over http, and that only at home.
-            awayState.value = it.isEmpty() && !home && server.candidates().any { url -> !url.isHttps }
+        AddressPolicy.candidates(tried, home = home != null, last = server.lastUrl?.toHttpUrlOrNull()).also {
+            awayState.value = AddressPolicy.away(server.candidates(), it, network, server.homeNetworks)
         }
     }
 
@@ -667,7 +728,15 @@ class AppGraph(private val app: Application) {
     }
 
     private val lifecycle = object : DefaultLifecycleObserver {
+        private var first = true
+
         override fun onStart(owner: LifecycleOwner) {
+            // The last shared file goes when the app comes up, not when the process starts: the app it went to may
+            // still read it, and that reading may be what started the process.
+            if (first) {
+                first = false
+                scope.launch(Dispatchers.IO) { Transfer.forgetShared(app.cacheDir) }
+            }
             stopping?.cancel()
             if (signedIn.value) {
                 connection.start()
@@ -703,14 +772,18 @@ class AppGraph(private val app: Application) {
                 networkState.update { it + 1 }
                 // A socket on the old network may look alive for a while; a new one also lets the local address win.
                 if (previous != null && previous != network) connection.reconnect() else connection.retryNow()
+                checkPlain()
             }
 
             override fun onLost(network: Network) {
                 networkState.update { it + 1 }
+                checkPlain()
             }
 
             override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
                 networkState.update { it + 1 }
+                // Such as the routes of a VPN, which change without it becoming another network.
+                checkPlain()
             }
         })
     }

@@ -2,9 +2,13 @@ package io.github.hazymorning.malu
 
 import android.content.Context
 import io.github.hazymorning.malu.data.Block
+import io.github.hazymorning.malu.data.JsonFile
 import io.github.hazymorning.malu.data.LegacyData
+import io.github.hazymorning.malu.data.Server
+import io.github.hazymorning.malu.data.ServerStore
 import io.github.hazymorning.malu.data.TokenStore
 import java.io.File
+import java.io.IOException
 import java.security.KeyStore
 
 /**
@@ -32,15 +36,18 @@ object FormerName {
     /** Marks in the no_backup folder for what is still to move; they travel with the folder. */
     private const val LOGIN_PENDING = ".login-pending"
     private const val STORAGE_PENDING = ".storage-pending"
+    /** Marks in the no_backup folder that this install forgot the server's home networks; see [forgetHomesOnce]. */
+    private const val HOMES_FORGOTTEN = ".homes-forgotten"
 
     // --name-ink, name-ready, data-name-root, nameNative and name.favorites; /_name/; error.name
     private val CODE = Regex("""(?<![\w$])$NAME(?=[-.A-Z])|(?<=/_)$NAME(?=/)|(?<=\.)$NAME(?![\w$])""")
     private val WORD = Regex("""\b$TITLE(?=s?\b)""")
 
     /**
-     * Moves the files of an install from before the rename where the app keeps them now. Runs before anything reads
-     * a file or starts a WebView, and before [LegacyData] removes what other apps left: to it, the old folders would
-     * be someone else's. Each step can be repeated, so an end of the process halfway loses nothing.
+     * Moves the files of an install from before the rename where the app keeps them now, and forgets the home networks
+     * the app once took by itself. Runs before anything reads a file or starts a WebView, and before [LegacyData]
+     * removes what other apps left: to it, the old folders would be someone else's. Each step can be repeated, so an
+     * end of the process halfway loses nothing.
      */
     fun moveIn(context: Context) {
         val oldShared = File(context.filesDir, FOLDER)
@@ -56,6 +63,34 @@ object FormerName {
         for (cache in listOf("$FOLDER-http", "$FOLDER-share")) File(context.cacheDir, cache).deleteRecursively()
         val login = File(local, LOGIN_PENDING)
         if (login.exists() && carryLogin(File(local, TokenStore.FILE))) login.delete()
+        val server = JsonFile(File(local, ServerStore.FILE), Server.serializer())
+        forgetHomesOnce(local, server::read, server::tryWrite)
+    }
+
+    /**
+     * [server] without its home networks. Older releases also took a network for home by themselves, wherever a local
+     * address answered like the server, and any network can answer like it; the user confirms home again, once.
+     */
+    internal fun withoutHomes(server: Server): Server =
+        if (server.homeNetworks.isEmpty()) server else server.copy(homeNetworks = emptyList())
+
+    /**
+     * Forgets the home networks of the server that [read] gives, once on each install, whatever ran on it before: the
+     * releases after the rename that still took networks for home moved the folders without this. Where [write]
+     * fails, the next start tries again; homes confirmed after this stay.
+     */
+    internal fun forgetHomesOnce(local: File, read: () -> Server?, write: (Server) -> Boolean) {
+        val done = File(local, HOMES_FORGOTTEN)
+        if (done.exists()) return
+        val server = read()
+        val forgotten = server?.let(::withoutHomes)
+        if (forgotten != null && forgotten !== server && !write(forgotten)) return
+        try {
+            local.mkdirs()
+            done.createNewFile()
+        } catch (e: IOException) {
+            // Without the mark the next start forgets once more; better that than an app that does not start.
+        }
     }
 
     /** Whether the page's storage from before the rename is still to move. */

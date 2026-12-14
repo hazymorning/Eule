@@ -33,13 +33,24 @@ object LocalAddress {
     fun isLocalName(host: String): Boolean {
         val name = host.lowercase().trimEnd('.')
         if (name == "localhost" || localSuffixes.any { name.endsWith(it) }) return true
-        val literal = when {
+        if (!name.contains(':') && !ipv4.matches(name)) return !name.contains('.')
+        return literal(name)?.let(::isPrivate) == true
+    }
+
+    /**
+     * The address [host] writes out, or null for a name or for what is no address; never asks DNS. Only the usual way
+     * of writing an address counts: the phone may take another, such as one with a dot at the end or a part with a
+     * leading zero, for a name to look up or for a different address.
+     */
+    fun literal(host: String): InetAddress? {
+        val name = host.lowercase()
+        return when {
             name.contains(':') -> runCatching { InetAddress.getByName(name) }.getOrNull()
-            ipv4.matches(name) -> name.split('.').map(String::toInt).takeIf { parts -> parts.all { it <= 255 } }
+            ipv4.matches(name) -> name.split('.').takeIf { parts -> parts.none { it.length > 1 && it.startsWith('0') } }
+                ?.map(String::toInt)?.takeIf { parts -> parts.all { it <= 255 } }
                 ?.let { parts -> InetAddress.getByAddress(ByteArray(4) { parts[it].toByte() }) }
-            else -> return !name.contains('.')
+            else -> null
         }
-        return literal != null && isPrivate(literal)
     }
 
     private fun isPrivate(address: InetAddress): Boolean = when {

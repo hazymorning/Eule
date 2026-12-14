@@ -172,6 +172,7 @@
     <string name="home_network_this">Dieses Netzwerk</string>
     <string name="home_network_none">Kein Netzwerk</string>
     <string name="home_network_yes">Dein Zuhause: Malu nutzt die lokale Adresse</string>
+    <string name="home_network_not_carried">Führt nicht zur lokalen Adresse. Über ein VPN geht nur eine Adresse aus Zahlen, etwa 100.101.102.103</string>
     <string name="home_network_no">Nicht bestätigt: nur verschlüsselte Adressen</string>
     <string name="home_network_never">Nur verschlüsselte Adressen</string>
     <string name="home_network_confirm">Bestätigen</string>

@@ -128,9 +128,19 @@ object Transfer {
             ?: throw IOException("unwritable")
     }
 
+    /**
+     * Removes what was shared, such as the last backup. Not when the share sheet closes: the app it went to may read it
+     * later, and that reading may even be what starts this app's process.
+     */
+    fun forgetShared(cacheDir: File) {
+        shareFolder(cacheDir).deleteRecursively()
+    }
+
+    private fun shareFolder(cacheDir: File) = File(cacheDir, "${LegacyData.OWN}-share")
+
     suspend fun shareIntent(context: Context, fileName: String, mime: String, content: String): Intent =
         withContext(Dispatchers.IO) {
-            val folder = File(context.cacheDir, "${LegacyData.OWN}-share").apply { mkdirs() }
+            val folder = shareFolder(context.cacheDir).apply { mkdirs() }
             folder.listFiles()?.forEach { it.delete() }
             val file = File(folder, fileName)
             file.writeText(content)
