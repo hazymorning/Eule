@@ -105,9 +105,9 @@ import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.ReadingWidth
 import io.github.hazymorning.malu.ui.theme.Space
-import kotlin.math.abs
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 /**
  * A screen of words and switches: on a tablet or a phone on its side it keeps to [ReadingWidth] in the middle, and

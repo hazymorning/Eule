@@ -67,10 +67,10 @@ data class Palette(
 )
 
 /**
- * The app's own light design. It has no color of its own: [monochrome] gives the accent, a toast's action and the
- * editor's tags and placeholders the ink, on every screen.
+ * What the app's own designs take from neither the Malu tones nor the ink: danger, warning, the editor's colors and how
+ * far cards stand out.
  */
-internal val Light = Palette(
+private val LightBase = Palette(
     canvas = Color(0xFFFFFFFF),
     surface = Color(0xFFF0F3F8),
     raised = Color(0xFFFFFFFF),
@@ -97,10 +97,9 @@ internal val Light = Palette(
     codePlaceholder = Color.Unspecified,
     cardElevation = Elevation.card,
     isDark = false,
-).monochrome()
+)
 
-/** The app's own dark design, in ink as [Light] is. */
-internal val Dark = Palette(
+private val DarkBase = Palette(
     canvas = Color(0xFF131314),
     surface = Color(0xFF1F2023),
     raised = Color(0xFF2A2B2F),
@@ -127,7 +126,38 @@ internal val Dark = Palette(
     codePlaceholder = Color.Unspecified,
     cardElevation = Elevation.none,
     isDark = true,
-).monochrome()
+)
+
+/** The tones of the Malu style's dashboard, as its stylesheet gives them to the app. */
+internal val MaluLook = DashboardLook(
+    page = 0xFFF7F5F1.toInt(),
+    surface = 0xFFEFEAE2.toInt(),
+    raised = 0xFFFFFFFF.toInt(),
+    ink = 0xFF1F1D1A.toInt(),
+    inkMuted = 0xFF66615A.toInt(),
+    radius = 24f,
+    dark = false,
+)
+
+internal val MaluNightLook = DashboardLook(
+    page = 0xFF1A1918.toInt(),
+    surface = 0xFF252422.toInt(),
+    raised = 0xFF312E2A.toInt(),
+    ink = 0xFFE4DFD8.toInt(),
+    inkMuted = 0xFF9C968D.toInt(),
+    radius = 24f,
+    dark = true,
+)
+
+/**
+ * The app's own light design: the Malu tones, which the splash already shows and the recommended dashboard keeps. It has
+ * no color of its own: [monochrome] gives the accent, a toast's action and the editor's tags and placeholders the ink,
+ * on every screen.
+ */
+internal val Light = checkNotNull(paletteOf(MaluLook)).monochrome()
+
+/** The app's own dark design, in ink as [Light] is. */
+internal val Dark = checkNotNull(paletteOf(MaluNightLook)).monochrome()
 
 private fun Palette.scheme(): ColorScheme {
     val base = if (isDark) darkColorScheme() else lightColorScheme()
@@ -312,17 +342,19 @@ private fun paletteOf(look: DashboardLook): Palette? {
     // What is chosen lifts above its track: at night, a derived raised tone below the track swaps with it.
     val (sunken, raised) =
         if (darkTones && look.raised == null && track.lightness() > lift.lightness()) lift to track else track to lift
+    // Second lines, hints and glyphs lie on all four tones, and must read on each of them.
+    val grounds = listOf(canvas, surface, raised, sunken)
     val inkMuted = look.inkMuted?.let(::Color)
-        ?.takeIf { muted -> listOf(canvas, surface, raised, sunken).all { contrast(muted, it) >= INK_CONTRAST } }
-        ?: readable(ink, canvas, MUTED_SHARE, MUTED_CONTRAST)
-    return (if (darkTones) Dark else Light).copy(
+        ?.takeIf { muted -> grounds.all { contrast(muted, it) >= MUTED_CONTRAST } }
+        ?: readable(ink, grounds, MUTED_SHARE, MUTED_CONTRAST)
+    return (if (darkTones) DarkBase else LightBase).copy(
         canvas = canvas,
         surface = surface,
         raised = raised,
         sunken = sunken,
         ink = ink,
         inkMuted = inkMuted,
-        inkFaint = readable(inkMuted, canvas, FAINT_SHARE, FAINT_CONTRAST),
+        inkFaint = readable(inkMuted, grounds, FAINT_SHARE, FAINT_CONTRAST),
         toast = if (darkTones) lerp(raised, ink, TOAST_SHARE) else lerp(ink, canvas, TOAST_SHARE),
         onToast = if (darkTones) ink else canvas,
     )
@@ -360,9 +392,10 @@ private fun apart(start: Color, toward: Color, others: List<Color>, from: Int = 
 
 private fun Color.standsApartFrom(others: List<Color>): Boolean = others.all { abs(it.lightness() - lightness()) >= APART }
 
-private fun readable(from: Color, background: Color, share: Float, contrast: Float): Color =
-    (SHARES downTo 1).map { lerp(from, background, share * it / SHARES) }
-        .firstOrNull { contrast(it, background) >= contrast } ?: from
+/** [from] moved toward the first of [grounds] as far as it still reads on all of them, or [from] itself. */
+private fun readable(from: Color, grounds: List<Color>, share: Float, contrast: Float): Color =
+    (SHARES downTo 1).map { lerp(from, grounds.first(), share * it / SHARES) }
+        .firstOrNull { tone -> grounds.all { contrast(tone, it) >= contrast } } ?: from
 
 /** Perceived lightness from 0 to 1: Oklab's L, which Compose keeps in the red component. */
 private fun Color.lightness(): Float = convert(ColorSpaces.Oklab).red

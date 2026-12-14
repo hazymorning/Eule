@@ -88,7 +88,9 @@ import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.StateMessage
 import io.github.hazymorning.malu.ui.Toasts
 import io.github.hazymorning.malu.ui.blocks.NameDialog
+import io.github.hazymorning.malu.ui.theme.Dark
 import io.github.hazymorning.malu.ui.theme.Icons
+import io.github.hazymorning.malu.ui.theme.Light
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.SettingsTheme
@@ -97,7 +99,6 @@ import io.github.hazymorning.malu.web.PageBuilder
 import io.github.hazymorning.malu.web.PageFonts
 import io.github.hazymorning.malu.web.PageHost
 import io.github.hazymorning.malu.web.PageProblem
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -108,6 +109,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlin.math.roundToInt
 
 @Composable
 fun DashboardScreen(
@@ -376,7 +378,8 @@ fun DashboardScreen(
     val palette = MaluTheme.palette
     val base = pageColor ?: palette.canvas.toArgb()
     val lightPage = ColorUtils.calculateLuminance(base) > 0.5
-    val barInk = if (lightPage) palette.ink else Color(0xFFE3E3E3)
+    // The bar lies on the page, so its words follow the page, whatever the system shows.
+    val barInk = if (lightPage) Light.ink else Dark.ink
     val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
     val dashboardShown = host != null && !hidden && !empty
 

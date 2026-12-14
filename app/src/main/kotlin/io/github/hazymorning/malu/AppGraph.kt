@@ -46,10 +46,6 @@ import io.github.hazymorning.malu.ha.normalizeServerUrl
 import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.web.Following
 import io.github.hazymorning.malu.web.StorageCarry
-import java.io.File
-import java.io.IOException
-import java.time.Duration
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -78,6 +74,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.OkHttpClient
 import okhttp3.Response
+import java.io.File
+import java.io.IOException
+import java.time.Duration
+import java.util.concurrent.TimeUnit
 
 /** How the dashboard starts, asked once after the first login. */
 sealed interface Setup {

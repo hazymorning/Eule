@@ -49,12 +49,12 @@ import io.github.hazymorning.malu.ui.PageHeader
 import io.github.hazymorning.malu.ui.StateMessage
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
-import java.io.ByteArrayInputStream
-import java.util.UUID
-import kotlin.math.roundToInt
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.ByteArrayInputStream
+import java.util.UUID
+import kotlin.math.roundToInt
 
 private enum class LoginPhase { LOADING, SHOWN, SIGNING_IN, PAGE_FAILED, REJECTED, FAILED }
 

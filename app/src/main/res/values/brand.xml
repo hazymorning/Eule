@@ -2,7 +2,7 @@
 <resources>
     <color name="brand_night">#FF15272A</color>
     <color name="brand_cream">#FFEAEBE1</color>
-    <color name="canvas">#FFFFFFFF</color>
+    <color name="canvas">#FFF7F5F1</color>
     <!-- The page of the Malu style's dashboard, which the start screen gives way to. -->
     <color name="page">#FFF7F5F1</color>
     <string name="app_name" translatable="false">Malu</string>

@@ -186,7 +186,7 @@ object Radius {
     val extraSmall = 10.dp
     val small = 14.dp
     val medium = 20.dp
-    val large = 26.dp
+    val large = 24.dp
     val extraLarge = 30.dp
 
     /** A text field. */

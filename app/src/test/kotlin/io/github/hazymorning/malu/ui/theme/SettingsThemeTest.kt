@@ -6,7 +6,7 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
-import io.github.hazymorning.malu.data.DashboardLook
+import io.github.hazymorning.malu.content.MaluStyle
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -17,30 +17,19 @@ import kotlin.math.max
 import kotlin.math.min
 
 class SettingsThemeTest {
-    private val day = DashboardLook(
-        page = 0xFFF7F5F1.toInt(),
-        surface = 0xFFEFEAE2.toInt(),
-        raised = 0xFFFFFFFF.toInt(),
-        ink = 0xFF1F1D1A.toInt(),
-        inkMuted = 0xFF66615A.toInt(),
-        radius = 24f,
-        dark = false,
-    )
-    private val night = DashboardLook(
-        page = 0xFF1A1918.toInt(),
-        surface = 0xFF252422.toInt(),
-        raised = 0xFF312E2A.toInt(),
-        ink = 0xFFE4DFD8.toInt(),
-        inkMuted = 0xFF9C968D.toInt(),
-        radius = 24f,
-        dark = true,
-    )
+    private val day = MaluLook
+    private val night = MaluNightLook
 
-    // Grays just below and just above a contrast of 3, on the day's page and on its darkest tone, the track of a choice.
+    // Grays just below and just above a contrast of 3 on the day's page.
     private val faint = Color(0xFF909090)
     private val readable = Color(0xFF8C8C8C)
-    private val faintOnTrack = Color(0xFF808080)
-    private val readableOnTrack = Color(0xFF7D7D7D)
+
+    // Grays just below and just above a contrast of 4.5 on the day's darkest tone, the track of a choice.
+    private val quietBelow = Color(0xFF646464)
+    private val quietAbove = Color(0xFF636363)
+
+    // A gray that reads at 3:1 and more on every tone of the day, but not at 4.5:1.
+    private val onlyThree = Color(0xFF7C7C7C)
 
     private fun Color.lightness() = convert(ColorSpaces.Oklab).red
 
@@ -67,11 +56,57 @@ class SettingsThemeTest {
         assertApart(palette.accentSoft, palette.surface)
     }
 
+    /** Second lines read at 4.5:1 on every tone they lie on, and what is faint, such as a placeholder, at 3:1. */
+    private fun assertReadable(palette: Palette) {
+        for (tone in listOf(palette.canvas, palette.surface, palette.raised, palette.sunken)) {
+            assertTrue("${palette.inkMuted} on $tone", contrast(palette.inkMuted, tone) >= 4.5f)
+            assertTrue("${palette.inkFaint} on $tone", contrast(palette.inkFaint, tone) >= 3f)
+        }
+    }
+
     private fun assertOwnCodeColors(own: Palette, palette: Palette) {
         assertEquals(own.codeNumber, palette.codeNumber)
         assertEquals(own.codeString, palette.codeString)
         assertEquals(own.codeAttribute, palette.codeAttribute)
         assertEquals(own.codeComment, palette.codeComment)
+    }
+
+    @Test
+    fun theAppsOwnTonesAreTheMaluTones() {
+        val expected = mapOf(
+            Light to listOf(0xFFF7F5F1, 0xFFEFEAE2, 0xFFFFFFFF, 0xFFE3DFD7, 0xFF1F1D1A, 0xFF66615A, 0xFF817D76),
+            Dark to listOf(0xFF1A1918, 0xFF252422, 0xFF312E2A, 0xFF131211, 0xFFE4DFD8, 0xFF9C968D, 0xFF7F7B73),
+        )
+        for ((palette, tones) in expected) {
+            val actual = with(palette) { listOf(canvas, surface, raised, sunken, ink, inkMuted, inkFaint) }
+            assertEquals(tones.map { Color(it) }, actual)
+            assertReadable(palette)
+        }
+        assertEquals(Light, settingsPalette(MaluLook, dark = false))
+        assertEquals(Dark, settingsPalette(MaluNightLook, dark = true))
+        // The corners are the Malu style's too, so that the first screens and the settings above it match.
+        assertEquals(MaluShapes, settingsShapes(MaluLook.radius))
+    }
+
+    @Test
+    fun theMaluTonesAreTheOnesItsStylesheetGivesTheApp() {
+        val css = MaluStyle.STYLESHEET
+        val night = css.substring(css.indexOf("@media (prefers-color-scheme: dark)"))
+        val day = css.substring(0, css.indexOf("@media"))
+        // The app reads the --malu- properties; each names one of the stylesheet's own.
+        val given = Regex("""--malu-([a-z-]+): var\(--([a-z-]+)\);""").findAll(css).associate { it.groupValues[1] to it.groupValues[2] }
+        fun value(block: String, role: String): String =
+            checkNotNull(Regex("""--${given.getValue(role)}: ([^;]+);""").find(block)) { "no ${given[role]}" }.groupValues[1]
+        fun color(block: String, role: String) = (0xFF000000 or value(block, role).removePrefix("#").toLong(16)).toInt()
+        for ((look, block) in listOf(MaluLook to day, MaluNightLook to night)) {
+            assertEquals(color(block, "page"), look.page)
+            assertEquals(color(block, "surface"), look.surface)
+            assertEquals(color(block, "raised"), look.raised)
+            assertEquals(color(block, "ink"), look.ink)
+            assertEquals(color(block, "ink-muted"), look.inkMuted)
+        }
+        assertEquals(value(day, "radius").removeSuffix("px").toFloat(), MaluLook.radius)
+        assertEquals(MaluLook.radius, MaluNightLook.radius)
     }
 
     @Test
@@ -96,7 +131,7 @@ class SettingsThemeTest {
             assertMonochrome(palette)
             for (tone in listOf(palette.canvas, palette.surface, palette.raised)) assertApart(palette.sunken, tone)
             assertTrue(palette.inkFaint.lightness() in min(palette.inkMuted.lightness(), palette.canvas.lightness())..max(palette.inkMuted.lightness(), palette.canvas.lightness()))
-            assertTrue(contrast(palette.inkFaint, palette.canvas) >= 3f)
+            assertReadable(palette)
             assertTrue(contrast(palette.onToast, palette.toast) >= 4.5f)
             assertEquals(look.dark, palette.isDark)
             assertEquals(own.cardElevation, palette.cardElevation)
@@ -171,10 +206,14 @@ class SettingsThemeTest {
             }
         }
         val track = settingsPalette(day, dark = false).sunken
-        assertTrue(contrast(faintOnTrack, track) < 3f && contrast(readableOnTrack, track) >= 3f)
-        assertTrue(contrast(faintOnTrack, Color(day.page!!)) >= 3f)
-        assertNotEquals(faintOnTrack, settingsPalette(day.copy(inkMuted = faintOnTrack.toArgb()), dark = false).inkMuted)
-        assertEquals(readableOnTrack, settingsPalette(day.copy(inkMuted = readableOnTrack.toArgb()), dark = false).inkMuted)
+        assertTrue(contrast(quietBelow, track) < 4.5f && contrast(quietAbove, track) >= 4.5f)
+        assertTrue(contrast(quietBelow, Color(day.page!!)) >= 4.5f)
+        assertNotEquals(quietBelow, settingsPalette(day.copy(inkMuted = quietBelow.toArgb()), dark = false).inkMuted)
+        assertEquals(quietAbove, settingsPalette(day.copy(inkMuted = quietAbove.toArgb()), dark = false).inkMuted)
+        // Second lines are small: 3:1 on every tone is not enough for them.
+        val tones = with(settingsPalette(day, dark = false)) { listOf(canvas, surface, raised, sunken) }
+        assertTrue(tones.all { contrast(onlyThree, it) >= 3f } && contrast(onlyThree, Color(day.page!!)) < 4.5f)
+        assertEquals(settingsPalette(day.copy(inkMuted = null), dark = false), settingsPalette(day.copy(inkMuted = onlyThree.toArgb()), dark = false))
         assertEquals(Color(day.inkMuted!!), settingsPalette(day, dark = false).inkMuted)
         assertEquals(Color(night.inkMuted!!), settingsPalette(night, dark = true).inkMuted)
     }
@@ -206,6 +245,7 @@ class SettingsThemeTest {
         assertTrue(contrast(dark.inkMuted, dark.canvas) >= 4.5f)
         for (palette in listOf(light, dark)) {
             for (tone in listOf(palette.canvas, palette.surface, palette.raised)) assertApart(palette.sunken, tone)
+            assertReadable(palette)
         }
     }
 
@@ -238,7 +278,8 @@ class SettingsThemeTest {
         assertEquals(RoundedCornerShape(18.dp), FieldShape)
         assertEquals(FieldShape, fieldShape(MaluShapes))
         assertEquals(FieldShape, fieldShape(settingsShapes(null)))
-        assertEquals(RoundedCornerShape(20.dp), fieldShape(settingsShapes(24f)))
+        assertEquals(FieldShape, fieldShape(settingsShapes(24f)))
+        assertEquals(RoundedCornerShape(12.dp), fieldShape(settingsShapes(16f)))
         assertEquals(RoundedCornerShape(0.dp), fieldShape(settingsShapes(0f)))
     }
 }
