@@ -55,8 +55,9 @@ jobs:
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
       - name: Fetch the build's plugins
-        # The plugin repositories are flaky; retry before failing.
-        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
+        # The plugin repositories are flaky; retry before failing. A retry asks them again, as Gradle
+        # otherwise keeps the miss of the try before and fails at once.
+        run: for attempt in 1 2 3; do ./gradlew -q help ${again:+--refresh-dependencies} && exit 0; again=1; sleep 30; done; exit 1
       - name: Spacing roles, lint, format tests, connection tests
         run: ./gradlew --stacktrace designCheck lintDebug jsTest testDebugUnitTest
       - name: Keep the reports
@@ -90,8 +91,9 @@ jobs:
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Fetch the build's plugins
-        # The plugin repositories are flaky; retry before failing.
-        run: for attempt in 1 2 3; do ./gradlew -q help && exit 0; sleep 30; done; exit 1
+        # The plugin repositories are flaky; retry before failing. A retry asks them again, as Gradle
+        # otherwise keeps the miss of the try before and fails at once.
+        run: for attempt in 1 2 3; do ./gradlew -q help ${again:+--refresh-dependencies} && exit 0; again=1; sleep 30; done; exit 1
       - name: Build the release
         run: ./gradlew assembleRelease
       - id: hash
