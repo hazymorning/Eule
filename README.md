@@ -109,4 +109,4 @@ Malu is built with the help of AI. And because a module is just HTML, AI is also
 
 ## Open source
 
-Malu is free and open source and will stay that way. If you'd like to help with it, pull requests are very welcome, and so are ideas, questions and bug reports in the [discussions](https://github.com/hazymorning/Malu/discussions). It's also great if you share a module or a whole dashboard that you made. For bigger changes it's best to start a discussion first, so that nobody does work for nothing.
+Malu is free and open source and will stay that way. If you'd like to help with it, pull requests are very welcome, and so are ideas and questions in the [discussions](https://github.com/hazymorning/Malu/discussions). It's also great if you share a module or a whole dashboard that you made. For bigger changes it's best to start a discussion first, so that nobody does work for nothing.
