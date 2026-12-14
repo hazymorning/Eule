@@ -16,10 +16,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -30,7 +28,6 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
@@ -45,7 +42,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHostState
@@ -86,18 +82,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.design.Elevation
 import io.github.hazymorning.malu.design.Gestures
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
-import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.ReadingWidth
-import io.github.hazymorning.malu.ui.theme.Space
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -114,153 +106,6 @@ fun ReadingColumn(content: @Composable () -> Unit) {
     ) {
         Box(Modifier.widthIn(max = ReadingWidth).fillMaxSize()) { content() }
     }
-}
-
-@Composable
-fun Header(
-    title: String,
-    onBack: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    actions: @Composable RowScope.() -> Unit = {},
-) {
-    Column(modifier.fillMaxWidth().statusBarsPadding().padding(top = Space.s)) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = Space.s),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (onBack != null) {
-                IconButton(onClick = onBack) {
-                    Icon(Icons.Back, contentDescription = stringResource(R.string.action_back))
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            actions()
-        }
-        Text(
-            title,
-            style = MaterialTheme.typography.headlineMedium,
-            modifier = Modifier
-                .padding(start = Space.screen, end = Space.screen, top = Space.s)
-                .semantics { heading() },
-        )
-        if (subtitle != null) {
-            Text(
-                subtitle,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaluTheme.palette.inkMuted,
-                modifier = Modifier.padding(start = Space.screen, end = Space.screen, top = Space.s),
-            )
-        }
-        Spacer(Modifier.size(Space.xl))
-    }
-}
-
-@Composable
-fun Card(
-    modifier: Modifier = Modifier,
-    onClick: (() -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val palette = MaluTheme.palette
-    val shape = MaterialTheme.shapes.large
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            modifier = modifier,
-            shape = shape,
-            color = palette.surface,
-            shadowElevation = palette.cardElevation,
-        ) { Column(content = content) }
-    } else {
-        Surface(modifier = modifier, shape = shape, color = palette.surface, shadowElevation = palette.cardElevation) {
-            Column(content = content)
-        }
-    }
-}
-
-@Composable
-fun ListRow(
-    title: String,
-    modifier: Modifier = Modifier,
-    subtitle: String? = null,
-    icon: ImageVector? = null,
-    onClick: (() -> Unit)? = null,
-    subtitleColor: Color? = null,
-    trailing: @Composable (() -> Unit)? = null,
-) {
-    val content: @Composable () -> Unit = {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = if (subtitle != null) 72.dp else 64.dp).padding(horizontal = Space.xl, vertical = Space.l),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, tint = MaluTheme.palette.inkMuted)
-                Spacer(Modifier.size(Space.l + Space.xs))
-            }
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Space.xs)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = subtitleColor ?: MaluTheme.palette.inkMuted)
-                }
-            }
-            if (trailing != null) {
-                Spacer(Modifier.size(Space.m))
-                trailing()
-            }
-        }
-    }
-    if (onClick != null) {
-        Surface(onClick = onClick, modifier = modifier, color = Color.Transparent) { content() }
-    } else {
-        Box(modifier) { content() }
-    }
-}
-
-@Composable
-fun NavRow(
-    title: String,
-    icon: ImageVector,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    value: String? = null,
-    subtitle: String? = null,
-) {
-    val palette = MaluTheme.palette
-    ListRow(
-        title = title,
-        subtitle = subtitle,
-        icon = icon,
-        onClick = onClick,
-        modifier = modifier,
-        trailing = {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Space.s)) {
-                if (value != null) {
-                    Text(
-                        value,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.inkMuted,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 168.dp),
-                    )
-                }
-                Icon(Icons.ChevronRight, contentDescription = null, tint = palette.inkFaint)
-            }
-        },
-    )
-}
-
-@Composable
-fun SectionTitle(text: String, modifier: Modifier = Modifier) {
-    Text(
-        text,
-        style = MaterialTheme.typography.titleSmall,
-        color = MaluTheme.palette.inkMuted,
-        modifier = modifier
-            .padding(start = Space.screen + Space.xs, end = Space.screen, top = Space.xl, bottom = Space.m)
-            .semantics { heading() },
-    )
 }
 
 /** The one main action of a screen. While [busy] it keeps its full color, shows a spinner and takes no taps. */

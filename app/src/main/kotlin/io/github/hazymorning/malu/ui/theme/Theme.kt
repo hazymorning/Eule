@@ -26,7 +26,6 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import io.github.hazymorning.malu.data.DashboardLook
 import io.github.hazymorning.malu.design.Elevation
 import io.github.hazymorning.malu.design.Radius
@@ -255,17 +254,6 @@ object Motion {
     fun <T> enter(): FiniteAnimationSpec<T> = tween(ENTER, easing = Settle)
 
     fun <T> exit(): FiniteAnimationSpec<T> = tween(EXIT, easing = FastOutLinearInEasing)
-}
-
-object Space {
-    val xs = 4.dp
-    val s = 8.dp
-    val m = 12.dp
-    val l = 16.dp
-    val xl = 24.dp
-    val xxl = 32.dp
-    val xxxl = 48.dp
-    val screen = 24.dp
 }
 
 /** Screens of words and switches keep to this width, a bottom sheet's, in the middle of a wider window. */
