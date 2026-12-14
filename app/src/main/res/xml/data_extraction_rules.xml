@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- The dashboard names the home's devices and rooms: it goes into the cloud only where the phone encrypts its backups. -->
 <data-extraction-rules>
-    <cloud-backup>
+    <cloud-backup disableIfNoEncryptionCapabilities="true">
         <include domain="file" path="malu/library.json" />
     </cloud-backup>
     <device-transfer>

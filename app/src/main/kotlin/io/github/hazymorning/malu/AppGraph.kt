@@ -139,6 +139,7 @@ class AppGraph(private val app: Application) {
         scope,
         File(app.cacheDir, "update"),
         apkInstaller::isOurs,
+        apkInstaller::isUpgrade,
         apkInstaller::install,
     )
 
@@ -245,6 +246,7 @@ class AppGraph(private val app: Application) {
             if (switched) {
                 stateCache.clear()
                 catalog.clear()
+                clearProxyCache()
             }
             switched
         }
@@ -397,13 +399,21 @@ class AppGraph(private val app: Application) {
 
     /** Where the refresh token may go, in order, each with the client to send it with. */
     private fun refreshTargets(base: HttpUrl, server: Server): List<Pair<HttpUrl, HaAuth>> {
-        val bases = AddressPolicy.refreshBases(base, server.candidates().filter(LocalAddress::allowed), atHome(server), refused())
+        val home = atHome(server)
+        val bases = AddressPolicy.refreshBases(base, usable(server, home), home, refused())
         val fallback = bases.any { !it.isHttps }
         return bases.map { it to if (fallback && it.isHttps) quickAuth else auth }
     }
 
     /** Whether the phone is on one of the server's home networks right now. */
     private fun atHome(server: Server): Boolean = networks.current()?.id?.let { it in server.homeNetworks } == true
+
+    /**
+     * The server's addresses Malu may use here. Away from home its http addresses are left out unasked, so that no
+     * name of the home's own goes to the DNS of someone else's network.
+     */
+    private fun usable(server: Server, home: Boolean): List<HttpUrl> =
+        server.candidates().filter { it.isHttps || home && LocalAddress.allowed(it) }
 
     /**
      * [base] refused the login over http. On a network that only looks like home it may be another server: on this
@@ -455,10 +465,12 @@ class AppGraph(private val app: Application) {
             awayState.value = false
             return@withContext emptyList()
         }
-        val all = server.candidates().filter(LocalAddress::allowed)
-        val usable = refused()?.takeIf { all.any { it.isHttps } }?.let { all - it } ?: all
-        AddressPolicy.candidates(usable, home = atHome(server), last = server.lastUrl?.toHttpUrlOrNull()).also {
-            awayState.value = it.isEmpty() && all.isNotEmpty()
+        val home = atHome(server)
+        val all = usable(server, home)
+        val tried = refused()?.takeIf { all.any { it.isHttps } }?.let { all - it } ?: all
+        AddressPolicy.candidates(tried, home = home, last = server.lastUrl?.toHttpUrlOrNull()).also {
+            // Nothing to try only because the server is reached over http, and that only at home.
+            awayState.value = it.isEmpty() && !home && server.candidates().any { url -> !url.isHttps }
         }
     }
 

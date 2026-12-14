@@ -81,7 +81,7 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
             }.sortedBy { it.id },
         )
         state.value = catalog
-        scope.launch(Dispatchers.IO) { json.tryWrite(catalog) }
+        scope.launch(Dispatchers.IO) { json.tryWrite(catalog.copy(entities = catalog.entities.map { it.forStorage() })) }
         return catalog
     }
 

@@ -2,8 +2,13 @@ package io.github.hazymorning.malu.ui.onboarding
 
 import android.annotation.SuppressLint
 import android.content.Intent
+import android.content.pm.ApplicationInfo
 import android.view.ViewGroup
+import android.webkit.ConsoleMessage
+import android.webkit.JsPromptResult
+import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebResourceResponse
@@ -176,6 +181,39 @@ private fun LoginPage(
                     settings.allowFileAccess = false
                     settings.allowContentAccess = false
                     settings.textZoom = (context.resources.configuration.fontScale * 100).roundToInt()
+                    // What the login page writes to its console may name the user or the server: outside a debug build
+                    // it stays out of the log.
+                    val debuggable = context.applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE != 0
+                    webChromeClient = object : WebChromeClient() {
+                        override fun onConsoleMessage(message: ConsoleMessage): Boolean = !debuggable
+
+                        // As without a WebChromeClient: the page's dialogs never show, so none can pose as the app's.
+                        override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+                            result.cancel()
+                            return true
+                        }
+
+                        override fun onJsConfirm(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+                            result.cancel()
+                            return true
+                        }
+
+                        override fun onJsPrompt(
+                            view: WebView,
+                            url: String?,
+                            message: String?,
+                            defaultValue: String?,
+                            result: JsPromptResult,
+                        ): Boolean {
+                            result.cancel()
+                            return true
+                        }
+
+                        override fun onJsBeforeUnload(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
+                            result.confirm()
+                            return true
+                        }
+                    }
                     webViewClient = object : WebViewClient() {
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                             val target = request.url.toString()

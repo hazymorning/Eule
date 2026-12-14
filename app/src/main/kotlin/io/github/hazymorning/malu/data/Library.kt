@@ -32,3 +32,18 @@ data class Library(val blocks: List<Block> = emptyList()) {
     fun enabled(kind: BlockKind): List<Block> = blocks.filter { it.kind == kind && it.enabled }
     operator fun get(id: String): Block? = blocks.firstOrNull { it.id == id }
 }
+
+// IDs go into the dashboard's markup and into the paths its scripts load from.
+private val SAFE_ID = Regex("[A-Za-z0-9_-]{1,64}")
+
+/**
+ * The blocks with a new ID wherever theirs is not a short run of letters, digits, dashes and underscores, or an earlier
+ * block holds it already. Backups and a library that Android restored were written outside the app.
+ */
+fun List<Block>.withSafeIds(): List<Block> {
+    val seen = HashSet<String>()
+    return map { block ->
+        val kept = SAFE_ID.matches(block.id) && seen.add(block.id)
+        if (kept) block else block.copy(id = UUID.randomUUID().toString()).also { seen += it.id }
+    }
+}

@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Android 10 and 11. The dashboard names the home's devices and rooms: it goes only into backups the phone encrypts,
+     and from phone to phone when the user moves to a new one. -->
 <full-backup-content>
-    <include domain="file" path="malu/library.json" />
+    <include domain="file" path="malu/library.json" requireFlags="clientSideEncryption" />
+    <include domain="file" path="malu/library.json" requireFlags="deviceToDeviceTransfer" />
 </full-backup-content>

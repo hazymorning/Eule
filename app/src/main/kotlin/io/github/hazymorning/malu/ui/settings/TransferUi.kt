@@ -79,6 +79,7 @@ fun rememberTransfer(graph: AppGraph, say: (String, String?, () -> Unit) -> Unit
         scope.launch {
             when (val imported = runCatching { Transfer.read(context, uri) }.getOrNull()) {
                 null -> message(resources.getString(R.string.import_unknown), null) {}
+                Imported.TooLarge -> message(resources.getString(R.string.import_too_large), null) {}
                 is Imported.Everything -> waiting.offer(uri, imported)
                 is Imported.Single -> {
                     val block = imported.block

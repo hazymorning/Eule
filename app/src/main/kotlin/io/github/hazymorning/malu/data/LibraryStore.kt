@@ -36,16 +36,18 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
     val saveFailed: StateFlow<Boolean> = unsaved.asStateFlow()
 
     fun load() {
-        val stored = json.read()
-        if (stored == null && json.exists()) {
+        val read = json.read()
+        if (read == null && json.exists()) {
             json.setAside("library-unreadable-${System.currentTimeMillis()}.json")
             unreadable.value = true
         }
-        written = stored
+        written = read
+        // Android may have restored the file from a backup, which is no safer than one the user imports.
+        val stored = read?.let { it.copy(blocks = it.blocks.withSafeIds()) }
         synchronized(early) {
             state.value = early.fold(stored ?: Library()) { library, transform -> transform(library) }
             isLoaded.value = true
-            if (early.isNotEmpty()) scheduleSave()
+            if (early.isNotEmpty() || stored != read) scheduleSave()
             early.clear()
         }
     }

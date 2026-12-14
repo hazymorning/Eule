@@ -138,6 +138,7 @@
     <string name="share_failed">Teilen hat nicht geklappt.</string>
     <string name="import_file">Datei importieren</string>
     <string name="import_unknown">Diese Datei kann Malu nicht importieren.</string>
+    <string name="import_too_large">Diese Datei ist zu groß für Malu.</string>
     <string name="import_single">%2$s „%1$s“ hinzugefügt</string>
     <string name="import_replaced">Bibliothek ersetzt</string>
     <string name="import_backup_title">Sicherung importieren</string>

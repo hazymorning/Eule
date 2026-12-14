@@ -17,6 +17,13 @@ class UpdateResultReceiver : BroadcastReceiver() {
         when (intent.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE)) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 val confirm = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_INTENT, Intent::class.java) ?: return
+                // Started from here, an intent acts for this app: it may open Android's installer, but none of the app's
+                // own screens, and it grants no access to the app's files.
+                if (aimsAt(confirm, app.packageName)) {
+                    updates.notInstalled(version)
+                    return
+                }
+                confirm.removeFlags(URI_GRANTS)
                 updates.confirm(version) {
                     try {
                         app.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -36,6 +43,13 @@ class UpdateResultReceiver : BroadcastReceiver() {
 
     companion object {
         private const val VERSION = "version"
+
+        private const val URI_GRANTS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION or
+            Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION or Intent.FLAG_GRANT_PREFIX_URI_PERMISSION
+
+        /** Whether [intent] names the package [own], itself or through the selector that would decide where it goes. */
+        private fun aimsAt(intent: Intent, own: String): Boolean =
+            listOfNotNull(intent, intent.selector).any { it.component?.packageName == own || it.`package` == own }
 
         fun pending(context: Context, session: Int, version: String): PendingIntent = PendingIntent.getBroadcast(
             context,

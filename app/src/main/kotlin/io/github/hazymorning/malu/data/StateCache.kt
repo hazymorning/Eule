@@ -38,7 +38,7 @@ class StateCache(file: File, private val entities: EntityStore, scope: Coroutine
 
     // A cache that cannot be written only costs the instant start; the app goes on.
     private fun write(cached: Cached) {
-        if (loaded) json.tryWrite(cached)
+        if (loaded) json.tryWrite(cached.copy(states = cached.states.mapValues { it.value.forStorage() }))
     }
 
     @Serializable

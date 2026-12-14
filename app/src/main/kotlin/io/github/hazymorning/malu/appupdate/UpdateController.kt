@@ -2,6 +2,7 @@ package io.github.hazymorning.malu.appupdate
 
 import androidx.annotation.StringRes
 import io.github.hazymorning.malu.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ensureActive
@@ -14,7 +15,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
@@ -54,6 +54,7 @@ class UpdateController(
     private val scope: CoroutineScope,
     private val folder: File,
     private val isOurs: (File) -> Boolean,
+    private val isUpgrade: (File) -> Boolean,
     private val installApk: (File, String) -> Unit,
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Unknown)
@@ -111,12 +112,13 @@ class UpdateController(
                         null
                     }
             _state.value = update
+            val refused = apk?.let { withContext(Dispatchers.IO) { refusal(it) } }
             if (apk == null) {
                 show(R.string.update_not_downloaded, update.version, retry(update))
-            } else if (!withContext(Dispatchers.IO) { isOurs(apk) }) {
+            } else if (refused != null) {
                 downloaded = null
                 withContext(Dispatchers.IO) { folder.deleteRecursively() }
-                show(R.string.update_not_ours, update.version)
+                show(refused, update.version)
             } else {
                 inFront.first { it }
                 try {
@@ -142,6 +144,14 @@ class UpdateController(
     }
 
     private fun retry(update: UpdateState.Available) = UpdateAction(R.string.update_try_again) { install(update) }
+
+    /** What keeps [apk] from replacing this app, as the message that says so; null where nothing does. */
+    @StringRes
+    private fun refusal(apk: File): Int? = when {
+        !isOurs(apk) -> R.string.update_not_ours
+        !isUpgrade(apk) -> R.string.update_not_newer
+        else -> null
+    }
 
     private fun show(@StringRes text: Int, version: String, action: UpdateAction? = null) = synchronized(this) {
         if (inFront.value) _messages.update { (it + UpdateMessage(text, version, action)).takeLast(MAX_MESSAGES) }
@@ -194,12 +204,13 @@ class UpdateController(
 
     private suspend fun fetchLatest(): UpdateState {
         _state.value = UpdateState.Checking
+        // This may run at every start: whatever GitHub answers, or however it fails, must not take the app down.
         val found =
             try {
                 latest()
-            } catch (_: IOException) {
-                UpdateState.Failed
-            } catch (_: SerializationException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 UpdateState.Failed
             }
         _state.update { if (it is UpdateState.Downloading) it else found }
@@ -210,7 +221,7 @@ class UpdateController(
         val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").build()
         http.value.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
-            val release = json.decodeFromString(Release.serializer(), response.body.string())
+            val release = json.decodeFromString(Release.serializer(), text(response.body))
             val version = release.tag.removePrefix("v")
             val apk = release.assets.firstOrNull { it.name.endsWith(".apk") }
             if (apk != null && isNewer(version, current)) {
@@ -241,6 +252,16 @@ class UpdateController(
                 parsed.pathSegments.take(RELEASE_PATH.size) == RELEASE_PATH
         }
 
+        // A release takes a few kilobytes; a longer answer is not read on, so that it cannot use up the memory.
+        fun text(body: ResponseBody): String {
+            val source = body.source()
+            if (body.contentLength() > MAX_RELEASE_BYTES || source.request(MAX_RELEASE_BYTES + 1)) {
+                throw IOException("Longer than any release")
+            }
+            return source.readUtf8()
+        }
+
+        const val MAX_RELEASE_BYTES = 1024L * 1024
         const val MAX_BYTES = 64L * 1024 * 1024
         const val BUFFER_BYTES = 64 * 1024
         const val PROGRESS_STEP = 0.02f

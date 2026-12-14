@@ -18,4 +18,14 @@
             <certificates src="system" />
         </trust-anchors>
     </domain-config>
+    <!-- Updates read the release from api.github.com and download it from github.com, which sends them on to its file
+         host: release-assets.githubusercontent.com now, objects.githubusercontent.com before. Only the system's CAs
+         vouch for these, over https only: a certificate the user added for a home server has no say over updates. -->
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="true">github.com</domain>
+        <domain includeSubdomains="true">githubusercontent.com</domain>
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </domain-config>
 </network-security-config>

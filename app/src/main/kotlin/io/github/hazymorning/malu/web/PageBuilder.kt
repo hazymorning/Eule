@@ -119,14 +119,15 @@ object PageBuilder {
             }
             append("<script id=\"malu-boot\" type=\"application/json\">").append(boot).append("</script>\n")
             append("<script src=\"/_malu/runtime.js\"></script>\n")
+            // IDs come from backups and library files too, so they are escaped as names are; the browser reads them back whole.
             for (script in scripts) {
-                append("<script defer src=\"").append(SCRIPT_PATH).append(script.id).append(".js?v=")
+                append("<script defer src=\"").append(SCRIPT_PATH).append(escape(script.id)).append(".js?v=")
                     .append(script.content.hashCode().toUInt()).append("\" data-script=\"").append(escape(script.name))
                     .append("\"></script>\n")
             }
             append("</head>\n<body>\n<main class=\"board\" data-malu-root>\n")
             for (module in modules) {
-                append("<section class=\"module\" id=\"module-").append(module.id).append("\" data-module=\"")
+                append("<section class=\"module\" id=\"module-").append(escape(module.id)).append("\" data-module=\"")
                     .append(escape(module.name)).append("\"></section>\n")
             }
             append("</main>\n</body>\n</html>\n")

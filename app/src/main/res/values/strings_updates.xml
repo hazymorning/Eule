@@ -19,5 +19,6 @@
     <string name="update_not_downloaded">Couldn’t download Malu %1$s</string>
     <string name="update_not_installed">Android didn’t install Malu %1$s</string>
     <string name="update_not_ours">Malu %1$s wasn’t installed: it isn’t signed like this app</string>
+    <string name="update_not_newer">Malu %1$s wasn’t installed: it isn’t newer than this app</string>
     <string name="update_no_installer">Couldn’t open Android’s installer for Malu %1$s</string>
 </resources>

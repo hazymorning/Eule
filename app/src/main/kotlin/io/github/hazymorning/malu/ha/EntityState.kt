@@ -5,6 +5,7 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
@@ -31,7 +32,19 @@ data class EntityState(
     val friendlyName: String get() = attribute("friendly_name") ?: entityId
 
     fun attribute(name: String): String? = (attributes[name] as? JsonPrimitive)?.contentOrNull
+
+    /**
+     * This entity as the phone may keep it: where a person, a tracker or a zone such as home is stays in memory. The
+     * names stay, with no value, for completion and the AI template.
+     */
+    fun forStorage(): EntityState = if (attributes.keys.none { it in WHEREABOUTS }) {
+        this
+    } else {
+        copy(attributes = JsonObject(attributes.mapValues { (name, value) -> if (name in WHEREABOUTS) JsonNull else value }))
+    }
 }
+
+private val WHEREABOUTS = setOf("latitude", "longitude", "gps_accuracy", "altitude", "vertical_accuracy", "course", "speed")
 
 /** Home Assistant's own rule for entity IDs; it refuses a whole subscription for one ID that breaks it. */
 val EntityIdPattern = Regex("^(?!.+__)(?!_)[0-9a-z_]+(?<!_)\\.(?!_)[0-9a-z_]+(?<!_)$")

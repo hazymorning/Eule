@@ -19,5 +19,6 @@
     <string name="update_not_downloaded">Malu %1$s konnte nicht heruntergeladen werden</string>
     <string name="update_not_installed">Android hat Malu %1$s nicht installiert</string>
     <string name="update_not_ours">Malu %1$s wurde nicht installiert: Die Signatur passt nicht zu dieser App</string>
+    <string name="update_not_newer">Malu %1$s wurde nicht installiert: Die Version ist nicht neuer als die installierte</string>
     <string name="update_no_installer">Der Android-Installer ließ sich für Malu %1$s nicht öffnen</string>
 </resources>
