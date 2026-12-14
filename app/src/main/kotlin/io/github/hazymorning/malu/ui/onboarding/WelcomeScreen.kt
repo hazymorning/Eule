@@ -1,7 +1,6 @@
 package io.github.hazymorning.malu.ui.onboarding
 
 import androidx.compose.animation.animateContentSize
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -40,12 +39,10 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -59,6 +56,7 @@ import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.BandRow
+import io.github.hazymorning.malu.ui.BrandMark
 import io.github.hazymorning.malu.ui.Field
 import io.github.hazymorning.malu.ui.PrimaryButton
 import io.github.hazymorning.malu.ui.SettingsGroup
@@ -168,12 +166,7 @@ fun WelcomeContent(
             .padding(top = Spacing.top, bottom = Spacing.section),
         verticalArrangement = Arrangement.spacedBy(Spacing.section),
     ) {
-        Image(
-            painterResource(R.drawable.brand_mark),
-            contentDescription = null,
-            colorFilter = ColorFilter.tint(palette.ink),
-            modifier = Modifier.size(Sizes.mark),
-        )
+        BrandMark(Sizes.mark)
         Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
             Text(
                 stringResource(R.string.welcome_title),

@@ -2,7 +2,6 @@ package io.github.hazymorning.malu.ui.onboarding
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,11 +28,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
@@ -146,12 +143,6 @@ fun StartChoice(
 private fun Question(setup: Setup, importing: Boolean, onMalu: () -> Unit, onEmpty: () -> Unit) {
     val palette = MaluTheme.palette
     val building = setup is Setup.Building
-    Image(
-        painterResource(R.drawable.brand_mark),
-        contentDescription = null,
-        colorFilter = ColorFilter.tint(palette.ink),
-        modifier = Modifier.size(Sizes.mark),
-    )
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
         Text(
             stringResource(R.string.setup_title),

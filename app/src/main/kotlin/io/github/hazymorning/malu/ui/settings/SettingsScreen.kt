@@ -4,13 +4,9 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.os.PersistableBundle
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -21,16 +17,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
@@ -40,11 +32,11 @@ import io.github.hazymorning.malu.content.MaluStyle
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.Library
 import io.github.hazymorning.malu.data.ThemeChoice
-import io.github.hazymorning.malu.design.Spacing
-import io.github.hazymorning.malu.design.TypeTokens
+import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.ha.ConnectionStatus
 import io.github.hazymorning.malu.ui.BandRow
 import io.github.hazymorning.malu.ui.GroupedPage
+import io.github.hazymorning.malu.ui.QuietBrandMark
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.SettingsGroup
 import io.github.hazymorning.malu.ui.theme.Appearance
@@ -77,7 +69,7 @@ fun SettingsScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> U
         title = stringResource(R.string.settings_title),
         onBack = onBack,
         toasts = toasts,
-        foot = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { SignOff() } },
+        foot = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { QuietBrandMark(Sizes.signOff) } },
     ) {
         SettingsGroup {
             band {
@@ -191,38 +183,6 @@ private fun countLine(library: Library, kind: BlockKind): String {
         aside == 0 -> stringResource(R.string.blocks_in_use, used)
         kind == BlockKind.MODULE -> stringResource(R.string.cards_in_use_hidden, used, aside)
         else -> stringResource(R.string.blocks_in_use_off, used, aside)
-    }
-}
-
-// The lettering is drawn exactly as wide as the by-line below it, whatever size the phone sets its type in.
-@Composable
-private fun SignOff(modifier: Modifier = Modifier) {
-    val palette = MaluTheme.palette
-    val wordmark = painterResource(R.drawable.brand_wordmark)
-    Layout(
-        content = {
-            Image(
-                painter = wordmark,
-                contentDescription = stringResource(R.string.app_name),
-                colorFilter = ColorFilter.tint(palette.inkMuted),
-                modifier = Modifier.aspectRatio(wordmark.intrinsicSize.width / wordmark.intrinsicSize.height),
-            )
-            Text(
-                stringResource(R.string.settings_by),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = TypeTokens.signatureSize, lineHeight = TypeTokens.signatureLine),
-                color = palette.inkFaint,
-                maxLines = 1,
-            )
-        },
-        modifier = modifier,
-    ) { (name, by), constraints ->
-        val line = by.measure(constraints.copy(minWidth = 0, minHeight = 0))
-        val lettering = name.measure(Constraints.fixedWidth(line.width))
-        val gap = Spacing.signature.roundToPx()
-        layout(line.width, lettering.height + gap + line.height) {
-            lettering.place(0, 0)
-            line.place(0, lettering.height + gap)
-        }
     }
 }
 

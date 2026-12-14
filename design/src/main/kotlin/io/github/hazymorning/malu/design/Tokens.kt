@@ -74,9 +74,6 @@ object Spacing {
     /** Before and after the sign-off, and at the end of every page of groups. */
     val foot = 48.dp
 
-    /** From the wordmark to its by-line. */
-    val signature = 8.dp
-
     /** Above the first thing on a page without a top bar. */
     val top = 48.dp
 
@@ -164,8 +161,11 @@ object Sizes {
     /** A line between two panes. */
     val hairline = 1.dp
 
-    /** The Malu mark above a welcome. */
-    val mark = 64.dp
+    /** The height of the Malu mark above the welcome. */
+    val mark = 48.dp
+
+    /** The height of the Malu mark that ends the settings: wide enough for its door knob, which the logo asks 48 dp for. */
+    val signOff = 32.dp
 
     /** Room the dashboard keeps at its top for the bar of edit mode, below the status bar. */
     val editRoom = 84.dp
@@ -238,10 +238,6 @@ object TypeTokens {
     val labelLine = 20.sp
     val codeSize = 14.sp
     val codeLine = 22.sp
-
-    /** The by-line under the wordmark. */
-    val signatureSize = 10.sp
-    val signatureLine = 14.sp
 
     val tracking = 0.sp
     val bodyTracking = 0.1.sp
