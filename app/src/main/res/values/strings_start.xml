@@ -5,11 +5,10 @@
     <string name="login_subtitle">To Home\u00A0Assistant at %1$s</string>
     <!-- The start after the first login -->
     <string name="setup_title">How do you want to start?</string>
-    <string name="setup_concept">You can design everything yourself, but you don’t have to.</string>
+    <string name="setup_concept">Your dashboard is made of cards you can change at any time.</string>
     <string name="setup_malu">Malu dashboard</string>
     <string name="setup_recommended">Recommended</string>
     <string name="setup_skip_line">Add cards yourself</string>
-    <string name="setup_later">You can load the Malu dashboard any time in Settings.</string>
     <string name="setup_connecting">Connecting to Home\u00A0Assistant</string>
     <string name="setup_building">Building</string>
     <!-- Right after the start -->

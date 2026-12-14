@@ -197,7 +197,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                 !ready -> item(key = "loading") {
                     StateMessage(
                         title = stringResource(R.string.library_loading),
-                        message = stringResource(R.string.library_loading_message),
                         loading = true,
                         modifier = Modifier.heightIn(min = 360.dp),
                     )

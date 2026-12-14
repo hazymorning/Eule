@@ -109,7 +109,6 @@ fun EditorScreen(graph: AppGraph, id: String, onBack: () -> Unit) {
     when {
         !ready -> StateMessage(
             title = stringResource(R.string.library_loading),
-            message = stringResource(R.string.library_loading_message),
             loading = true,
         )
         block == null -> StateMessage(

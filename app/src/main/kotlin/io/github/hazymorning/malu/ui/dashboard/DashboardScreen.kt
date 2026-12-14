@@ -560,7 +560,6 @@ internal fun DashboardEmpty(building: Boolean, onAdd: () -> Unit, onLoad: () -> 
     } else {
         StateMessage(
             title = stringResource(R.string.dashboard_empty_title),
-            message = stringResource(R.string.dashboard_empty_message),
             icon = Icons.Modules,
             action = stringResource(R.string.dashboard_empty_action) to onAdd,
             secondary = stringResource(R.string.examples_use) to onLoad,

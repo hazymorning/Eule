@@ -16,7 +16,7 @@
     <string name="action_undo">Rückgängig</string>
 
     <string name="welcome_title">Willkommen bei Malu</string>
-    <string name="welcome_message">Ein Dashboard für dein Home\u00A0Assistant. Gestalte es selbst oder nimm ein fertiges.</string>
+    <string name="welcome_message">Ein Dashboard für dein Home\u00A0Assistant.</string>
     <string name="welcome_found">Im Heimnetz gefunden</string>
     <string name="welcome_searching">Home\u00A0Assistant wird im Heimnetz gesucht</string>
     <string name="welcome_nothing_found">Im Heimnetz nichts gefunden</string>
@@ -33,7 +33,6 @@
 
     <string name="login_title">Anmelden</string>
     <string name="login_signing_in">Anmeldung läuft</string>
-    <string name="login_signing_in_message">Einen Moment.</string>
     <string name="login_page_failed">Die Anmeldeseite lädt nicht</string>
     <string name="login_page_failed_message">Ist Home Assistant erreichbar? Versuche es noch einmal.</string>
     <string name="login_rejected">Anmeldung abgebrochen</string>
@@ -52,7 +51,6 @@
     <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
     <string name="webview_missing_action">Im Play Store öffnen</string>
     <string name="dashboard_empty_title">Noch keine Karten</string>
-    <string name="dashboard_empty_message">Füge deine erste Karte hinzu oder nimm das fertige Malu-Dashboard.</string>
     <string name="dashboard_empty_action">Karte hinzufügen</string>
 
     <string name="problem_entity">%1$s gibt es in Home Assistant nicht.</string>
@@ -150,7 +148,7 @@
     </plurals>
 
     <string name="status_connected">Verbunden mit %1$s</string>
-    <string name="status_connecting">Verbindet …</string>
+    <string name="status_connecting">Wird verbunden</string>
     <string name="status_offline">Nicht verbunden</string>
     <string name="status_login_required">Anmeldung nötig</string>
     <string name="status_idle">Pausiert</string>
@@ -200,8 +198,7 @@
 
     <string name="library_unreadable">Die Bibliothek ließ sich nicht lesen</string>
     <string name="library_unreadable_message">Malu hat neu begonnen und die alte Datei aufbewahrt. Mit einer Sicherung holst du alles zurück.</string>
-    <string name="library_loading">Bibliothek wird geöffnet</string>
-    <string name="library_loading_message">Einen Moment.</string>
+    <string name="library_loading">Wird geöffnet</string>
 
     <string name="block_deleted">%1$s gelöscht</string>
     <string name="block_copy_name">%1$s (Kopie)</string>

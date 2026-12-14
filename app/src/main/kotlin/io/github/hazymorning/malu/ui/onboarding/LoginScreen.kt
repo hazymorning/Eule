@@ -135,7 +135,6 @@ fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: (
                 LoginPhase.SIGNING_IN -> Surface(Modifier.fillMaxSize(), color = palette.canvas) {
                     StateMessage(
                         title = stringResource(R.string.login_signing_in),
-                        message = stringResource(R.string.login_signing_in_message),
                         loading = true,
                     )
                 }

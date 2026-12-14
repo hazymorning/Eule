@@ -192,11 +192,5 @@ private fun Question(setup: Setup, importing: Boolean, onMalu: () -> Unit, onEmp
             onClick = onEmpty,
             modifier = Modifier.testTag("start-empty"),
         )
-        Text(
-            stringResource(R.string.setup_later),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.inkMuted,
-            modifier = Modifier.padding(horizontal = Spacing.inset),
-        )
     }
 }
