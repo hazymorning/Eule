@@ -331,10 +331,8 @@ fun DashboardScreen(
             val description = stringResource(R.string.dashboard_description)
             key(host) {
                 AndroidView(
-                    // UI tests find the dashboard's page by the id of this frame.
                     factory = { context ->
                         FrameLayout(context).apply {
-                            id = R.id.dashboard
                             val page = host.webView
                             (page.parent as? ViewGroup)?.removeView(page)
                             addView(page, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))

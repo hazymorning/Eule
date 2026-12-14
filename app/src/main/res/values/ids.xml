@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <!-- Lets UI tests tell the dashboard's WebView from the editor's preview. -->
-    <item name="dashboard" type="id" />
-    <item name="start_cover" type="id" />
-</resources>

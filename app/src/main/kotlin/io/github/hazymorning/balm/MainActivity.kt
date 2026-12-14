@@ -104,7 +104,6 @@ class MainActivity : ComponentActivity() {
     @RequiresApi(Build.VERSION_CODES.S)
     private fun coverUntilDrawn() {
         val cover = View(this).apply {
-            id = R.id.start_cover
             // In the system's light or dark, like its start screen, not in the app's own.
             setBackgroundColor(applicationContext.getColor(R.color.page))
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO

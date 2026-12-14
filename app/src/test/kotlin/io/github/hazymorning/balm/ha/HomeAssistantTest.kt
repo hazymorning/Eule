@@ -27,11 +27,13 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
+import org.junit.Assume.assumeTrue
+import org.junit.Before
 import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** Runs against the Home Assistant that testing/home-assistant/start.sh starts. */
+/** Runs against the Home Assistant that testing/home-assistant/start.sh starts, where HA_URL names it. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class HomeAssistantTest {
     private val url: HttpUrl = (System.getenv("HA_URL") ?: "http://localhost:8123").toHttpUrl()
@@ -41,6 +43,11 @@ class HomeAssistantTest {
     private val auth = HaAuth(lazyOf(http))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val light = "light.bed_light"
+
+    @Before
+    fun needsHomeAssistant() {
+        assumeTrue("no Home Assistant named in HA_URL", System.getenv("HA_URL") != null)
+    }
 
     @After
     fun tearDown() {

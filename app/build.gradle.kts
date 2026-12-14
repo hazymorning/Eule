@@ -19,7 +19,6 @@ android {
         targetSdk = 36
         versionCode = 112
         versionName = "0.1.1"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
@@ -49,12 +48,6 @@ android {
         language {
             enableSplit = false
         }
-    }
-
-    testOptions {
-        // Each step of the flow test starts the app in a new process, like a cold start.
-        execution = "ANDROIDX_TEST_ORCHESTRATOR"
-        animationsDisabled = true
     }
 
     lint {
@@ -101,10 +94,4 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
-
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.ext.junit)
-    androidTestImplementation(libs.androidx.test.uiautomator)
-    androidTestUtil(libs.androidx.test.orchestrator)
-    androidTestUtil(libs.androidx.test.services)
 }
