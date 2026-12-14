@@ -126,9 +126,11 @@ object PageBuilder {
                     .append("\"></script>\n")
             }
             append("</head>\n<body>\n<main class=\"board\" data-malu-root>\n")
+            // A module's name may come from a device or an area, as a card's from the card picker does; on the page, where
+            // it labels the module while editing, it never becomes a placeholder.
             for (module in modules) {
                 append("<section class=\"module\" id=\"module-").append(escape(module.id)).append("\" data-module=\"")
-                    .append(escape(module.name)).append("\"></section>\n")
+                    .append(escape(module.name).replace(braces, "{\u200B")).append("\"></section>\n")
             }
             append("</main>\n</body>\n</html>\n")
         }
@@ -200,6 +202,8 @@ object PageBuilder {
     private fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
 
     private val styleEnd = Regex("</style", RegexOption.IGNORE_CASE)
+
+    private val braces = Regex("""\{(?=\{)""")
 
     @Serializable
     private class Boot(

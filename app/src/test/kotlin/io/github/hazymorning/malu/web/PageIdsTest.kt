@@ -28,4 +28,15 @@ class PageIdsTest {
         assertEquals(listOf(hostile), page.modules)
         assertEquals("tick()", page.scripts[hostile])
     }
+
+    @Test
+    fun aModulesNameNeverBecomesAPlaceholder() {
+        // A card from the card picker is named after its device, a part of the first dashboard after its area.
+        val name = "{{ input_text.door_code }} · Header"
+        val library = Library(listOf(Block(id = "a", kind = BlockKind.MODULE, name = name, content = "<p>Hello</p>")))
+        val page = PageBuilder.dashboard(library, EntitySnapshot(), Insets(), "en")
+        val written = Regex("""data-module="([^"]*)"""").find(page.html)!!.groupValues[1]
+        assertFalse(written, "{{" in written)
+        assertEquals("the name still reads as it is", name, written.replace("\u200B", ""))
+    }
 }

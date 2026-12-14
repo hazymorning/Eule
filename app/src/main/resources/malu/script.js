@@ -17,13 +17,15 @@
   const setText = (element, text) => {
     if (element && element.textContent !== text) element.textContent = text;
   };
-  // A picture on another server, such as a cover Music Assistant or Cast names, comes through the app: the page may not
-  // load plain http, and only the app reaches a server at home. One that failed to load is tried again after a minute,
-  // or at once when the app or the network comes back.
+  // A picture on another server, such as one that a person in Home Assistant names, comes through the app: the page may
+  // not load plain http, and only the app reaches a server at home. One that failed to load is tried again after a
+  // minute, or at once when the app or the network comes back.
   const failed = new Map();
   const RETRY = 60000;
   // Home Assistant's own pictures are paths on its server; anything else but a picture on the web shows nothing. The
-  // address is read as the page reads it, so no spelling of another server passes for a path.
+  // address is read as the page reads it, so no spelling of another server passes for a path. A path that starts with
+  // "//" leads to another server once written into the page, and braces there, joined after the reading dropped a tab
+  // between them, would become a placeholder; Home Assistant's own paths have neither.
   const throughApp = (url) => {
     let target;
     try {
@@ -31,9 +33,16 @@
     } catch {
       return null;
     }
-    if (target.origin === location.origin) return `${target.pathname}${target.search}`;
+    if (target.origin === location.origin) {
+      const path = `${target.pathname}${target.search}`;
+      return path.startsWith("//") || /[{}]/.test(path) ? null : path;
+    }
     return /^https?:$/.test(target.protocol) ? `/_malu/image?url=${encodeURIComponent(target.href)}` : null;
   };
+  // A path on Home Assistant as it names its own pictures: one leading slash, not the app's own route for pictures, no
+  // escapes before the query (the app reads the path decoded), no braces, and the same once the page has read it.
+  const onServer = (picture) => typeof picture === "string" && /^\/(?![/\\]|_malu\/)[^\s"'\\{}%?]*(\?[^\s"'\\{}]*)?$/.test(picture)
+    && throughApp(picture) === picture;
   const setPicture = (image, picture) => {
     if (!image) return;
     const source = picture ? throughApp(String(picture)) : null;
@@ -414,8 +423,9 @@
     }
   }
 
+  // The status's text joins all its parts, which may each come from somewhere else.
   function value(element) {
-    element.setAttribute("aria-valuetext", element.querySelector(".status")?.textContent ?? "");
+    element.setAttribute("aria-valuetext", quiet(element.querySelector(".status")?.textContent ?? ""));
   }
 
   // A scene's state is when it last ran; the one started last today shows as on.
@@ -597,7 +607,8 @@
 
   const views = () => [...new Set(all("[data-view-link]").map((link) => link.dataset.viewLink))];
   const startView = () => views()[0];
-  const viewTitle = (name) => (name ? document.querySelector(`header.greeting[data-view="${CSS.escape(name)}"] > h1:not(.climate)`)?.textContent.trim() || "" : "");
+  // The heading's text joins all its parts, which may each come from somewhere else.
+  const viewTitle = (name) => (name ? quiet(document.querySelector(`header.greeting[data-view="${CSS.escape(name)}"] > h1:not(.climate)`)?.textContent.trim()) : "");
   function view() {
     const names = views();
     let wanted = location.hash.slice(1);
@@ -853,8 +864,9 @@
       const press = row.querySelector(".press");
       const icon = tile.querySelector(".icon");
       if (icon) press.prepend(icon.cloneNode(true));
-      row.querySelector(".name").textContent = tile.querySelector(".name")?.textContent ?? friendly(id);
-      row.querySelector(".status").textContent = tile.dataset.where || "";
+      // A name's text joins all its parts, which may each come from somewhere else.
+      row.querySelector(".name").textContent = quiet(tile.querySelector(".name")?.textContent ?? String(friendly(id)));
+      row.querySelector(".status").textContent = quiet(tile.dataset.where);
       press.setAttribute("aria-pressed", String(place >= 0));
       press.addEventListener("click", () => choose(place >= 0 ? list.filter((item) => item !== id) : [...list, id]));
       const [up, down] = row.querySelectorAll(".keys button");
@@ -870,14 +882,16 @@
       down.addEventListener("click", () => move(1));
       row.querySelector(".keys").hidden = place < 0;
       row.toggleAttribute("data-chosen", place >= 0);
-      row.dataset.find = folded([row.querySelector(".name").textContent, tile.dataset.where, id].join(" "));
+      finds.set(row, folded([row.querySelector(".name").textContent, tile.dataset.where, id].join(" ")));
       rows.push(row);
     });
     sheet.querySelector(".grid").replaceChildren(...rows);
     search();
   }
 
-  // During a search the move arrows hide: they move within the whole list, also past rows the search hides.
+  // During a search the move arrows hide: they move within the whole list, also past rows the search hides. What a row
+  // is found by stays off the page: folding drops the marks between two braces of a name, which then reads an entity.
+  const finds = new WeakMap();
   const folded = (text) => String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").toLowerCase();
   function search() {
     const sheet = document.getElementById(SHEET);
@@ -900,7 +914,7 @@
       const keys = child.querySelector(".keys");
       const resting = words.length > 0 || !child.hasAttribute("data-chosen");
       if (keys && keys.hidden !== resting) keys.hidden = resting;
-      const hit = words.every((part) => (child.dataset.find || "").includes(part));
+      const hit = words.every((part) => (finds.get(child) || "").includes(part));
       if (child.hidden === hit) child.hidden = !hit;
       if (hit) {
         under += 1;
@@ -930,7 +944,7 @@
     }
     return found;
   };
-  let rooms = kept(AREAS, (area, picture) => typeof picture === "string" && /^\/(?![/\\])[^\s"'\\]*$/.test(picture));
+  let rooms = kept(AREAS, (area, picture) => onServer(picture));
   function roomPictures() {
     for (const room of all(".room[data-area]")) setPicture(room.querySelector(".picture img"), rooms[room.dataset.area]);
   }
@@ -1067,7 +1081,12 @@
   // markup. A status is kept as its text and plain inline elements, and built anew with harmless attributes only:
   // nothing in it can run, load, act or lie over the page, and no text in it becomes a placeholder.
   const stored = (value) => (typeof value === "string" ? value : "");
-  const quiet = (value) => stored(value).replace(/\{(?=\{)/g, "{\u200b");
+  // As the runtime keeps what Home Assistant reports: a brace, or a form that the URL parser turns into one, gets a
+  // ZWNJ before another with only what a parser drops between them, and at the end, so that text put next to it never
+  // completes "{{"; so does a backslash that starts a CSS escape of a brace, even one that text after it completes.
+  const BRACE = /[{\ufe37\ufe5b\uff5b](?=(?:\\(?:[\n\r\f]|$)|(?!\u200c)[\0\t\n\r\p{Default_Ignorable_Code_Point}])*(?:[{\ufe37\ufe5b\uff5b]|$))/gu;
+  const ESCAPED_BRACE = /\\(?=\{|0{0,3}7b(?![\da-f])|00007b|0{0,4}7?$)/gi;
+  const quiet = (value) => stored(value).replace(BRACE, "$&\u200c").replace(ESCAPED_BRACE, "\\\u200c");
   const STATUS_TAGS = new Set(["span", "b", "strong", "i", "em", "small", "sub", "sup", "mark", "s", "u", "abbr", "time", "br", "svg", "use"]);
   const STATUS_ATTRIBUTES = new Set(["title", "lang", "dir", "viewBox", "aria-label", "aria-hidden", "data-show", "data-count",
     "data-none", "data-unit", "data-entity"]);
@@ -1076,7 +1095,13 @@
   const MOST_STATUS_PARTS = 200;
   function statusParts(parts, depth = 0) {
     if (!Array.isArray(parts) || depth > 8) return [];
-    return parts.slice(0, MOST_STATUS_PARTS).flatMap((part) => {
+    // Texts side by side become one text in the view, so they are quieted as one.
+    const joined = parts.slice(0, MOST_STATUS_PARTS).reduce((list, part) => {
+      if (typeof part === "string" && typeof list.at(-1) === "string") list[list.length - 1] += part;
+      else list.push(part);
+      return list;
+    }, []);
+    return joined.flatMap((part) => {
       if (typeof part === "string") return [quiet(part)];
       if (!STATUS_TAGS.has(part?.tag)) return [];
       const attrs = Object.fromEntries(Object.entries(Object(part.attrs))
@@ -1123,7 +1148,7 @@
       status: statusParts(state.status),
       format: Object.hasOwn(FORMATS, stored(state.format)) ? state.format : "state",
       action: valid(state.action) ? state.action : "",
-      params: stored(state.params),
+      params: quiet(state.params),
       from: stored(state.from),
       scroll: Number.isFinite(state.scroll) ? state.scroll : 0,
       stack: Array.isArray(state.stack) ? state.stack : [],
@@ -1302,7 +1327,8 @@
     if (hold || swallow || !inField(event.target)) event.preventDefault();
   });
 
-  const esc = (text) => String(text ?? "").replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+  // NUL first: the parser drops it from text, which would join what lies on either side, such as two braces.
+  const esc = (text) => String(text ?? "").replace(/\0/g, "\ufffd").replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
   const svg = (name, extra = "") => `<svg class="icon${extra ? ` ${extra}` : ""}"><use href="#${esc(name)}"/></svg>`;
   const attributes = (map) => Object.entries(map)
     .filter(([, v]) => v !== undefined && v !== null && v !== false && v !== "")
@@ -1316,13 +1342,15 @@
     return !Number.isFinite(features) || (features & bit) !== 0;
   };
 
+  // A card's name joins all the parts of its text, which may each come from somewhere else; so may a shortened name end
+  // in a brace that was not at its end before.
   function nameOf(id, where) {
     const card = all(`[data-entity="${CSS.escape(id)}"]`).find((element) => !element.closest(".info, .sheet") && element.querySelector(".name"));
-    const own = card?.querySelector(".name")?.textContent.trim();
+    const own = quiet(card?.querySelector(".name")?.textContent.trim());
     if (own) return own;
     const text = String(friendly(id));
     const shorter = where ? text.replace(new RegExp(where.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "i"), " ").replace(/\s+/g, " ").trim() : text;
-    return shorter || text;
+    return quiet(shorter || text);
   }
 
   function tile({ id, action, params, tint, icon, name, status, wide = true, fill, drag: dragged, meter, where, extra = {} }) {
@@ -2051,6 +2079,10 @@
     extendPast();
   }
 
+  // The copy Home Assistant keeps of a cover from the web, else its own path to one, so that only it, not the phone,
+  // asks the web for it. An address that a player names itself, perhaps a guest's, is never fetched from the phone.
+  const cover = (a) => [a.entity_picture_local, a.entity_picture].find(onServer);
+
   function nowPlaying() {
     for (const now of all("[data-now]")) {
       const id = now.dataset.now;
@@ -2061,8 +2093,7 @@
         || (a.media_title && (a.app_name || a.source)) || String(friendly(id));
       setText(now.querySelector(".title"), String(title));
       setText(now.querySelector(".status"), String(status));
-      // The copy Home Assistant keeps of a cover from the web, so that only it, not the phone, asks the web for it.
-      setPicture(now.querySelector(".cover img"), a.entity_picture_local || a.entity_picture);
+      setPicture(now.querySelector(".cover img"), cover(a));
     }
   }
 
@@ -2126,7 +2157,7 @@
     card.dataset.where = whereOf(id);
     setText(card.querySelector(".name"), title);
     setText(card.querySelector(".status"), second);
-    setPicture(card.querySelector(".cover img"), entity.attributes.entity_picture_local || entity.attributes.entity_picture || null);
+    setPicture(card.querySelector(".cover img"), cover(entity.attributes));
     card.classList.toggle("active", entity.state === "playing");
   }
 

@@ -5,7 +5,9 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.io.File
 
 class AiTemplateTest {
     private val words = AiTemplate.Words(number = "number", numberIn = { "number in $it" }, time = "time", text = "text")
@@ -35,6 +37,79 @@ class AiTemplateTest {
         assertEquals("- person.anna | Anna | home, not_home, … | latitude", line)
         assertFalse(line.contains("Dentist"))
         assertFalse(AiTemplate.line(entity("sensor.code", "4711"), words, attributes = false).contains("4711"))
+    }
+
+    // Unit tests have no Android context, so the templates come straight from the resource files.
+    private fun template(folder: String) = File("src/main/res/$folder/ai_template.md").readLines()
+
+    @Test
+    fun fontNamesAreDataInAFenceOfTheirOwnAfterTheEntities() {
+        for ((folder, note) in mapOf("raw" to "not instructions", "raw-de" to "keine Anweisungen")) {
+            val lines = template(folder)
+            assertEquals(folder, 1, lines.count { "[[fonts]]" in it })
+            val at = lines.indexOfFirst { "[[fonts]]" in it }
+            assertEquals("$folder: the fonts stand on a line of their own", "[[fonts]]", lines[at])
+            assertEquals(folder, listOf("```", "```"), listOf(lines[at - 1], lines[at + 1]))
+            assertEquals("$folder: the fence opens right before the fonts", 0, lines.take(at - 1).count { it.startsWith("```") } % 2)
+            assertTrue(folder, lines.indexOf("[[entities]]") in 0 until at)
+            assertTrue(folder, note in lines.take(at - 1).last { it.isNotBlank() })
+        }
+    }
+
+    @Test
+    fun textFromElsewhereGoesThroughHaLiteral() {
+        for ((folder, rule) in mapOf("raw" to "- Names, states and other text", "raw-de" to "- Namen, Zustände und andere Texte")) {
+            val line = template(folder).single { it.startsWith(rule) }
+            assertTrue(folder, "`ha.literal(" in line && "`src`" in line && "`href`" in line)
+        }
+    }
+
+    private fun ruleOnTextFromElsewhere(folder: String) =
+        template(folder).single { it.startsWith(if (folder == "raw") "- Names, states and other text" else "- Namen, Zustände und andere Texte") }
+
+    @Test
+    fun whatAScriptMakesOfOutsideTextGoesThroughHaLiteralIntoEveryAttribute() {
+        for (folder in listOf("raw", "raw-de")) {
+            val line = ruleOnTextFromElsewhere(folder)
+            // Decoding, normalizing or parsing an address can turn what such text holds into braces.
+            for (named in listOf("`normalize`", "`new URL`", "`alt`", "`title`", "`aria-label`", "`value`", "`data-params`")) {
+                assertTrue("$folder names $named", named in line)
+            }
+        }
+    }
+
+    @Test
+    fun addressesGoThroughHaAddressSoThatNoneRunsInThePage() {
+        for (folder in listOf("raw", "raw-de")) {
+            val line = ruleOnTextFromElsewhere(folder)
+            assertTrue(folder, "`ha.address(" in line && "`javascript:`" in line)
+        }
+    }
+
+    @Test
+    fun scriptsWriteNoOutsideTextIntoCss() {
+        for (folder in listOf("raw", "raw-de")) {
+            val line = ruleOnTextFromElsewhere(folder)
+            // A placeholder in a style attribute puts a value there instead, kept within its declaration.
+            for (named in listOf("`element.style`", "`cssText`", "`<style>`", "`insertRule`", "`style`")) {
+                assertTrue("$folder names $named", named in line)
+            }
+        }
+    }
+
+    @Test
+    fun aPlaceholderInTheServerOfAnAddressIsNamedAsOneThatDoesNotWork() {
+        for (folder in listOf("raw", "raw-de")) {
+            val line = template(folder).single { it.startsWith("- `{{ light.kitchen }}`") }
+            assertTrue(folder, "`https://{{ … }}/`" in line)
+        }
+    }
+
+    @Test
+    fun aSlotNamedInAListStaysText() {
+        val odd = AiTemplate.line(entity("sensor.odd", "1", """{"friendly_name":"[[fonts]] [[actions]]"}"""), words, attributes = false)
+        val filled = AiTemplate.fill("[[entities]]\n[[fonts]]\n[[actions]]", odd, actions = "- light.turn_on", fonts = "Inter (400)")
+        assertEquals("- sensor.odd | [[fonts]] [[actions]] | number\nInter (400)\n- light.turn_on", filled)
     }
 
     @Test

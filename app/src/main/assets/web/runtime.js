@@ -47,9 +47,17 @@
     // Without storage the page starts without it.
   }
   // What Home Assistant reports may come from anyone, such as a feed's title or a player's cover, and a script may show
-  // it; so no value ever holds "{{", and none becomes a template that reads other entities into the page or a URL.
+  // it; so no value ever holds "{{", and none becomes a template that reads other entities into the page or a URL. A
+  // brace is also each form that the URL parser turns into one in a server's name, and two braces are two even with
+  // what a parser drops between them: NUL in HTML; tabs, line breaks and invisible characters in a URL; a backslash
+  // before a line break in CSS. The first of them gets a ZWNJ, which none of these parsers drops: a server's name that
+  // holds it is invalid, and elsewhere in an address it is escaped. So does a brace at the end, so that two values side
+  // by side never meet as "{{", and a backslash that starts a CSS escape of a brace, also one that the value after it
+  // could complete; the backslash then escapes the ZWNJ instead.
+  const BRACE = /[{\ufe37\ufe5b\uff5b](?=(?:\\(?:[\n\r\f]|$)|(?!\u200c)[\0\t\n\r\p{Default_Ignorable_Code_Point}])*(?:[{\ufe37\ufe5b\uff5b]|$))/gu;
+  const ESCAPED_BRACE = /\\(?=\{|0{0,3}7b(?![\da-f])|00007b|0{0,4}7?$)/gi;
   function inert(value) {
-    if (typeof value === "string") return value.includes("{{") ? value.replace(/\{(?=\{)/g, "{\u200b") : value;
+    if (typeof value === "string") return value.replace(BRACE, "$&\u200c").replace(ESCAPED_BRACE, "\\\u200c");
     if (value === null || typeof value !== "object") return value;
     let touched = false;
     const kept = (before, after) => {
@@ -210,8 +218,15 @@
     const parent = node.parentNode;
     if (!parent || parent.nodeName === "SCRIPT" || !node.data.includes("{{")) return;
     const template = parse(node.data);
-    if (template) register({ kind: "text", node, template }, template.ids);
+    if (template && !namesServer(template)) register({ kind: "text", node, template }, template.ids);
   }
+
+  // A placeholder never names the server of an address, as in "https://{{ … }}", wherever it stands. A script may
+  // reshape an address from elsewhere with new URL, whose parser turns what such a name spells, such as "%7B" or a
+  // full-width brace, into a real brace; the page would then load from a server named after what an entity holds.
+  const SERVER = /\/\/[^/?#\s]*$/;
+  const namesServer = (template) => template.parts.some((part, index) => typeof part !== "string"
+    && SERVER.test(template.parts.slice(0, index).map((before) => (typeof before === "string" ? before : "x")).join("")));
 
   // Entity values may come from anyone, such as a feed's link, so they never become script.
   const SCRIPTED = /^(?:on|srcdoc$)/i;
@@ -225,7 +240,7 @@
     const value = element.getAttribute(name);
     if (value === null || !value.includes("{{")) return;
     const template = parse(value);
-    if (template) register({ kind: "attribute", node: element, name, template }, template.ids);
+    if (template && !namesServer(template)) register({ kind: "attribute", node: element, name, template }, template.ids);
   }
 
   function bindElement(element) {
@@ -1602,6 +1617,23 @@
     },
     entity(id) {
       return copy(current(checkId(id)));
+    },
+    // Text that does not come through ha, such as a feed's, may hold placeholders too; written into the page as
+    // returned here, it stays what it says.
+    literal(text) {
+      return inert(String(text));
+    },
+    // An address for src or href, from ha or from elsewhere, as literal gives it, if it leads to the web: any other,
+    // such as a javascript: address, would run in the page, an iframe's at once and a link's on a tap.
+    address(text) {
+      const value = String(text);
+      let url;
+      try {
+        url = new URL(value, document.baseURI);
+      } catch (error) {
+        return "";
+      }
+      return url.protocol === "https:" || url.protocol === "http:" ? inert(value) : "";
     },
     call(action, data, target) {
       if (typeof action !== "string" || !ACTION.test(action)) {

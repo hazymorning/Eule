@@ -107,7 +107,8 @@ object Cards {
 
     fun grid(tiles: List<String>): String = tiles.joinToString("\n", "<div class=\"grid\">\n", "\n</div>") { "  $it" }
 
-    fun sectionTitle(title: String) = "<div class=\"section-head\"><h2>${escape(title)}</h2></div>"
+    /** A heading the person types is their own text, as their modules are: a placeholder in it stays live. */
+    fun sectionTitle(title: String) = "<div class=\"section-head\"><h2>${markupFree(title)}</h2></div>"
 
     /** The card that the card picker adds for [entity]. */
     fun card(entity: EntityState, texts: Texts): String = when (entity.domain) {
@@ -140,7 +141,14 @@ object Cards {
         return Regex("""<([a-zA-Z][\w-]*)([^>]*)>""").find(uncommented)
     }
 
-    fun escape(text: String) = text.replace("&", "&amp;").replace("\"", "&quot;").replace("<", "&lt;")
+    /**
+     * Names come from devices, areas and services and may hold any text. Written into a module, one never becomes markup
+     * or a placeholder, not even with a NUL between its braces, which the HTML parser drops from text.
+     */
+    fun escape(text: String) = markupFree(text).replace(BRACES, "{\u200B")
+
+    private fun markupFree(text: String) = text.replace("\u0000", "\uFFFD").replace("&", "&amp;").replace("\"", "&quot;")
+        .replace("<", "&lt;")
 
     /** A light whose color modes are not known yet is taken to dim; the page finds out. */
     fun EntityState.dims(): Boolean = colorModes().let { modes -> modes.isEmpty() || modes.any { it != "onoff" } }
@@ -250,6 +258,7 @@ object Cards {
         append("<span class=\"status\">").append(status).append("</span></span></").append(tag).append('>')
     }
 
+    private val BRACES = Regex("""\{(?=\{)""")
     private val SWITCHING = setOf("light", "switch", "input_boolean", "automation")
     val OPENINGS = setOf("door", "window", "opening", "garage_door")
     private const val VOLUME_SET = 4

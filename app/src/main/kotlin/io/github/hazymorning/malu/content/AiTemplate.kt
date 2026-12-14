@@ -63,8 +63,18 @@ object AiTemplate {
         val families = fonts.groupBy { it.family }.entries.joinToString(", ") { (family, faces) ->
             plain(family, MAX_NAME) + faces.joinToString(", ", " (", ")") { if (it.italic) "${it.weight} italic" else "${it.weight}" }
         }.ifEmpty { context.getString(R.string.template_no_fonts) }
-        return rules.replace("[[entities]]", entities).replace("[[actions]]", actions).replace("[[fonts]]", families)
+        return fill(rules, entities, actions, families)
     }
+
+    /** Fills all slots in one pass: a slot's name in a list, such as in an entity's name, stays text. */
+    internal fun fill(rules: String, entities: String, actions: String, fonts: String): String =
+        SLOT.replace(rules) { slot ->
+            when (slot.groupValues[1]) {
+                "entities" -> entities
+                "actions" -> actions
+                else -> fonts
+            }
+        }
 
     internal fun line(entity: EntityState, words: Words, attributes: Boolean): String = buildString {
         append("- ").append(entity.entityId).append(" | ").append(plain(entity.friendlyName, MAX_NAME))
@@ -154,4 +164,5 @@ object AiTemplate {
     private val BREAKS = Regex("[\\p{Cc}\\p{Zl}\\p{Zp}]")
     private val BRACES = Regex("\\{(?=\\{)")
     private val SPACES = Regex("\\s+")
+    private val SLOT = Regex("\\[\\[(entities|actions|fonts)]]")
 }

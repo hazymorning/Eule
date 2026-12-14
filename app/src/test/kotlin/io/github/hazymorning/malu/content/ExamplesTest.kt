@@ -4,6 +4,7 @@ import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.Catalog
+import io.github.hazymorning.malu.ha.Area
 import io.github.hazymorning.malu.ha.EntityState
 import io.github.hazymorning.malu.ha.Rooms
 import kotlinx.serialization.json.JsonArray
@@ -350,6 +351,42 @@ class ExamplesTest {
         assertEquals("""<div class="section-head"><h2>A &amp; B</h2></div>""", Cards.sectionTitle("A & B"))
         val inRoom = Cards.inViews(Cards.card(switch, english), Cards.viewsOf("""<!-- part --><section data-view="kitchen lights" data-where="Kitchen">"""))
         assertEquals(listOf("kitchen", "lights"), Cards.viewsOf(inRoom))
+    }
+
+    @Test
+    fun aNameFromTheHomeNeverBecomesAPlaceholder() {
+        // Two braces, also with a NUL between them, which the HTML parser drops from text.
+        val placeholder = Regex("""\{\u0000*\{""")
+        for (name in listOf("{{ lock.door }}", "{\u0000{ lock.door }}")) {
+            val things = listOf(
+                entity("switch.kettle", "off", "friendly_name" to name),
+                entity("scene.evening", "unknown", "friendly_name" to name),
+                entity("camera.porch", "idle", "friendly_name" to name),
+                entity("person.ada", "home", "friendly_name" to name),
+                entity("calendar.home", "off", "friendly_name" to name),
+                entity("todo.list", "1", "friendly_name" to name, "supported_features" to 15),
+                entity("lock.door", "locked", "friendly_name" to "Door"),
+            )
+            val rooms = Rooms(listOf(Area("porch", name, null, null)), things.take(3).associate { it.entityId to "porch" })
+            val html = page(Examples.create(english, Catalog(things.sortedBy { it.entityId }), rooms, name))
+            assertFalse(html, placeholder.containsMatchIn(html))
+            val shown = name.replace("\u0000", "\uFFFD")
+            assertTrue("the name still reads as it is", html.replace("\u200B", "").contains("<span class=\"name\">$shown</span>"))
+            for (thing in things) {
+                val card = Cards.card(thing, english)
+                assertFalse(card, placeholder.containsMatchIn(card))
+            }
+        }
+    }
+
+    @Test
+    fun aHeadingThePersonTypesKeepsItsPlaceholder() {
+        // The heading is the person's own text, as a module of theirs is: a placeholder in it shows the entity.
+        assertEquals(
+            """<div class="section-head"><h2>Outside {{ sensor.outside_temperature }}</h2></div>""",
+            Cards.sectionTitle("Outside {{ sensor.outside_temperature }}"),
+        )
+        assertEquals("""<div class="section-head"><h2>&lt;b>Outside</h2></div>""", Cards.sectionTitle("<b>Outside"))
     }
 
     @Test

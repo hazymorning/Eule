@@ -587,7 +587,7 @@ class PageHost private constructor(
     // Redirects are followed by hand, within Home Assistant; see forward().
     private val forwardHttp by lazy { graph.proxyHttp.newBuilder().followRedirects(false).followSslRedirects(false).build() }
 
-    private val imageHttp by lazy { graph.proxyHttp.newBuilder().socketFactory(BeyondThePhone).build() }
+    private val imageHttp by lazy { beyondThePhone(graph.proxyHttp) }
 
     /**
      * A picture the page names by its address, fetched by the app: a page served over https may not load one over

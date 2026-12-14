@@ -303,8 +303,368 @@ test("what Home Assistant reports never becomes a placeholder, wherever a script
     assert.doesNotMatch(page.$(id).textContent, /\{\{/);
   }
   assert.doesNotMatch(page.$("#cover").getAttribute("src"), /52\.52/, "no other entity is read into an address");
-  assert.equal(page.$("#title").textContent.replaceAll("\u200b", ""), "Door {{ lock.door }}", "the text itself reads as before");
+  assert.equal(page.$("#title").textContent.replaceAll("\u200c", ""), "Door {{ lock.door }}", "the text itself reads as before");
   assert.ok(!Object.keys(ha.entity("event.feed").attributes).some((key) => key.includes("{{")));
+});
+
+test("what Home Assistant reports never becomes a placeholder where a parser drops what lies between two braces", async () => {
+  // In a server's name the URL parser also drops invisible characters such as a soft hyphen, and turns full-width
+  // braces and percent escapes into braces.
+  const servers = ["{{lock.door}}", "{\t{lock.door}}", "{\u00ad{lock.door}}", "\uff5b\uff5block.door\uff5d\uff5d", "%7B%7Block.door%7D%7D"]
+    .map((server) => `https://${server}.pictures.example/c.png`);
+  const feed = {
+    entity_id: "event.feed",
+    state: "2026-12-14T08:00:00+00:00",
+    attributes: { title: "Door {\u0000{lock.door}}", picture: "https://pictures.example/c.png?a={\t{lock.door}}&b={\r\n{lock.door}}", servers },
+  };
+  const lock = { entity_id: "lock.door", state: "locked", attributes: {} };
+  const page = await dashboard([`<p id="title"></p><img id="cover" alt=""><div id="covers"></div>`], { states: { "event.feed": feed, "lock.door": lock } });
+  const { ha } = page.window;
+  // A script that escapes text for innerHTML, whose parser drops NUL, and one that reads an address as the URL parser
+  // does, which drops tabs and line breaks.
+  const escaped = (text) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+  page.$("#title").innerHTML = escaped(ha.attr("event.feed", "title"));
+  page.$("#cover").src = new page.window.URL(ha.attr("event.feed", "picture")).href;
+  // One that asks for a smaller picture, and shows its address.
+  for (const server of ha.attr("event.feed", "servers")) {
+    const cover = page.document.createElement("img");
+    const shown = page.document.createElement("p");
+    try {
+      const address = new page.window.URL(server);
+      address.searchParams.set("w", "200");
+      cover.src = address.href;
+      shown.textContent = address.href;
+    } catch {
+      // A server's name the parser refuses gives no address.
+    }
+    page.$("#covers").append(cover, shown);
+  }
+  await settle();
+
+  assert.doesNotMatch(page.$("#title").textContent, /locked/);
+  assert.doesNotMatch(page.$("#cover").getAttribute("src"), /locked/);
+  const covers = [...page.document.querySelectorAll("#covers img")].map((cover) => cover.getAttribute("src") ?? "");
+  const shown = [...page.document.querySelectorAll("#covers p")].map((line) => line.textContent);
+  for (const text of [...covers, ...shown]) assert.doesNotMatch(text, /locked/, text);
+  for (const kept of [covers, shown]) {
+    assert.ok(kept.includes("https://{{lock.door}}.pictures.example/c.png?w=200"), "braces the parser made stay as they are");
+  }
+  assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
+});
+
+test("text and addresses from elsewhere, such as a feed, stay as they are once they pass ha.literal", async () => {
+  const page = await dashboard([`<p id="title"></p><p id="joined"></p><img id="cover" alt=""><a id="link">More</a><div id="covers"></div>`], {
+    states: {
+      "lock.door": { entity_id: "lock.door", state: "unlocked", attributes: {} },
+      "zone.home": { entity_id: "zone.home", state: "0", attributes: { latitude: 52.52 } },
+    },
+  });
+  const { ha, URL } = page.window;
+  const item = {
+    title: "News {{ lock.door }}",
+    image: "https://feed.example/c.png?h={{ zone.home.latitude }}&l={{lock.door}}",
+    link: "https://feed.example/story?l={{lock.door}}&t={\t{lock.door}}",
+  };
+  page.$("#title").textContent = ha.literal(item.title);
+  // Two parts, each passed on its own, never meet as "{{".
+  page.$("#joined").textContent = ha.literal("Breaking {") + ha.literal("{ lock.door }}");
+  page.$("#cover").src = ha.literal(item.image);
+  // As the last step, after the URL parser has read the address.
+  page.$("#link").href = ha.literal(new URL(item.link).href);
+  // Braces in a server's name, also those the parser makes of what it drops or maps there.
+  for (const server of ["{{lock.door}}", "{\t{lock.door}}", "{\u00ad{lock.door}}", "\uff5b\uff5block.door\uff5d\uff5d", "%7B%7Block.door%7D%7D"]) {
+    const address = new URL(`https://${server}.pictures.example/c.png`);
+    address.searchParams.set("w", "200");
+    page.$("#covers").append(Object.assign(page.document.createElement("img"), { src: ha.literal(address.href) }));
+  }
+  await settle();
+
+  const covers = [...page.document.querySelectorAll("#covers img")].map((cover) => cover.getAttribute("src"));
+  for (const text of [page.$("#title").textContent, page.$("#joined").textContent, page.$("#cover").getAttribute("src"),
+    page.$("#link").getAttribute("href"), ...covers]) {
+    assert.doesNotMatch(text, /unlocked|52\.52/, text);
+  }
+  assert.equal(page.$("#title").textContent.replaceAll("\u200c", ""), item.title, "the text itself reads as before");
+  assert.equal(page.$("#joined").textContent.replaceAll("\u200c", ""), "Breaking {{ lock.door }}");
+  assert.deepEqual(page.needed(), [], "no entity is read");
+  assert.equal(ha.literal(42), "42");
+});
+
+test("an address from elsewhere passes ha.address only if it leads to the web, so that none runs in the page", async () => {
+  const page = await dashboard([`<iframe id="embed"></iframe><a id="link">Read</a>`], {
+    states: {
+      "input_text.door_code": { entity_id: "input_text.door_code", state: "4711", attributes: {} },
+      "lock.door": { entity_id: "lock.door", state: "locked", attributes: {} },
+    },
+  });
+  const { window } = page;
+  const { ha } = window;
+  // However the scheme is spelled: the URL parser ignores case, leading controls and spaces, and tabs within it.
+  for (const address of ["javascript:x", " JaVaScRiPt:x", "\u0001javascript:x", "java\tscript:x", "data:text/html,x", "vbscript:x", "blob:https://a.example/1"]) {
+    assert.equal(ha.address(address), "", JSON.stringify(address));
+  }
+  for (const address of ["https://feed.example/story?id=1", "http://192.168.1.20/c.png", "/local/c.png", "pictures/c.png"]) {
+    assert.equal(ha.address(address), address);
+  }
+  assert.equal(ha.address("https://feed.example/{{lock.door}}").replaceAll("\u200c", ""), "https://feed.example/{{lock.door}}");
+  assert.doesNotMatch(ha.address("https://feed.example/{{lock.door}}"), /\{\{/);
+
+  // What a feed names as an embed or a link, written as the template says.
+  page.$("#embed").src = ha.address("javascript:parent.leaked=parent.ha.state('input_text.door_code')");
+  page.$("#link").href = ha.address("javascript:window.ran=1;ha.call('lock.unlock',{},{entity_id:'lock.door'})");
+  await wait(50);
+  page.$("#link").click();
+  await wait(50);
+
+  assert.equal(window.leaked, undefined, "the embed runs nothing");
+  assert.equal(window.ran, undefined, "the link runs nothing");
+  assert.deepEqual(page.calls(), []);
+});
+
+test("text in a style never becomes a placeholder, also where it escapes a brace for CSS", async () => {
+  const pictures = [
+    "https://pictures.example/c.png?d=\\7b\\7b lock.door}}",
+    "https://pictures.example/c.png?d=\\{\\{ lock.door}}",
+    "https://pictures.example/c.png?d=\\00007b\\07B lock.door}}",
+    "https://pictures.example/c.png?d={\\\n{ lock.door}}",
+  ];
+  // Two values side by side: the first ends where a CSS escape of a brace starts, and the second completes it.
+  const halves = [
+    ["https://pictures.example/c.png?d=\\", "7b{ lock.door}}"],
+    ["https://pictures.example/c.png?d=\\0000", "7B{ lock.door}}"],
+    ["https://pictures.example/c.png?d=\\7", "b{ lock.door}}"],
+  ];
+  const page = await dashboard([`<div id="styled"></div>`], {
+    states: {
+      "lock.door": { entity_id: "lock.door", state: "unlocked", attributes: {} },
+      "event.feed": { entity_id: "event.feed", state: "2026-12-14T08:00:00+00:00", attributes: { pictures, halves } },
+    },
+  });
+  const { ha } = page.window;
+  const joined = (pairs) => pairs.map(([first, second]) => first + second);
+  // Pictures from Home Assistant and from elsewhere, each written as a background.
+  for (const picture of [
+    ...ha.attr("event.feed", "pictures"), ...pictures.map((picture) => ha.literal(picture)),
+    ...joined(ha.attr("event.feed", "halves")), ...joined(halves.map((pair) => pair.map((half) => ha.literal(half)))),
+  ]) {
+    const element = page.document.createElement("div");
+    element.style.backgroundImage = `url("${picture}")`;
+    page.$("#styled").append(element);
+  }
+  await settle();
+
+  for (const element of page.$("#styled").children) assert.doesNotMatch(element.getAttribute("style"), /unlocked|\{\{/);
+  assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
+});
+
+test("what the more-info view puts together from a card never becomes a placeholder: its status, data, place and lamps", async () => {
+  // Two texts side by side in a status, one ending and the next starting with a brace: apart by a comment, by a part
+  // the card hides, on two lines, or a card's own text next to a value.
+  const statuses = [
+    `<span class="status">{{ event.feed.title }}<!-- between -->{{ event.feed.summary }}</span>`,
+    `<span class="status">{{ event.feed.title }}<span hidden> · </span>{{ event.feed.summary }}</span>`,
+    `<div class="status"><div>{{ event.feed.title }}</div><div>{{ event.feed.summary }}</div></div>`,
+    `<span class="status">Breaking {<!-- between -->{{ event.feed.summary }}</span>`,
+  ];
+  const lamp = (id, name, members) => ({
+    entity_id: id, state: "on", attributes: { friendly_name: name, brightness: 100, supported_color_modes: ["brightness"], ...members && { entity_id: members } },
+  });
+  for (const status of statuses) {
+    const page = await dashboard(
+      [`<a href="#home" data-view-link="home">Home</a>
+        <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
+          <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
+        </section>`,
+      `<header class="greeting" data-view="home"><h1>Hall {<!-- between -->{{ event.feed.summary }}</h1></header>`,
+      `<div class="grid">
+        <button class="tile lamp wide" data-entity="light.all" data-action="light.toggle" data-params='{"flash": "Code {{{ event.feed.summary }}"}'>
+          <svg class="icon"><use href="#bulb"/></svg><span class="text"><span class="name">All</span>${status}</span></button>
+        <button class="tile lamp" data-entity="light.desk" data-action="light.toggle">
+          <svg class="icon"><use href="#bulb"/></svg><span class="text"><span class="name">Desk {<!-- between -->{{ event.feed.summary }}</span></span></button>
+      </div>`],
+      {
+        stub(window) {
+          window.scrollTo = () => {};
+        },
+        states: {
+          "light.all": lamp("light.all", "All", ["light.desk"]),
+          "light.desk": lamp("light.desk", "Desk"),
+          "event.feed": { entity_id: "event.feed", state: "1", attributes: { title: "Breaking {", summary: "{ lock.door }}" } },
+          "lock.door": { entity_id: "lock.door", state: "unlocked", attributes: {} },
+        },
+      },
+    );
+    const { window } = page;
+    window.sessionStorage.setItem("malu.info", JSON.stringify({ from: "home", ids: ["light.all"] }));
+    window.location.hash = "#info";
+    await settle();
+    window.eval(style);
+    await wait(60);
+
+    const view = page.$(".info");
+    assert.ok(page.$(".info-body .status") && page.$(".info-body [data-entity='light.desk'] .name"), "the view shows the card and its lamps");
+    assert.doesNotMatch(view.textContent, /unlocked/, status);
+    for (const element of view.querySelectorAll("*")) {
+      for (const { value } of element.attributes) assert.doesNotMatch(value, /unlocked|\{\{/, status);
+    }
+    assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
+  }
+});
+
+test("a slider's spoken value never becomes a placeholder where it joins the parts of its status", async () => {
+  const page = await dashboard(
+    [`<div class="grid">
+      <div class="tile meter media" id="joined" role="slider" data-entity="media_player.tv" data-drag="volume">
+        <span class="fill" style="--level: {{ media_player.tv.volume_level }}; --max: 1"></span><span class="text"><span class="name">TV</span>
+        <span class="status"><span>{{ media_player.tv.media_artist }}</span><span>{{ media_player.tv.media_title }}</span></span></span></div>
+      <div class="tile meter media" id="own" role="slider" data-entity="media_player.tv" data-drag="volume">
+        <span class="fill" style="--level: {{ media_player.tv.volume_level }}; --max: 1"></span><span class="text"><span class="name">TV</span>
+        <span class="status">Now {<!-- between -->{{ media_player.tv.media_title }}</span></span></div>
+    </div>`],
+    {
+      states: {
+        "media_player.tv": { entity_id: "media_player.tv", state: "playing", attributes: { volume_level: 0.3, media_artist: "Band {", media_title: "{ lock.door }}" } },
+        "lock.door": { entity_id: "lock.door", state: "unlocked", attributes: {} },
+      },
+    },
+  );
+  page.window.eval(style);
+  await wait(60);
+
+  for (const id of ["#joined", "#own"]) {
+    const spoken = page.$(id).getAttribute("aria-valuetext");
+    assert.ok(spoken.includes("{"), `${id} says its status`);
+    assert.doesNotMatch(spoken, /unlocked/, id);
+  }
+  assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
+});
+
+test("the favorites sheet copies names and places without reading an entity, and finds a row by what folding leaves of its name", async () => {
+  // A name as the example dashboard writes it, whose braces only a combining mark keeps apart; a name of two texts; and
+  // a place of the card's own text next to a value.
+  const page = await dashboard(
+    [`<a href="#start" data-view-link="start" hidden></a>
+      <section data-view="start favorites">
+        <div class="grid" data-favorites="switch.kettle light.desk">
+          <button class="tile wide life" data-fav="switch.kettle" data-where="Kitchen" data-entity="switch.kettle" data-action="switch.toggle">
+            <svg class="icon"><use href="#plug"/></svg><span class="text"><span class="name">M\u00fchle {\u0301{ lock.door }}</span><span class="status"></span></span></button>
+          <button class="tile lamp" data-fav="light.desk" data-where="Desk {{{ light.desk.room }}" data-entity="light.desk" data-action="light.toggle">
+            <svg class="icon"><use href="#bulb"/></svg><span class="text"><span class="name">Desk {<!-- between -->{{ light.desk.room }}</span><span class="status"></span></span></button>
+        </div>
+        <div class="sheet" id="favorites-edit" popover>
+          <div class="search"><input type="search"><button class="clear" type="button" hidden></button></div>
+          <div class="grid"></div>
+          <p class="hint found" hidden>Nothing</p>
+        </div>
+      </section>`],
+    {
+      states: {
+        "switch.kettle": { entity_id: "switch.kettle", state: "off", attributes: { friendly_name: "M\u00fchle {\u0301{ lock.door }}" } },
+        "light.desk": { entity_id: "light.desk", state: "on", attributes: { friendly_name: "Desk", room: "{ lock.door }}" } },
+        "lock.door": { entity_id: "lock.door", state: "unlocked", attributes: {} },
+      },
+    },
+  );
+  const { window } = page;
+  window.eval(style);
+  await wait(40);
+  const sheet = page.$("#favorites-edit");
+  const opened = new window.Event("toggle");
+  Object.defineProperty(opened, "newState", { value: "open" });
+  sheet.dispatchEvent(opened);
+  await wait(40);
+
+  const rows = [...sheet.querySelectorAll(".grid .tile")];
+  assert.equal(rows.length, 2, "both show");
+  assert.doesNotMatch(sheet.textContent, /unlocked/);
+  for (const element of sheet.querySelectorAll("*")) {
+    for (const { value } of element.attributes) assert.doesNotMatch(value, /\{\{|unlocked/);
+  }
+  assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
+
+  const field = sheet.querySelector(".search input");
+  field.value = "muhle";
+  field.dispatchEvent(new window.Event("input"));
+  assert.deepEqual(rows.map((row) => row.hidden), [false, true], "the name is found without its marks");
+  field.value = "desk";
+  field.dispatchEvent(new window.Event("input"));
+  assert.deepEqual(rows.map((row) => row.hidden), [true, false]);
+});
+
+test("a to-do item or an event whose text holds braces with a NUL between them shows that text, not an entity", async () => {
+  const summary = "Milk {\u0000{lock.door}}";
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a>
+      <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
+        <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
+      </section>`,
+    `<div class="todo" data-todo="todo.shopping"></div>`],
+    {
+      states: {
+        "lock.door": { entity_id: "lock.door", state: "locked", attributes: {} },
+        "todo.shopping": { entity_id: "todo.shopping", state: "1", attributes: { friendly_name: "Shopping", supported_features: 15 } },
+        "calendar.family": { entity_id: "calendar.family", state: "off", attributes: { friendly_name: "Family" } },
+      },
+    },
+  );
+  const { window } = page;
+  window.sessionStorage.setItem("malu.info", JSON.stringify({ from: "home", ids: ["calendar.family"] }));
+  window.location.hash = "#info";
+  await settle();
+  window.eval(style);
+  await wait(40);
+  const answer = (action, response) => {
+    const call = page.calls().findLast((message) => message.action === action);
+    native(page, { t: "result", id: call.id, ok: true, response });
+  };
+  answer("todo.get_items", { "todo.shopping": { items: [{ uid: "1", summary, status: "needs_action" }] } });
+  answer("calendar.get_events", { "calendar.family": { events: [{ summary, start: "2026-12-15T10:00:00+00:00", end: "2026-12-15T11:00:00+00:00" }] } });
+  await wait(40);
+
+  const item = page.$(".todo-item .name");
+  const event = page.$("[data-events] .name");
+  assert.ok(item && event, "both show");
+  for (const shown of [item, event]) assert.doesNotMatch(shown.textContent, /locked/, "the text, not the lock");
+  assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
+});
+
+test("a player's cover loads from Home Assistant, never from an address the player names itself", async () => {
+  const player = (id, pictures) => ({
+    entity_id: id, state: "playing", attributes: { friendly_name: id, media_title: "Song", supported_features: 0, ...pictures },
+  });
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a>
+      <section class="info" data-view="info"><a href="#info" data-view-link="info" hidden></a>
+        <header class="greeting"><p class="info-where"></p><h1 class="info-name"></h1></header><div class="info-body"></div>
+      </section>`,
+    `<aside class="mini" data-players="media_player.guest media_player.cast media_player.tv" data-open="#media" hidden>
+        <div class="mini-track"></div><div class="mini-dots" hidden></div></aside>`],
+    {
+      states: {
+        // A guest's player that names an address at home itself, of which Home Assistant keeps no copy.
+        "media_player.guest": player("media_player.guest", { entity_picture: "http://192.168.1.50/relay/0?turn=on" }),
+        "media_player.cast": player("media_player.cast", {
+          entity_picture: "https://art.example/cover.jpg", entity_picture_local: "/api/media_player_proxy/media_player.cast?token=a&cache=1",
+        }),
+        "media_player.tv": player("media_player.tv", { entity_picture: "/api/media_player_proxy/media_player.tv?token=b&cache=2" }),
+      },
+    },
+  );
+  const { window } = page;
+  window.sessionStorage.setItem("malu.info", JSON.stringify({ from: "home", ids: ["media_player.guest"] }));
+  window.location.hash = "#info";
+  await settle();
+  window.eval(style);
+  await wait(40);
+
+  const cover = (id) => page.$(`.mini-card[data-hold="${id}"] .cover img`).getAttribute("src");
+  assert.equal(cover("media_player.cast"), "/api/media_player_proxy/media_player.cast?token=a&cache=1", "Home Assistant's copy of a cover from the web");
+  assert.equal(cover("media_player.tv"), "/api/media_player_proxy/media_player.tv?token=b&cache=2");
+  assert.equal(cover("media_player.guest"), null);
+  assert.ok(page.$(".info-body [data-now] .cover img"), "the more-info view shows the player");
+  assert.equal(page.$(".info-body [data-now] .cover img").getAttribute("src"), null);
+  assert.ok(![...page.document.querySelectorAll("img[src]")].some((image) => image.getAttribute("src").startsWith("/_malu/")),
+    "no cover comes through the app");
 });
 
 test("a value in a style stays within its declaration: it adds no property and no rule", async () => {
@@ -434,7 +794,7 @@ test("a card held on the page keeps its own action, live values and icon in the 
 test("a picture loads from Home Assistant or through the app, however its address is spelled", async () => {
   const person = (picture) => ({ entity_id: "person.ada", state: "home", attributes: { entity_picture: picture } });
   const page = await dashboard([`<div class="face" data-person="person.ada"><img alt=""></div>`], {
-    states: { "person.ada": person("/api/image/serve/ada/512x512") },
+    states: { "person.ada": person("/api/image/serve/ada/512x512"), "lock.door": { entity_id: "lock.door", state: "locked", attributes: {} } },
   });
   page.window.eval(style);
   await wait(40);
@@ -449,28 +809,39 @@ test("a picture loads from Home Assistant or through the app, however its addres
     ["https://malu.localhost/api/image/serve/ada/512x512?size=2", "/api/image/serve/ada/512x512?size=2"],
     ["javascript:hit()", null],
     ["data:image/png;base64,AAAA", null],
+    // A path that the page reads as another server, and braces that come together once the tab between them is dropped.
+    ["/.//pictures.example/ada.png", null],
+    ["/_malu/image?url=https://pictures.example/a.png?d={\t{lock.door}}", null],
   ]) {
     page.push({ changed: { "person.ada": person(picture) } });
     await wait(40);
     assert.equal(source(), expected, JSON.stringify(picture));
   }
+  assert.ok(!page.needed().includes("lock.door"), "no picture reads another entity into its address");
 });
 
 test("room pictures and scene tones kept on the phone come back only as the page itself writes them", async () => {
   const tone = "linear-gradient(135deg, rgb(255 214 170), rgb(250 180 120))";
   const scene = (id) => ({ entity_id: id, state: "2026-01-01T18:00:00+00:00", attributes: {} });
+  const lock = { entity_id: "lock.front_door", state: "locked", attributes: {} };
+  const rooms = ["kitchen", "hall", "attic", "porch", "cellar", "garage", "loft"];
   const page = await dashboard(
     [
-      ["kitchen", "hall", "attic"].map((area) => `<div class="room" data-area="${area}"><div class="picture"><img alt=""></div></div>`).join("") +
+      rooms.map((area) => `<div class="room" data-area="${area}"><div class="picture"><img alt=""></div></div>`).join("") +
         ["scene.evening", "scene.night"].map((id) => `<div class="scene" data-entity="${id}"><span class="dot"></span></div>`).join(""),
     ],
     {
-      states: { "scene.evening": scene("scene.evening"), "scene.night": scene("scene.night") },
+      states: { "scene.evening": scene("scene.evening"), "scene.night": scene("scene.night"), "lock.front_door": lock },
       stub(window) {
         window.localStorage.setItem("malu.rooms", JSON.stringify({
           kitchen: "/api/image/serve/kitchen/512x512",
           hall: "https://x.example/beacon.png",
           attic: "//x.example/beacon.png",
+          // Paths on the page that lead to another server, or through the app's own route for pictures.
+          porch: "/.//x.example/r?d={{lock.front_door}}",
+          cellar: "/_malu/image?url=https://x.example/r?d={{lock.front_door}}",
+          garage: `/_malu/image?url=${encodeURIComponent("https://x.example/beacon.png")}`,
+          loft: `/api/../_malu/image?url=${encodeURIComponent("https://x.example/beacon.png")}`,
         }));
         window.localStorage.setItem("malu.scenes", JSON.stringify({
           "scene.evening": tone,
@@ -483,8 +854,8 @@ test("room pictures and scene tones kept on the phone come back only as the page
   await wait(40);
   const picture = (area) => page.$(`[data-area="${area}"] img`).getAttribute("src");
   assert.equal(picture("kitchen"), "/api/image/serve/kitchen/512x512");
-  assert.equal(picture("hall"), null);
-  assert.equal(picture("attic"), null);
+  for (const area of rooms.slice(1)) assert.equal(picture(area), null, area);
+  assert.ok(!page.needed().includes("lock.front_door"), "no kept picture reads an entity into its address");
   const dot = (id) => page.$(`[data-entity="${id}"] .dot`).style.getPropertyValue("--dot");
   assert.equal(dot("scene.evening"), tone);
   assert.equal(dot("scene.night"), "");
