@@ -10,7 +10,7 @@
 
 **No tracking.** No analytics, no ads, no crash reports. The web view sends no usage data to Google either.
 
-**On the phone.** Your sign-in (encrypted with a key in Android's keystore), the server's address, your dashboard, fonts, settings and your devices' last states for a quick start. Only the dashboard goes into Android's backups.
+**Stored locally.** Your sign-in (encrypted with a key in Android's keystore), the server's address, your dashboard, fonts, settings and your devices' last states for a quick start. Only the dashboard goes into Android's backups.
 
 **AI template.** The template lists your devices and the states they can take, never what they show right now. Malu copies it only when you tap it; where you paste it is up to you.
 
@@ -28,7 +28,7 @@
 
 **Kein Tracking.** Keine Analyse, keine Werbung, keine Absturzberichte. Auch die Webansicht schickt Google keine Nutzungsdaten.
 
-**Auf dem Handy.** Deine Anmeldung (verschlüsselt im Android-Schlüsselspeicher), die Adresse des Servers, dein Dashboard, Schriften, Einstellungen und die letzten Gerätezustände für einen schnellen Start. Nur das Dashboard kommt ins Android-Backup.
+**Lokal gespeichert.** Deine Anmeldung (verschlüsselt im Android-Schlüsselspeicher), die Adresse des Servers, dein Dashboard, Schriften, Einstellungen und die letzten Gerätezustände für einen schnellen Start. Nur das Dashboard kommt ins Android-Backup.
 
 **KI-Vorlage.** Die Vorlage nennt deine Geräte und die Zustände, die sie haben können, nie was sie gerade zeigen. Malu kopiert sie nur, wenn du darauf tippst; wo du sie einfügst, entscheidest du.
 

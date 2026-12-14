@@ -19,7 +19,7 @@
     <string name="privacy_github">Only for updates: Malu asks for the newest version, at start (you can turn that off) or when you look, and downloads it if you want. GitHub sees only your IP address.</string>
     <string name="privacy_tracking">No tracking</string>
     <string name="privacy_tracking_detail">No analytics, no ads, no crash reports. The web view sends no usage data to Google either.</string>
-    <string name="privacy_phone">On the phone</string>
+    <string name="privacy_phone">Stored locally</string>
     <string name="privacy_phone_detail">Your sign-in (encrypted with a key in Android\'s keystore), the server\'s address, your dashboard, fonts, settings and your devices\' last states for a quick start. Only the dashboard goes into Android\'s backups.</string>
     <string name="privacy_template">AI template</string>
     <string name="privacy_template_detail">The template lists your devices and the states they can take, never what they show right now. Malu copies it only when you tap it; where you paste it is up to you.</string>
@@ -27,7 +27,7 @@
     <string name="privacy_sign_out_detail">Malu signs out on the server and deletes your sign-in, the server\'s address, the kept device states and stored pictures. Your dashboard, fonts and settings stay.</string>
 
     <!-- Software by others, as NOTICE lists it, and its licence. -->
-    <string name="licence_cabin">Cabin, the Malu style\'s typeface</string>
+    <string name="licence_cabin">Cabin, the Malu style\'s font</string>
     <string name="licence_libraries">AndroidX, Kotlin, kotlinx, OkHttp and the Material icons</string>
     <string name="licence_apache" translatable="false">Apache License 2.0</string>
     <string name="licence_ofl" translatable="false">SIL Open Font License 1.1</string>

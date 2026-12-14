@@ -204,7 +204,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                 blocks.isEmpty() -> item(key = "empty") {
                     StateMessage(
                         title = stringResource(kind.emptyTitle),
-                        message = stringResource(kind.emptyMessage),
                         icon = kind.icon,
                         action = if (kind == BlockKind.STYLE) {
                             stringResource(R.string.card_style_add) to ::addMaluStyle
@@ -444,13 +443,6 @@ private val BlockKind.emptyTitle: Int
         BlockKind.STYLE -> R.string.styles_empty
         BlockKind.MODULE -> R.string.modules_empty
         BlockKind.SCRIPT -> R.string.scripts_empty
-    }
-
-private val BlockKind.emptyMessage: Int
-    get() = when (this) {
-        BlockKind.STYLE -> R.string.styles_empty_message
-        BlockKind.MODULE -> R.string.modules_empty_message
-        BlockKind.SCRIPT -> R.string.scripts_empty_message
     }
 
 private val BlockKind.create: Int

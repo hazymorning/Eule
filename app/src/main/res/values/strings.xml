@@ -79,7 +79,7 @@
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme">Theme</string>
     <string name="settings_language">Language</string>
-    <string name="fonts_title">Fonts</string>
+    <string name="fonts_title">Font</string>
     <string name="fonts_default">Default</string>
     <string name="fonts_hint">They stay on this phone.</string>
     <string name="fonts_empty">No fonts yet</string>
@@ -92,7 +92,7 @@
     <string name="fonts_unreadable">The dashboard can’t use this font</string>
     <string name="fonts_deleted">%1$s deleted</string>
     <string name="fonts_delete">Delete %1$s</string>
-    <string name="fonts_use" tools:ignore="TypographyDashes">In stylesheets: font-family: \"%1$s\" or var(--malu-font)</string>
+    <string name="fonts_use" tools:ignore="TypographyDashes">In styles: font-family: \"%1$s\" or var(--malu-font)</string>
     <string name="fonts_italic">Italic</string>
     <string name="fonts_weight_100">Thin</string>
     <string name="fonts_weight_200">Extra light</string>
@@ -103,18 +103,18 @@
     <string name="fonts_weight_700">Bold</string>
     <string name="fonts_weight_800">Extra bold</string>
     <string name="fonts_weight_900">Black</string>
-    <string name="choice_system">Automatic</string>
+    <string name="choice_system">System default</string>
     <string name="choice_light">Light</string>
     <string name="choice_dark">Dark</string>
     <string name="settings_templates">Templates</string>
     <string name="settings_backup">Backup</string>
-    <string name="backup_what">Modules, stylesheets, scripts and fonts in one file, without your sign-in. It may name your rooms and devices.</string>
+    <string name="backup_what">Cards, styles, scripts and fonts in one file, without your sign-in. It may name your rooms and devices.</string>
     <string name="settings_server">Home Assistant</string>
 
-    <string name="template_copy">Copy template for an AI</string>
-    <string name="template_label">Malu template</string>
-    <string name="template_copied">Template copied. Paste it into an AI chat and add what you’d like.</string>
-    <string name="template_copied_without_entities">Template copied, without devices: Malu isn’t connected.</string>
+    <string name="template_copy">Copy AI template</string>
+    <string name="template_label">AI template</string>
+    <string name="template_copied">AI template copied. Paste it into an AI chat and add what you’d like.</string>
+    <string name="template_copied_without_entities">AI template copied, without devices: Malu isn’t connected.</string>
     <string name="template_unknown">unknown</string>
     <string name="template_no_fonts">none yet</string>
     <string name="template_states_number">number</string>
@@ -138,7 +138,7 @@
     <string name="import_unknown">Malu can’t import this file.</string>
     <string name="import_too_large">This file is too large for Malu.</string>
     <string name="import_single">%2$s “%1$s” added</string>
-    <string name="import_replaced">Library replaced</string>
+    <string name="import_replaced">Everything replaced</string>
     <string name="import_backup_title">Import backup</string>
     <string name="import_add">Add</string>
     <string name="import_replace">Replace all</string>
@@ -158,11 +158,11 @@
     <string name="status_idle">Paused</string>
     <string name="status_short_connected">Connected</string>
 
-    <string name="kind_styles">Stylesheets</string>
-    <string name="kind_modules">Modules</string>
+    <string name="kind_styles">Styles</string>
+    <string name="kind_modules">Cards</string>
     <string name="kind_scripts">Scripts</string>
-    <string name="kind_style">Stylesheet</string>
-    <string name="kind_module">Module</string>
+    <string name="kind_style">Style</string>
+    <string name="kind_module">Card</string>
     <string name="kind_script">Script</string>
 
     <string name="connection_title">Home Assistant</string>
@@ -181,9 +181,9 @@
     <string name="home_network_cellular">Mobile data</string>
     <string name="home_network_this">This network</string>
     <string name="home_network_none">No network</string>
-    <string name="home_network_yes">Your home. Malu uses the local address here.</string>
-    <string name="home_network_no">Not confirmed as your home. Malu uses only encrypted addresses here.</string>
-    <string name="home_network_never">Over mobile data, Malu uses only encrypted addresses.</string>
+    <string name="home_network_yes">Your home: Malu uses the local address</string>
+    <string name="home_network_no">Not confirmed: encrypted addresses only</string>
+    <string name="home_network_never">Encrypted addresses only</string>
     <string name="home_network_confirm">Confirm</string>
     <string name="home_network_forget">Forget</string>
     <string name="home_network_confirm_title">Is this your home?</string>
@@ -200,9 +200,9 @@
     <string name="connection_local_refused">The local address refused the sign-in</string>
     <string name="connection_logout">Sign out</string>
     <string name="logout_title">Sign out?</string>
-    <string name="logout_message">Your dashboard stays on this phone.</string>
+    <string name="logout_message">Your dashboard is kept.</string>
 
-    <string name="library_unreadable">The library couldn’t be read</string>
+    <string name="library_unreadable">Your dashboard couldn’t be read</string>
     <string name="library_unreadable_message">Malu started afresh and kept the old file. A backup brings everything back.</string>
     <string name="library_loading">Opening</string>
 
@@ -241,7 +241,7 @@
     <string name="card_heading">Heading</string>
     <string name="card_heading_hint">A title for the cards below it</string>
     <string name="card_own">Your own HTML</string>
-    <string name="card_own_hint">An empty module for your own code</string>
+    <string name="card_own_hint">An empty card for your own code</string>
     <string name="card_choose_entity">Choose a device</string>
     <string name="card_search">Search</string>
     <string name="card_none_found">Nothing found</string>
@@ -261,20 +261,17 @@
         <item quantity="other">%d lines</item>
     </plurals>
 
-    <string name="styles_description">CSS that gives all modules their look.</string>
-    <string name="styles_empty">No stylesheets yet</string>
-    <string name="styles_empty_message">Without a stylesheet, modules look plain.</string>
-    <string name="styles_new">New stylesheet</string>
-    <string name="styles_default_name">Stylesheet %1$d</string>
-    <string name="styles_starter">/* Applies to every module. */\n</string>
-    <string name="modules_description">HTML for one card on the dashboard.</string>
-    <string name="modules_empty">No modules yet</string>
-    <string name="modules_empty_message">Every card on the dashboard is a module.</string>
-    <string name="modules_default_name">Module %1$d</string>
-    <string name="modules_starter">&lt;h2>New module&lt;/h2>\n</string>
-    <string name="scripts_description">JavaScript for the dashboard, with access to window.ha.</string>
+    <string name="styles_description">CSS for the look of all cards.</string>
+    <string name="styles_empty">No styles yet</string>
+    <string name="styles_new">New style</string>
+    <string name="styles_default_name">Style %1$d</string>
+    <string name="styles_starter">/* Applies to every card. */\n</string>
+    <string name="modules_description">The HTML of each card, in the dashboard’s order.</string>
+    <string name="modules_empty">No cards yet</string>
+    <string name="modules_default_name">Card %1$d</string>
+    <string name="modules_starter">&lt;h2>New card&lt;/h2>\n</string>
+    <string name="scripts_description">JavaScript for cards that need logic.</string>
     <string name="scripts_empty">No scripts yet</string>
-    <string name="scripts_empty_message">Only needed when a module needs logic.</string>
     <string name="scripts_new">New script</string>
     <string name="scripts_default_name">Script %1$d</string>
     <string name="scripts_starter">// Runs once when the dashboard opens.\n// ha.state(id), ha.attr(id, name), ha.on(id, callback) and ha.call(action, data) are at hand.\n</string>
@@ -287,7 +284,7 @@
     <string name="editor_copied">Code copied</string>
     <string name="editor_preview">Preview</string>
     <string name="editor_line">Line %1$d</string>
-    <string name="editor_placeholder_style">CSS for all modules. Each module is a section with the class module.</string>
+    <string name="editor_placeholder_style">CSS for all cards. Each card is a section with the class module.</string>
     <string name="editor_placeholder_module">HTML for one card. {{ light.kitchen }} shows a state, {{ light.kitchen.brightness }} an attribute.</string>
     <string name="editor_placeholder_script">JavaScript for the dashboard. window.ha reads states and calls actions.</string>
     <plurals name="editor_problems">
@@ -309,12 +306,12 @@
     <string name="lint_brace_unclosed">“%1$s” is never closed.</string>
     <string name="lint_brace_unexpected">“%1$s” closes nothing.</string>
     <string name="lint_comment_open">This comment is never closed.</string>
-    <string name="lint_placeholder_in_style">Placeholders only work in modules.</string>
+    <string name="lint_placeholder_in_style">Placeholders only work in cards.</string>
     <string name="lint_script_error">Script error: %1$s</string>
 
     <string name="examples_use">Load the Malu dashboard</string>
     <string name="examples_title">Load the Malu dashboard?</string>
-    <string name="examples_message">It replaces your dashboard. Your current entries stay, switched off.</string>
+    <string name="examples_message">It replaces your dashboard. Your current cards stay, hidden.</string>
     <string name="examples_confirm">Load</string>
     <string name="examples_done">Malu dashboard loaded</string>
     <string name="examples_failed">This needs Malu to be connected</string>
