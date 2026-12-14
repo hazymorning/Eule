@@ -2,34 +2,21 @@ package io.github.hazymorning.malu.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.content.Transfer
-import io.github.hazymorning.malu.ui.Card
-import io.github.hazymorning.malu.ui.Header
-import io.github.hazymorning.malu.ui.ListRow
-import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.BandRow
+import io.github.hazymorning.malu.ui.GroupedPage
+import io.github.hazymorning.malu.ui.SettingsGroup
 import io.github.hazymorning.malu.ui.theme.Icons
-import io.github.hazymorning.malu.ui.theme.Space
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,53 +39,44 @@ fun BackupScreen(graph: AppGraph, onBack: () -> Unit) {
             }
         }
     }
-    SettingsPage(stringResource(R.string.settings_backup), onBack, stringResource(R.string.backup_what), toasts) {
-        Card(Modifier.fillMaxWidth()) {
-            ListRow(
-                title = stringResource(R.string.backup_export),
-                icon = Icons.Download,
-                onClick = { export.launch(Transfer.backupName()) },
-            )
-            ListRow(
-                title = stringResource(R.string.backup_share),
-                icon = Icons.Share,
-                onClick = {
-                    scope.launch {
-                        try {
-                            context.startActivity(Transfer.shareIntent(context, Transfer.backupName(), Transfer.BACKUP_MIME, everything(graph)))
-                        } catch (e: CancellationException) {
-                            throw e
-                        } catch (e: Exception) {
-                            say(resources.getString(R.string.share_failed), null) {}
+    GroupedPage(stringResource(R.string.settings_backup), onBack, hint = stringResource(R.string.backup_what), toasts = toasts) {
+        SettingsGroup {
+            band {
+                BandRow(
+                    title = stringResource(R.string.backup_export),
+                    glyph = Icons.Download,
+                    onClick = { export.launch(Transfer.backupName()) },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.backup_share),
+                    state = stringResource(R.string.backup_share_detail),
+                    glyph = Icons.Share,
+                    onClick = {
+                        scope.launch {
+                            try {
+                                context.startActivity(Transfer.shareIntent(context, Transfer.backupName(), Transfer.BACKUP_MIME, everything(graph)))
+                            } catch (e: CancellationException) {
+                                throw e
+                            } catch (e: Exception) {
+                                say(resources.getString(R.string.share_failed), null) {}
+                            }
                         }
-                    }
-                },
-            )
-            ListRow(
-                title = stringResource(R.string.import_file),
-                icon = Icons.Upload,
-                onClick = transfer::pick,
-            )
+                    },
+                )
+            }
+            band {
+                BandRow(
+                    title = stringResource(R.string.import_file),
+                    state = stringResource(R.string.import_file_detail),
+                    glyph = Icons.Upload,
+                    onClick = transfer::pick,
+                )
+            }
         }
     }
     BackupQuestion(transfer, graph, say)
-}
-
-@Composable
-internal fun SettingsPage(
-    title: String,
-    onBack: () -> Unit,
-    subtitle: String? = null,
-    toasts: SnackbarHostState? = null,
-    content: @Composable () -> Unit,
-) {
-    Box(Modifier.fillMaxSize()) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(bottom = Space.xxl)) {
-            Header(title = title, subtitle = subtitle, onBack = onBack)
-            Column(Modifier.padding(horizontal = Space.l), verticalArrangement = Arrangement.spacedBy(Space.xl)) { content() }
-        }
-        if (toasts != null) Toasts(toasts, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-    }
 }
 
 internal fun sayer(scope: CoroutineScope, toasts: SnackbarHostState): Say = { text, action, onAction ->

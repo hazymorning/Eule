@@ -82,10 +82,6 @@
     <string name="settings_language">Language</string>
     <string name="fonts_title">Font</string>
     <string name="fonts_default">Default</string>
-    <string name="fonts_hint">They stay on this phone.</string>
-    <string name="fonts_empty">No fonts yet</string>
-    <string name="fonts_empty_message">TTF, OTF, WOFF or WOFF2 from your phone.</string>
-    <string name="fonts_dashboard">Font of the dashboard</string>
     <string name="fonts_yours">Your fonts</string>
     <string name="fonts_add">Add font</string>
     <string name="fonts_added">%1$s added</string>
@@ -108,7 +104,7 @@
     <string name="choice_light">Light</string>
     <string name="choice_dark">Dark</string>
     <string name="settings_backup">Backup</string>
-    <string name="backup_what">Cards, styles, scripts and fonts in one file, without your sign-in. It may name your rooms and devices.</string>
+    <string name="backup_what">Cards, styles, scripts and fonts in one file, without your sign-in.</string>
     <string name="settings_server">Home Assistant</string>
 
     <string name="template_copy">Copy AI template</string>

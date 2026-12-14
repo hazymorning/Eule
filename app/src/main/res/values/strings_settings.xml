@@ -20,6 +20,14 @@
     <string name="block_turn_on">Turn on</string>
     <string name="cards_sprite_line">Icons for the Malu style</string>
 
+    <!-- Backup -->
+    <string name="backup_share_detail">It may name your rooms and devices</string>
+    <string name="import_file_detail">Backup, HTML, CSS or JavaScript</string>
+
+    <!-- Font -->
+    <string name="fonts_default_detail">As the style sets it</string>
+    <string name="fonts_formats">TTF, OTF, WOFF or WOFF2</string>
+
     <!-- Updates -->
     <string name="settings_updates">Updates</string>
     <string name="updates_downloading_progress">Downloading Malu %1$s · %2$d %%</string>
