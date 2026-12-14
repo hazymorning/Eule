@@ -2122,6 +2122,8 @@
     fadeMoved();
     later();
   });
+  // The rail of a large screen names its keys below them; the label stays the key's name while its count changes.
+  for (const key of all(".menu-bar :is(a, button)")) key.dataset.label ??= key.getAttribute("aria-label") || "";
   view();
   if (html.dataset.view === "info") renderInfo();
   if (pool) {

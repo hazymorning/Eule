@@ -17,9 +17,12 @@ object BalmStyle {
      * SHA-256 hashes of the stylesheets and scripts that earlier releases wrote into libraries. When a file changes,
      * the hash of the version it replaces joins these, so that unchanged copies get the update.
      */
-    private val EARLIER_STYLESHEETS = emptySet<String>()
+    private val EARLIER_STYLESHEETS = setOf(
+        "59c3b3ca3e75be9196782cfa377c35cf0df7651b760c3ccd285eadeef8a62e64", // 0.1.0
+    )
     private val EARLIER_SCRIPTS = setOf(
         "047971bf002271eca2e65058331eed277d4eee637c404b17092e1db2c8eb960a", // 0.1.0
+        "bcb394badea644b4f238b607038c0ea7ef568601eade190785c18e4710347f67", // 0.1.1 test build
     )
 
     /** The current text for [content] when it is an earlier release of the stylesheet or the script, unchanged. */
