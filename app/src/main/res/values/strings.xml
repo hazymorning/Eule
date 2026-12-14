@@ -5,6 +5,8 @@
     <string name="action_create">Create</string>
     <string name="action_delete">Delete</string>
     <string name="action_dismiss">Dismiss</string>
+    <!-- What a screen reader says for the dim area behind a sheet, which closes it. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Close</string>
     <string name="action_rename">Rename</string>
     <string name="action_save">Save</string>
     <string name="action_saved">Saved</string>

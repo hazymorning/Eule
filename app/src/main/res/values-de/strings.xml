@@ -5,6 +5,8 @@
     <string name="action_create">Anlegen</string>
     <string name="action_delete">Löschen</string>
     <string name="action_dismiss">Schließen</string>
+    <!-- Compose nennt den Bereich hinter einem Sheet sonst „Tabelle schließen“. -->
+    <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Schließen</string>
     <string name="action_rename">Umbenennen</string>
     <string name="action_save">Speichern</string>
     <string name="action_saved">Gespeichert</string>
