@@ -213,6 +213,9 @@ class HaConnection(
         try {
             val hello = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
             if (hello.type != "auth_required") return@coroutineScope End.Failed
+            // The phone may have changed networks while the socket opened: plain http gets the login only where it is
+            // still to be tried.
+            if (!opened.base.isHttps && opened.base !in endpoints.candidates()) return@coroutineScope End.Failed
             val token = credentials.accessToken(opened.base, refreshToken)
             opened.socket.send(buildJsonObject { put("type", "auth"); put("access_token", token) }.toString())
             val answer = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }

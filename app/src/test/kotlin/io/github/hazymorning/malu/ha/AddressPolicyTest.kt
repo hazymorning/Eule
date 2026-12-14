@@ -24,6 +24,17 @@ class AddressPolicyTest {
     }
 
     @Test
+    fun aLoginFollowsOnlyFromHttpToHttpsUnderTheSameName() {
+        fun upgrade(from: String, to: String) = AddressPolicy.isUpgrade(from.toHttpUrl(), to.toHttpUrl())
+        assertTrue(upgrade("http://ha.lan/auth/token", "https://ha.lan/auth/token"))
+        assertTrue(upgrade("http://192.168.1.20:8123/api/websocket", "https://192.168.1.20:8123/api/websocket"))
+        assertFalse(upgrade("http://ha.lan/", "https://login.example.org/"))
+        assertFalse(upgrade("http://192.168.1.20:8123/", "https://192.168.1.20/"))
+        assertFalse(upgrade("https://ha.lan/", "http://ha.lan/"))
+        assertFalse(upgrade("http://ha.lan/", "http://ha.lan:8080/"))
+    }
+
+    @Test
     fun withoutAConnectionTheLastHttpAddressServesOnlyAtHome() {
         assertEquals(secure, AddressPolicy.fallback(plain, listOf(plain, secure), home = false))
         assertEquals(plain, AddressPolicy.fallback(plain, listOf(plain, secure), home = true))

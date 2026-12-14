@@ -128,6 +128,9 @@ fun DashboardScreen(
     val loaded by graph.ready.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val away by graph.away.collectAsStateWithLifecycle()
+    val skipsLocal by graph.skipsLocal.collectAsStateWithLifecycle()
+    // The local address refused the login: a new login is what brings it back.
+    val loginRequired = status is ConnectionStatus.LoginRequired || skipsLocal && status !is ConnectionStatus.Connected
     val snackbars = remember { SnackbarHostState() }
     // Under another screen the dashboard stays composed; that screen shows the update's messages then.
     if (!covered) UpdateMessages(snackbars)
@@ -408,7 +411,7 @@ fun DashboardScreen(
         }
         if (!covered && !editing) {
             AnimatedVisibility(
-                visible = status is ConnectionStatus.LoginRequired || showOffline,
+                visible = loginRequired || showOffline,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
@@ -417,7 +420,7 @@ fun DashboardScreen(
                     .padding(horizontal = Space.l, vertical = Space.m),
             ) {
                 ConnectionHint(
-                    status = status,
+                    loginRequired = loginRequired,
                     away = away,
                     onRetry = graph.connection::retryNow,
                     onSignIn = { onNavigate(Route.Login()) },
@@ -510,14 +513,13 @@ private fun SettingsButton(onClick: () -> Unit) {
 
 @Composable
 private fun ConnectionHint(
-    status: ConnectionStatus,
+    loginRequired: Boolean,
     away: Boolean,
     onRetry: () -> Unit,
     onSignIn: () -> Unit,
     onAway: () -> Unit,
 ) {
     val palette = MaluTheme.palette
-    val loginRequired = status is ConnectionStatus.LoginRequired
     Surface(
         // Away from home with only a local address, the connection settings are where the user can say otherwise.
         onClick = when {

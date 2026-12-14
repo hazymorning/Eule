@@ -69,11 +69,17 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     var internalError by remember { mutableStateOf<String?>(null) }
     var externalError by remember { mutableStateOf<String?>(null) }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
-    var confirmHome by rememberSaveable { mutableStateOf(false) }
-    // Home networks matter only to a server with an http address; a new status may mean another network.
+    // The network the dialog asks about: confirming goes to that network or to none.
+    var confirmHome by rememberSaveable { mutableStateOf<String?>(null) }
+    // Home networks matter only to a server with an http address.
     val plain = remember(server) { server?.candidates()?.any { !it.isHttps } == true }
+    val skipsLocal by graph.skipsLocal.collectAsStateWithLifecycle()
+    val networkChanges by graph.networkChanges.collectAsStateWithLifecycle()
     var here by remember { mutableStateOf<AppGraph.Here?>(null) }
-    LaunchedEffect(server, status) { here = graph.here() }
+    LaunchedEffect(server, status, networkChanges) {
+        here = graph.here()
+        if (here?.id != confirmHome) confirmHome = null
+    }
     var leaving by remember { mutableStateOf(false) }
     val changed = internal.trim() != server?.internalUrl.orEmpty() || external.trim() != server?.externalUrl.orEmpty()
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
@@ -127,12 +133,14 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
 
                 Card(Modifier.padding(horizontal = Space.l).fillMaxWidth()) {
                     // Reconnecting happens by itself; the button is there for when waiting is not wanted.
+                    // Once the local address refused the login, only a new login brings it back.
+                    val refused = skipsLocal && status !is ConnectionStatus.Connected
                     ListRow(
-                        title = statusText(status),
+                        title = if (refused) stringResource(R.string.connection_local_refused) else statusText(status),
                         icon = Icons.Link,
-                        trailing = when (status) {
-                            is ConnectionStatus.Connected -> null
-                            ConnectionStatus.LoginRequired -> {
+                        trailing = when {
+                            status is ConnectionStatus.Connected -> null
+                            status == ConnectionStatus.LoginRequired || refused -> {
                                 { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
                             }
                             else -> {
@@ -171,12 +179,14 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
 
                 if (plain) {
                     SectionTitle(stringResource(R.string.home_network_title))
+                    // Each action names the network the card showed, not whichever the phone is on by the time it runs.
+                    val shown = here
                     HomeNetworkCard(
-                        here = here,
-                        others = server?.homeNetworks.orEmpty().size - if (here?.home == true) 1 else 0,
-                        onConfirm = { confirmHome = true },
-                        onForget = { scope.launch { graph.forgetHome() } },
-                        onForgetOthers = { scope.launch { graph.forgetOtherHomes() } },
+                        here = shown,
+                        others = if (shown == null) 0 else server?.homeNetworks.orEmpty().size - if (shown.home) 1 else 0,
+                        onConfirm = { confirmHome = shown?.id },
+                        onForget = { shown?.let { scope.launch { graph.forgetHome(it.id) } } },
+                        onForgetOthers = { scope.launch { graph.forgetOtherHomes(keep = shown?.takeIf { it.home }?.id) } },
                     )
                 }
 
@@ -211,19 +221,21 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         )
     }
 
-    if (confirmHome) {
+    val asked = confirmHome
+    if (asked != null && here?.id == asked) {
         val vpn = here?.kind == NetworkFingerprint.Kind.VPN
         AlertDialog(
-            onDismissRequest = { confirmHome = false },
+            onDismissRequest = { confirmHome = null },
             title = { Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_title else R.string.home_network_confirm_title)) },
             text = { Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_message else R.string.home_network_confirm_message)) },
             confirmButton = {
                 QuietButton(stringResource(R.string.home_network_confirm), onClick = {
-                    confirmHome = false
-                    scope.launch { graph.makeHome() }
+                    confirmHome = null
+                    // On another network by now, nothing is confirmed; the card shows where the phone is.
+                    scope.launch { if (!graph.makeHome(asked)) here = graph.here() }
                 })
             },
-            dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmHome = false }) },
+            dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmHome = null }) },
         )
     }
 

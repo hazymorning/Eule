@@ -33,6 +33,16 @@ object AddressPolicy {
         return if (plain) secure + connected else secure
     }
 
+    /**
+     * Whether [to] is [from] moved from plain http to https under the same name, as a server's proxy may answer: on
+     * the same port, or from http's own to https's own. A request sent on there carries nothing it had not sent.
+     */
+    fun isUpgrade(from: HttpUrl, to: HttpUrl): Boolean = !from.isHttps && to.isHttps && from.host == to.host &&
+        (to.port == from.port || from.port == HTTP_PORT && to.port == HTTPS_PORT)
+
+    private const val HTTP_PORT = 80
+    private const val HTTPS_PORT = 443
+
     /** The address to go by while there is no connection: the [last] one, but an http one only at [home]. */
     fun fallback(last: HttpUrl?, all: List<HttpUrl>, home: Boolean): HttpUrl? =
         if (last != null && (last.isHttps || home)) last else all.firstOrNull { it.isHttps }
@@ -82,6 +92,9 @@ class NetworkFingerprint(private val connectivity: ConnectivityManager?) {
     data class Network(val id: String, val kind: Kind) {
         /** A private address over the mobile network leads into the provider's network, never home. */
         val canBeHome: Boolean get() = kind != Kind.CELLULAR
+
+        /** Signing in over http here says it is home. A VPN, which many apps keep up everywhere, needs the user's word. */
+        val homeBySignIn: Boolean get() = kind == Kind.WIFI || kind == Kind.ETHERNET
     }
 
     private fun subnet(address: LinkAddress): String {

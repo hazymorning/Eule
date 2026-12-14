@@ -67,7 +67,7 @@ fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: (
     if (url == null) {
         LaunchedEffect(attempt) {
             base = null
-            base = graph.candidates().firstNotNullOfOrNull { address ->
+            base = graph.candidates(again = true).firstNotNullOfOrNull { address ->
                 (ServerCheck.check(graph.http, address.toString()) as? ServerCheck.Result.Ok)?.url
             }
             if (base == null) phase = LoginPhase.PAGE_FAILED

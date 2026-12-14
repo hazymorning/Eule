@@ -203,6 +203,7 @@
     </plurals>
     <string name="connection_account">Account</string>
     <string name="connection_sign_in_again">Sign in again</string>
+    <string name="connection_local_refused">The local address refused the sign-in</string>
     <string name="connection_logout">Sign out</string>
     <string name="logout_title">Sign out?</string>
     <string name="logout_message">Your dashboard stays on this phone.</string>

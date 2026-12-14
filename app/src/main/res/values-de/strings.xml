@@ -197,6 +197,7 @@
     </plurals>
     <string name="connection_account">Konto</string>
     <string name="connection_sign_in_again">Neu anmelden</string>
+    <string name="connection_local_refused">Die lokale Adresse lehnt die Anmeldung ab</string>
     <string name="connection_logout">Abmelden</string>
     <string name="logout_title">Abmelden?</string>
     <string name="logout_message">Dein Dashboard bleibt auf diesem Handy.</string>

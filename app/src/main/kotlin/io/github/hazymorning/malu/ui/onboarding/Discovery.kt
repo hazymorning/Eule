@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
+import io.github.hazymorning.malu.ha.AddressPolicy
 import io.github.hazymorning.malu.ha.LocalAddress
 import io.github.hazymorning.malu.ha.await
 import io.github.hazymorning.malu.ha.normalizeServerUrl
@@ -188,7 +189,9 @@ object ServerCheck {
             http.newCall(request).await().use { response ->
                 val body = response.body.string()
                 if (response.isSuccessful && body.contains("\"providers\"")) {
-                    Result.Ok(url)
+                    // A server whose proxy moves http to https under the same name is signed in to over https.
+                    val reached = response.request.url
+                    Result.Ok(if (AddressPolicy.isUpgrade(url, reached)) reached.newBuilder().encodedPath("/").query(null).build() else url)
                 } else {
                     Result.Failed(Problem.NOT_HOME_ASSISTANT, url.host)
                 }
