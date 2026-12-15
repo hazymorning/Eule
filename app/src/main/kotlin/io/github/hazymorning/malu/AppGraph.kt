@@ -84,13 +84,11 @@ import java.util.concurrent.TimeUnit
 
 /** How the dashboard starts, asked once after the first login. */
 sealed interface Setup {
-    /** Nothing to ask: the dashboard shows. */
     data object Done : Setup
 
     /** Signed in for the first time with an empty library: the person chooses how to start. */
     data object Choose : Setup
 
-    /** The Malu dashboard is being built; [connecting] while Home Assistant is not connected yet. */
     data class Building(val connecting: Boolean) : Setup
 
     /** Building failed; the choice stays open. */
@@ -107,17 +105,14 @@ sealed interface StartNotice {
     data class Imported(val count: Int) : StartNotice
 }
 
-/** Everything the app holds while it runs; one instance per process. */
 class AppGraph(private val app: Application) {
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val shared = File(app.filesDir, LegacyData.OWN)
     private val local = File(app.noBackupFilesDir, LegacyData.OWN)
 
-    // Setting up TLS takes a moment: the clients are built on first use, not while the app starts.
     private val client = lazy { httpClient() }
     val http: OkHttpClient by client
-    // What carries the login goes to the address it was meant for and nowhere else: a redirect only from http to https
-    // under the same name, as a proxy in front of the server may answer.
+    // What carries the login goes to the address it was meant for and nowhere else.
     private val loginClient = lazy {
         http.newBuilder().followRedirects(false).followSslRedirects(false).addInterceptor(::upgradeOnly).build()
     }
@@ -131,7 +126,6 @@ class AppGraph(private val app: Application) {
             .build()
     }
     val auth = HaAuth(loginClient)
-    // At home, an https address that does not answer at once gives way to the http address after it.
     private val quickAuth =
         HaAuth(lazy { loginClient.value.newBuilder().connectTimeout(QUICK_CONNECT_TIMEOUT, TimeUnit.MILLISECONDS).build() })
     val entities = EntityStore()
@@ -147,7 +141,6 @@ class AppGraph(private val app: Application) {
         override suspend fun accessToken(base: HttpUrl, refresh: Boolean): String = token(base, refresh)
 
         override fun refused(base: HttpUrl) {
-            // Perhaps another server under the same private address, on a network that only looks like home.
             if (!base.isHttps) refusedOverHttp(base)
         }
     }
@@ -156,10 +149,8 @@ class AppGraph(private val app: Application) {
     val following = Following(Following.inLibrary(library, catalog), connection::follow, scope)
     private val apkInstaller = ApkInstaller(app)
 
-    /** The version this app is, as its releases name it. */
     val version: String = installedVersion(app)
 
-    /** No call timeout for large APKs; no https-to-http redirects. */
     val updates = UpdateController(
         lazy { http.newBuilder().callTimeout(Duration.ZERO).followSslRedirects(false).build() },
         version,
@@ -177,17 +168,14 @@ class AppGraph(private val app: Application) {
     val setup: StateFlow<Setup> = setupState.asStateFlow()
 
     private val noticeState = MutableStateFlow<StartNotice?>(null)
-    /** What the dashboard says once the start is chosen, until it said it. */
     val startNotice: StateFlow<StartNotice?> = noticeState.asStateFlow()
 
     private val examplesState = MutableStateFlow(false)
-    /** Whether the Malu dashboard is being put in place, from whichever screen asked for it. */
     val buildingExamples: StateFlow<Boolean> = examplesState.asStateFlow()
 
     private val tokenLock = Mutex()
     private var stopping: Job? = null
     @Volatile private var catalogFetchedAt = 0L
-    /** An http address that refused the login, with the network it did so on; see [refusedOverHttp]. */
     @Volatile private var refusedPlain: Pair<String?, HttpUrl>? = null
         set(value) {
             field = value
@@ -198,21 +186,14 @@ class AppGraph(private val app: Application) {
     val skipsLocal: StateFlow<Boolean> = skipsLocalState.asStateFlow()
 
     private val networkState = MutableStateFlow(0)
-    /** Counts changes of the network the phone is on, for screens that show which one it is. */
     val networkChanges: StateFlow<Int> = networkState.asStateFlow()
 
     private val readyState = MutableStateFlow(false)
-    /** The library and the last known states are loaded; the dashboard can be drawn. */
     val ready: StateFlow<Boolean> = readyState.asStateFlow()
 
     private val awayState = MutableStateFlow(false)
-    /**
-     * The server has an http address the phone may not use on the network it is on, which leaves nothing to try, or is
-     * one the user could confirm as home; see [AddressPolicy.away].
-     */
     val away: StateFlow<Boolean> = awayState.asStateFlow()
 
-    /** The http address of the connection while the network the phone is on still leads to it; see [checkPlain]. */
     @Volatile private var plainHere: HttpUrl? = null
 
     fun load() {
@@ -220,17 +201,12 @@ class AppGraph(private val app: Application) {
         settings.load()
         signedInState.value = servers.server.value != null && tokens.exists()
         scope.launch(Dispatchers.IO) {
-            // The catalog is large and not part of the first page: it is read alongside, and the dashboard does not wait.
             launch { catalog.load() }
-            // Separate files, read side by side; the editor needs the drafts as soon as the dashboard needs the rest.
             listOf(launch { library.load() }, launch { fonts.load() }, launch { stateCache.load() }, launch { drafts.load() }).joinAll()
             following.resume(entities.snapshot.value.let { it.entities.keys + it.missing })
-            // Parts of the style the user left as they were get its current release, the style from before it came in
-            // parts becomes them; dashboards from before the rename get its names.
             val texts = Cards.Texts(texts())
             library.renew { library -> MaluStyle.renewed(library, texts).let { it.copy(blocks = it.blocks.map(FormerName::rename)) } }
             if (FormerName.storagePending(app)) carryStorage()
-            // The app may have ended between the login and the choice; the question comes before the dashboard.
             askStart()
             readyState.value = true
         }
@@ -238,8 +214,6 @@ class AppGraph(private val app: Application) {
         watchNetwork()
         ProcessLifecycleOwner.get().lifecycle.addObserver(lifecycle)
         if (signedIn.value) {
-            // The dashboard comes next; its live values need not wait for it. The login is decrypted while the
-            // socket opens, and should no screen open, the connection ends as it does after one closes.
             scope.launch(Dispatchers.IO) { tokens.load() }
             connection.start()
             stopLater()
@@ -251,7 +225,6 @@ class AppGraph(private val app: Application) {
         private set
 
     private suspend fun carryStorage() {
-        // Where the WebView fails, the next start tries again.
         val read = StorageCarry.read(app, FormerName.ORIGIN) ?: return
         carried = read.mapKeys { (key, _) -> FormerName.rename(key) }
         if (carried.isEmpty()) storageTaken()
@@ -265,13 +238,10 @@ class AppGraph(private val app: Application) {
         scope.launch(Dispatchers.Main) { WebStorage.getInstance().deleteOrigin(FormerName.ORIGIN) }
     }
 
-    /** The address pages fetch Home Assistant's files from. */
     fun baseUrl(): HttpUrl? {
         val connected = (connection.status.value as? ConnectionStatus.Connected)?.baseUrl
-        // The connection's own over http only while this network still leads there, as a VPN may stop to.
         if (connected != null && (connected.isHttps || connected == plainHere)) return connected
         val server = servers.server.value ?: return null
-        // Not the address that refused the login here.
         val skipped = refused()
         val last = (server.lastUrl ?: server.url).toHttpUrlOrNull()?.takeIf { it != skipped }
         val home = last != null && homeHere(server)?.carries(last) == true
@@ -284,22 +254,17 @@ class AppGraph(private val app: Application) {
         val live = withTimeoutOrNull(READ_WAIT) { connection.status.first { it is ConnectionStatus.Connected } }
         val base = (live as? ConnectionStatus.Connected)?.baseUrl ?: throw NotConnectedException()
         val token = token(base, refresh = false)
-        // A connection over http that this network no longer allows is about to end; the login stays.
         if (!base.isHttps && base !in candidates()) throw NotConnectedException()
         return HomeReads.scene(loginClient.value, base, token, configId)
     }
 
-    /** Completes a login through the login page and starts the connection. */
     suspend fun signIn(base: HttpUrl, code: String) {
         val received = auth.exchange(base, code)
         val switched = withContext(Dispatchers.IO) {
             tokens.save(received)
             var switched = false
-            // Signing in over http on a Wi-Fi or wired network is the user's word that it is the server's home. A VPN
-            // only becomes one when the user says so for it: many apps keep one up on every network.
             val network = if (base.isHttps) null else networks.current()?.takeIf { it.homeBySignIn }?.id
             servers.update { current ->
-                // Also where a proxy now moves one of its addresses to https: it is still the same server.
                 val same = current != null &&
                     (current.url == base.toString() || AddressPolicy.sameServer(current.candidates(), base))
                 val server = if (current != null && same) {
@@ -369,23 +334,19 @@ class AppGraph(private val app: Application) {
 
     /**
      * Forgets what pages kept of a home: their storage, with its rooms, scene colors and favorites, and what WebView
-     * cached of what they loaded. On the main thread, before the next page opens.
+     * cached of what they loaded.
      */
     private fun forgetPages() {
         // What pages kept before the rename and no page has taken over yet is that home's too.
         carried = emptyMap()
         try {
-            // All storage: removing that of one address leaves its localStorage, where the pages keep these.
             WebStorage.getInstance().deleteAllData()
             WebView(app).apply { clearCache(true) }.destroy()
         } catch (e: Exception) {
-            // A WebView that cannot start, as while it updates, has nothing to reach its data with.
         }
     }
 
-    /** Empties what pages fetched from Home Assistant, also where nothing opened the cache since the app started. */
     private fun clearProxyCache() {
-        // The same lock the cache is opened under, so that it cannot open while its files are deleted.
         synchronized(proxyCache) {
             if (!proxyCache.isInitialized()) {
                 proxyCacheDir.deleteRecursively()
@@ -394,7 +355,6 @@ class AppGraph(private val app: Application) {
             try {
                 proxyCache.value.evictAll()
             } catch (e: IOException) {
-                // What stays is replaced as the cache fills again.
             }
         }
     }
@@ -411,13 +371,11 @@ class AppGraph(private val app: Application) {
         return if (kept) response else response.newBuilder().header("Cache-Control", "no-store").build()
     }
 
-    /** Follows a redirect only where [AddressPolicy.isUpgrade] allows it, once, keeping what the request was. */
     private fun upgradeOnly(chain: Interceptor.Chain): Response {
         val request = chain.request()
         val response = chain.proceed(request)
         if (!response.isRedirect) return response
         val next = response.header("Location")?.let(request.url::resolve) ?: return response
-        // A 301, 302 or 303 turns a POST into a GET, which the login's form would not survive.
         if (!AddressPolicy.isUpgrade(request.url, next) || request.method != "GET" && response.code !in KEEPS_METHOD) return response
         response.close()
         return chain.proceed(request.newBuilder().url(next).build())
@@ -438,10 +396,8 @@ class AppGraph(private val app: Application) {
         if (current.cards().isNotEmpty()) noticeState.value = StartNotice.Restored
     }
 
-    /** Whether the question how to start is open: a start is taken from it once, and from nowhere else. */
     private val asking: Boolean get() = setupState.value.let { it == Setup.Choose || it == Setup.Failed }
 
-    /** Starts with the Malu dashboard, built from the home's rooms and devices. */
     fun buildMaluDashboard() {
         if (!asking) return
         setupState.value = Setup.Building(connecting = connection.status.value !is ConnectionStatus.Connected)
@@ -464,10 +420,6 @@ class AppGraph(private val app: Application) {
         setupState.value = Setup.Done
     }
 
-    /**
-     * Starts with the blocks of a backup or of a single file; false when the start was chosen already, so that a second
-     * pick of the same file never puts its blocks in twice.
-     */
     fun startWith(blocks: List<Block>): Boolean {
         if (!asking || blocks.isEmpty()) return false
         library.replaceAll(blocks)
@@ -477,7 +429,6 @@ class AppGraph(private val app: Application) {
         return true
     }
 
-    /** The dashboard said what [startNotice] held. */
     fun noticeShown() {
         noticeState.value = null
     }
@@ -502,10 +453,7 @@ class AppGraph(private val app: Application) {
         return true
     }
 
-    /**
-     * Puts the example dashboard in place, keeping the old blocks switched off; returns them for undo. While it is being
-     * put in place already, from this screen or another, it returns null, so that it never lands twice.
-     */
+    /** Puts the example dashboard in place, keeping the old blocks switched off; returns them for undo. */
     suspend fun useExamples(): List<Block>? {
         if (!examplesState.compareAndSet(expect = false, update = true)) return null
         try {
@@ -521,7 +469,6 @@ class AppGraph(private val app: Application) {
                 // Without a connection the rooms stay unknown, and the home shows as one room.
                 val rooms = if (fresh != null) HomeReads.rooms(connection) else Rooms.NONE
                 val examples = Examples.create(Cards.Texts(texts()), known, rooms, locationName())
-                // Whoever asked may have gone, such as a closed screen: then the dashboard stays as it was.
                 ensureActive()
                 val previous = library.library.value.blocks
                 library.replaceAll(previous.map { it.copy(enabled = false) } + examples)
@@ -532,7 +479,6 @@ class AppGraph(private val app: Application) {
         }
     }
 
-    /** Texts in the app's language, which before Android 13 may differ from the system's. */
     private fun texts(): Context = Appearance.localized(app, settings.settings.value)
 
     /** The name the server gives its home, for the dashboard's title. */
@@ -561,7 +507,6 @@ class AppGraph(private val app: Application) {
         if (catalog.catalog.value == null || now - catalogFetchedAt > CATALOG_INTERVAL) {
             catalogFetchedAt = now
             scope.launch {
-                // The whole catalog is large; the dashboard's own states come first.
                 withTimeoutOrNull(CONNECT_WAIT) { entities.snapshot.first { it.live } }
                 catalog.refreshInBackground()
             }
@@ -587,7 +532,6 @@ class AppGraph(private val app: Application) {
         }
     }
 
-    /** Where the refresh token may go, in order, each with the client to send it with. */
     private fun refreshTargets(base: HttpUrl, server: Server): List<Pair<HttpUrl, HaAuth>> {
         val home = homeHere(server)
         val bases = AddressPolicy.refreshBases(base, usable(server, home), home != null, refused())
@@ -595,15 +539,9 @@ class AppGraph(private val app: Application) {
         return bases.map { it to if (fallback && it.isHttps) quickAuth else auth }
     }
 
-    /** The network the phone is on right now, where it is one of the server's home networks. */
     private fun homeHere(server: Server): NetworkFingerprint.Network? =
         AddressPolicy.home(networks.current(), server.homeNetworks)
 
-    /**
-     * Checks again whether the network the phone is on leads to the http address the connection is on. A VPN whose
-     * routes change stays the same network and may stop carrying it: the connection then starts over, and meanwhile
-     * pages fetch nothing from there, as it would leave over the network underneath.
-     */
     private fun checkPlain() {
         val base = (connection.status.value as? ConnectionStatus.Connected)?.baseUrl?.takeUnless { it.isHttps }
         val homes = servers.server.value?.homeNetworks.orEmpty()
@@ -613,9 +551,8 @@ class AppGraph(private val app: Application) {
     }
 
     /**
-     * The server's addresses Malu may use here. Away from home its http addresses are left out unasked, so that no
-     * name of the home's own goes to the DNS of someone else's network; at a [home] that is a VPN, those it does not
-     * carry, which would leave over the network underneath.
+     * The server's addresses Malu may use here. Away from home its http addresses are left out unasked, so that no name
+     * of the home's own goes to the DNS of someone else's network.
      */
     private fun usable(server: Server, home: NetworkFingerprint.Network?): List<HttpUrl> =
         server.candidates().filter { it.isHttps || home != null && home.carries(it) && LocalAddress.allowed(it) }
@@ -633,7 +570,7 @@ class AppGraph(private val app: Application) {
 
     /**
      * The network the phone is on, and whether it is one of the server's home networks. No answer from the network can
-     * make it one, as any network can answer like the server at home: a network operator can pass on what it asks.
+     * make it one, as any network can answer like the server at home.
      */
     suspend fun here(): Here? = withContext(Dispatchers.IO) {
         val network = networks.current() ?: return@withContext null
@@ -643,7 +580,6 @@ class AppGraph(private val app: Application) {
         Here(network.id, network.kind, network.canBeHome, home, carries = plain.isEmpty() || plain.any(network::carries))
     }
 
-    /** [carries]: the server's http addresses lead through this network, as through a VPN they may not. */
     data class Here(
         val id: String,
         val kind: NetworkFingerprint.Kind,
@@ -664,13 +600,11 @@ class AppGraph(private val app: Application) {
         return true
     }
 
-    /** The network [id] is no home of the server's any more. */
     suspend fun forgetHome(id: String) {
         servers.update { it?.copy(homeNetworks = it.homeNetworks - id) }
         connectNow()
     }
 
-    /** Every home network but [keep] is forgotten, such as one confirmed by mistake. */
     suspend fun forgetOtherHomes(keep: String?) {
         servers.update { server -> server?.copy(homeNetworks = server.homeNetworks.filter { it == keep }) }
     }
@@ -701,7 +635,6 @@ class AppGraph(private val app: Application) {
         val targets = withContext(Dispatchers.IO) { refreshTargets(base, server) }
         var failure: Exception = IOException("no address")
         for ((target, via) in targets) {
-            // The network may have changed while an https address did not answer: http only where it is still to be tried.
             if (!target.isHttps && target !in candidates()) continue
             try {
                 val renewed = via.refresh(target, current)
@@ -714,14 +647,12 @@ class AppGraph(private val app: Application) {
         throw failure
     }
 
-    /** Connects again right away, also after the connection gave up because the login was refused. */
     fun connectNow() {
         if (!signedIn.value) return
         connection.start()
         connection.reconnect()
     }
 
-    /** Writes the library and the last known states now; the screen calls it as soon as it is left. */
     fun save() {
         scope.launch(Dispatchers.IO) {
             library.flush()
@@ -733,8 +664,6 @@ class AppGraph(private val app: Application) {
         private var first = true
 
         override fun onStart(owner: LifecycleOwner) {
-            // The last shared file goes when the app comes up, not when the process starts: the app it went to may
-            // still read it, and that reading may be what started the process.
             if (first) {
                 first = false
                 scope.launch(Dispatchers.IO) { Transfer.forgetShared(app.cacheDir) }
@@ -772,7 +701,6 @@ class AppGraph(private val app: Application) {
                 last = network
                 if (previous != network) refusedPlain = null
                 networkState.update { it + 1 }
-                // A socket on the old network may look alive for a while; a new one also lets the local address win.
                 if (previous != null && previous != network) connection.reconnect() else connection.retryNow()
                 checkPlain()
             }
@@ -784,7 +712,6 @@ class AppGraph(private val app: Application) {
 
             override fun onLinkPropertiesChanged(network: Network, linkProperties: LinkProperties) {
                 networkState.update { it + 1 }
-                // Such as the routes of a VPN, which change without it becoming another network.
                 checkPlain()
             }
         })

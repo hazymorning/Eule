@@ -1,7 +1,6 @@
 plugins {
     alias(libs.plugins.android.application) apply false
     alias(libs.plugins.android.library) apply false
-    // Not applied: pins the Kotlin version used by the Android plugin's built-in Kotlin support.
     alias(libs.plugins.kotlin.android) apply false
     alias(libs.plugins.kotlin.jvm) apply false
     alias(libs.plugins.kotlin.compose) apply false
@@ -58,7 +57,6 @@ abstract class DesignCheck : DefaultTask() {
             list.writeText(hits.entries.joinToString("\n", postfix = "\n") { (path, lines) -> "$path ${lines.size}" })
             return
         }
-        // Each line names a file and how many loose sizes it still holds; a missing list allows none.
         val allowed = if (list.exists()) {
             list.readLines().map { it.trim() }.filter { it.isNotEmpty() && !it.startsWith("#") }.associate { line ->
                 val count = line.substringAfterLast(' ').toIntOrNull()

@@ -35,7 +35,7 @@ import io.github.hazymorning.malu.ui.SheetTitle
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
-/** Kept in step with NOTICE; [file] is in the assets. */
+/** Kept in step with NOTICE. */
 internal enum class ThirdParty(@StringRes val title: Int, @StringRes val licence: Int, val file: String) {
     Cabin(R.string.licence_cabin, R.string.licence_ofl, "web/cabin-OFL.txt"),
     Libraries(R.string.licence_libraries, R.string.licence_apache, "licences/Apache-2.0.txt"),
@@ -59,7 +59,6 @@ private const val SOURCE_URL = "https://github.com/hazymorning/Malu"
 fun LicencesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var reading by rememberSaveable { mutableStateOf<ThirdParty?>(null) }
-    // Words without glyphs: every band here says something, and only two of them go somewhere.
     GroupedPage(stringResource(R.string.licences), onBack) {
         SettingsGroup(label = stringResource(R.string.app_name)) {
             band { BandRow(title = stringResource(R.string.licences_gpl), state = stringResource(R.string.licences_gpl_detail)) }
@@ -88,13 +87,11 @@ fun LicencesScreen(onBack: () -> Unit) {
     reading?.let { part -> LicenceSheet(part, onDismiss = { reading = null }) }
 }
 
-/** A licence to read in full: its name, then its paragraphs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LicenceSheet(part: ThirdParty, onDismiss: () -> Unit) {
     val palette = MaluTheme.palette
     val assets = LocalContext.current.assets
-    // A few kilobytes, read at once, so that the sheet opens whole instead of growing when the text arrives.
     val text = remember(part) { paragraphs(assets.open(part.file).bufferedReader().use { it.readText() }) }
     MaluSheet(onDismiss = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
@@ -106,7 +103,6 @@ private fun LicenceSheet(part: ThirdParty, onDismiss: () -> Unit) {
     }
 }
 
-/** The files wrap at 80 columns; joining each paragraph's lines lets it wrap at any width and font size. */
 internal fun paragraphs(text: String): List<String> =
     text.trim().split(Regex("""\n\s*\n""")).map { paragraph -> paragraph.lines().joinToString(" ") { it.trim() } }
 
@@ -114,6 +110,5 @@ private fun open(context: Context, url: String) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
     } catch (e: ActivityNotFoundException) {
-        // Without a browser the band has nowhere to go.
     }
 }

@@ -47,14 +47,12 @@ class PageProblemTextTest {
 
     @Test
     fun everyBreakAndControlIsASpaceTheSameOnThePhoneAsHere() {
-        // The phone's regular expressions count other characters as spaces than the tests' do.
         assertEquals("Dashboard: Script error: a b c d e f", text(PageProblem("script", "a\u0085b\u2028c\u2029d\u000Be\u0007f")))
         assertEquals("Dashboard: Script error: sign in", text(PageProblem("script", "\u3000sign\u00A0\u0000in\u0085")))
     }
 
     @Test
     fun noTextOfAPageTurnsTheAppsWordsAround() {
-        // A right-to-left override would show "Dashboard:" at the end of the line, after what the page wrote.
         assertEquals("Dashboard: Script error: niaga ni ngis", text(PageProblem("script", "\u202Eniaga ni ngis\u202C")))
         assertEquals("Dashboard: Script error: a b", text(PageProblem("script", "a \u2067\u2066\u2068 b\u2069")))
     }
@@ -72,7 +70,6 @@ class PageProblemTextTest {
         messages.currentSnackbarData?.dismiss()
         runCurrent()
         assertEquals("Dashboard: Script error: boom", messages.currentSnackbarData?.visuals?.message)
-        // A message without an action, such as an earlier problem, gives way at once.
         launch { messages.showProblem("Dashboard: Script error: again") }
         runCurrent()
         assertEquals("Dashboard: Script error: again", messages.currentSnackbarData?.visuals?.message)

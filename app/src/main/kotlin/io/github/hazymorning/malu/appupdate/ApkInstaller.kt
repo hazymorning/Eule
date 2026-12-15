@@ -15,7 +15,6 @@ class ApkInstaller(private val app: Context) {
     fun isOurs(apk: File): Boolean {
         val pm = app.packageManager
 
-        // Android 10 reads an archive's certificates only for GET_SIGNATURES.
         @Suppress("DEPRECATION")
         val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
         val info = archive(apk, flags) ?: return false
@@ -49,7 +48,6 @@ class ApkInstaller(private val app: Context) {
         }
     }
 
-    /** Uses a session: ACTION_VIEW did not install updates on Android 16. */
     fun install(apk: File, version: String) {
         val installer = app.packageManager.packageInstaller
         installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
@@ -79,7 +77,6 @@ class ApkInstaller(private val app: Context) {
             installer.abandonSession(id)
             throw e
         } catch (e: RuntimeException) {
-            // SecurityException or IllegalStateException from a closed session.
             installer.abandonSession(id)
             throw IOException("Android refused the install session", e)
         }

@@ -99,7 +99,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
     val reorder = rememberReorderState(listState, blocks.map { it.id }) { from, to -> graph.library.move(kind, from, to) }
     var naming by rememberSaveable { mutableStateOf<String?>(null) }
     var namingText by rememberSaveable { mutableStateOf("") }
-    // The file picker may outlive this process; the entry is found again by its ID.
     var exporting by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun say(text: String, action: String? = null, onAction: () -> Unit = {}) {
@@ -121,7 +120,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         }
     }
 
-    // A module is added as a card from the picker, which also offers HTML of one's own.
     fun create() {
         if (kind == BlockKind.MODULE) return onAddCard()
         naming = NEW
@@ -138,7 +136,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         say(resources.getString(done))
     }
 
-    // A part the modules need but the library lacks, such as the music for a player module: offered, never added unasked.
     val offerParts = ready && !offerMaluStyle && MaluStyle.missing(library).any { it.kind == kind }
 
     fun addParts() {
@@ -258,8 +255,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                     }
                 }
                 else -> {
-                    // Every card brings the same gap above it, so that one dragged to the top keeps its size; this item
-                    // holds the rest of the section's gap.
                     item(key = "gap") { Spacer(Modifier.height(Spacing.listTop)) }
                     itemsIndexed(blocks, key = { _, block -> block.id }) { index, block ->
                         val dragging = reorder.dragging == block.id
@@ -288,7 +283,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                                     part != null -> stringResource(R.string.block_part_current)
                                     else -> null
                                 },
-                                // The devices a card uses are data and may be many, so they keep to one line; words wrap.
                                 lineLines = if (uses) 1 else Int.MAX_VALUE,
                                 dragging = dragging,
                                 onDragStart = { reorder.start(block.id) },
@@ -344,10 +338,6 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
     BackupQuestion(transfer, graph, ::say)
 }
 
-/**
- * A card, style or script: the handle that drags it, its name over what to know about it, and a menu with the rest.
- * A screen reader offers the moves and the menu's actions on the row itself.
- */
 @Composable
 private fun BlockRow(
     block: Block,
@@ -448,7 +438,6 @@ private fun MenuItem(text: String, icon: ImageVector, onClick: () -> Unit) {
     )
 }
 
-/** Asks for a name, starting from [initial]; [onConfirm] gets it trimmed, and only when it is not empty. */
 @Composable
 fun NameDialog(
     title: String,
@@ -462,7 +451,6 @@ fun NameDialog(
     val done = { if (name.text.isNotBlank()) onConfirm(name.text.toString().trim()) }
     AlertDialog(
         onDismissRequest = onDismiss,
-        // A dialog is a window of its own, outside the root that exposes test tags.
         modifier = Modifier.semantics { testTagsAsResourceId = true },
         title = { Text(title) },
         text = {
@@ -481,7 +469,6 @@ fun NameDialog(
 
 private const val NEW = "\u0000new"
 
-/** A card is hidden from the dashboard, a style or a script switched off. */
 private val Block.toggleLabel: Int
     get() = when {
         kind == BlockKind.MODULE -> if (enabled) R.string.module_hide else R.string.module_show

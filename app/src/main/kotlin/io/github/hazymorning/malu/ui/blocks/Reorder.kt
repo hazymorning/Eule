@@ -9,10 +9,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 
-/**
- * Drags a row of a lazy list to a new place: whenever its middle crosses another row the two swap in the data, and
- * the offset is corrected so that the row does not jump.
- */
 class ReorderState(
     private val list: LazyListState,
     private val keys: () -> List<String>,
@@ -23,7 +19,6 @@ class ReorderState(
     var offset by mutableFloatStateOf(0f)
         private set
 
-    /** The list position the row had at the last swap; until the list lays it out elsewhere, no further swap. */
     private var waitingAt = -1
 
     fun start(key: String) {

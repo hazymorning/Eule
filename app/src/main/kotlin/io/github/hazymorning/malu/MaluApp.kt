@@ -17,10 +17,8 @@ class MaluApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
-        // Before anything reads a file or starts a WebView.
         LegacyData.removeOnce(this)
         graph = AppGraph(this).also { it.load() }
-        // Signed in, the dashboard opens next: its WebView starts in the background while the screen is set up.
         if (graph.signedIn.value) {
             WebViewCompat.startUpWebView(
                 this,
@@ -28,7 +26,6 @@ class MaluApp : Application() {
                 object : WebViewOutcomeReceiver<WebViewStartUpResult, WebViewStartupException> {
                     override fun onResult(result: WebViewStartUpResult) = Unit
 
-                    // Without a usable WebView the dashboard says so itself.
                     override fun onError(error: WebViewStartupException) = Unit
                 },
             )

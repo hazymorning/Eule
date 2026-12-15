@@ -11,12 +11,9 @@ enum class Token { TAG, ATTRIBUTE, STRING, NUMBER, COMMENT, PLACEHOLDER, KEYWORD
 
 data class Span(val start: Int, val end: Int, val token: Token)
 
-/** Colors HTML, CSS and JavaScript with a single pass each; good enough for the small files of a dashboard. */
 object Highlighter {
-    /** Marks whole placeholders; the editor draws their tone itself, as a span background would hide the selection. */
     const val PLACEHOLDER_BACKGROUND = "placeholder"
 
-    // Longer drafts stay plain: a text field lays out and draws every span again on each key and cursor blink.
     const val LIMIT = 10_000
 
     private val styleOrScript = Regex("""<(style|script)\b[^>]*>""", RegexOption.IGNORE_CASE)
@@ -40,7 +37,6 @@ object Highlighter {
             val start = span.start.coerceIn(0, text.length)
             val end = span.end.coerceIn(0, text.length)
             val style = when (span.token) {
-                // Heavier than the text, so that they stand out where they share its color.
                 Token.TAG, Token.KEYWORD -> SpanStyle(color = palette.codeTag, fontWeight = FontWeight.SemiBold)
                 Token.ATTRIBUTE -> SpanStyle(color = palette.codeAttribute)
                 Token.STRING -> SpanStyle(color = palette.codeString)
@@ -49,7 +45,6 @@ object Highlighter {
                 Token.PLACEHOLDER -> SpanStyle(color = palette.codePlaceholder)
             }
             builder.addStyle(style, start, end)
-            // An unfinished placeholder runs on to the end or the next one's close; its tone would cover all between.
             if (span.token == Token.PLACEHOLDER && whole(text, start, end)) {
                 builder.addStringAnnotation(PLACEHOLDER_BACKGROUND, "", start, end)
             }
@@ -134,7 +129,6 @@ object Highlighter {
         return i
     }
 
-    /** Whether a placeholder is whole: a word such as `ha`, or `{{ }}` with no brace inside, as the page reads it. */
     private fun whole(text: String, start: Int, end: Int): Boolean {
         if (!text.startsWith("{{", start)) return true
         return end - start >= 4 && text.startsWith("}}", end - 2) && (start + 2 until end - 2).none { text[it] in "{}" }

@@ -1,11 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Gruppen der Einstellungen -->
     <string name="settings_group_dashboard">Dashboard</string>
     <string name="settings_group_code">Code</string>
     <string name="settings_group_general">Allgemein</string>
 
-    <!-- Zweite Zeilen der Einstellungen -->
     <string name="settings_edit_dashboard_detail">Karten anordnen und hinzufügen</string>
     <string name="settings_backup_detail">Speichern, teilen oder importieren</string>
     <string name="blocks_none">Noch keine</string>
@@ -13,23 +11,19 @@
     <string name="cards_in_use_hidden">%1$d im Dashboard · %2$d ausgeblendet</string>
     <string name="blocks_in_use_off">%1$d im Dashboard · %2$d aus</string>
 
-    <!-- Karten, Stile und Skripte -->
     <string name="block_hidden">Ausgeblendet</string>
     <string name="module_show">Einblenden</string>
     <string name="block_turn_off">Ausschalten</string>
     <string name="block_turn_on">Einschalten</string>
     <string name="cards_sprite_line">Icons für den Malu-Stil</string>
 
-    <!-- Sicherung -->
     <string name="backup_share_detail">Sie kann deine Räume und Geräte nennen</string>
     <string name="import_file_detail">Sicherung, HTML, CSS oder JavaScript</string>
 
-    <!-- Schrift -->
     <string name="fonts_default_detail">Wie im Stil festgelegt</string>
     <string name="fonts_built_in">Kommt mit Malu</string>
     <string name="fonts_formats">TTF, OTF, WOFF oder WOFF2</string>
 
-    <!-- Updates -->
     <string name="settings_updates">Updates</string>
     <string name="updates_downloading_progress">Malu %1$s wird geladen · %2$d %%</string>
     <string name="updates_at_start_detail">Malu fragt dafür bei GitHub nach</string>

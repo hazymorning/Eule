@@ -14,7 +14,6 @@ import org.junit.Test
 class MaluStyleTest {
     private val texts = Cards.Texts { "name $it" }
 
-    // The single stylesheet and script as the last release before the parts wrote them into libraries.
     private fun before(name: String) = checkNotNull(javaClass.classLoader?.getResourceAsStream("malu-before-parts/$name")).use { it.readBytes().decodeToString() }
 
     private fun part(part: Part, content: String = part.content, base: String? = MaluStyle.sha256(content)) =
@@ -47,7 +46,6 @@ class MaluStyleTest {
             assertTrue(block.part, MaluStyle.isMalu(block))
             assertEquals(block.part, MaluStyle.partOf(block)?.key)
         }
-        // A music part the user left as it was is kept current, like the others.
         val earlier = part(Part.SCRIPT_MUSIC, content = "// Malu script: music. An earlier one.")
         assertEquals(Part.SCRIPT_MUSIC.content, MaluStyle.renewed(Library(listOf(earlier)), texts).blocks.single().content)
     }

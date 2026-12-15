@@ -1,6 +1,4 @@
-// Malu script: views. The start view and what belongs to it: the day and the climate in the greeting, the people, the
-// weather, the cameras, the rooms' pictures, the scenes' colors and the favorites. Runs with the Malu script's core,
-// whichever of the two comes first on the page.
+// Malu script: views.
 (window.maluStyle ??= []).push((style) => {
   const { ACTIVE, SAND, T, TINTS, WEATHER, all, clamp, clock, colorOf, degrees, domainOf, esc, exists, friendly, gradient, html, later, listOf, mix, moment, number, onServer, percent, quiet, setPicture, setText, startView, today, valid, word, names, offer } = style;
 
@@ -17,7 +15,6 @@
   const TONES = ["cold", "cold", "cold", "cold", "mild", "mild", "warm", "hot"];
 
   // Line 2 of the greeting is the first entry that holds; it never judges the temperature, so that it suits any line 1.
-  // Missing readings are NaN, and every comparison with NaN is false.
   const AROUND = [
     { key: "window", when: (s) => s.window, say: () => T.window },
     { key: "air", when: (s) => s.humidity >= 70, say: () => T.air },
@@ -75,8 +72,6 @@
     };
   }
 
-  // The greeting is written again when an entity it names changes, and on every pass for the whole page, which comes at
-  // least every half minute and keeps the day and the time of an event current.
   function greet(only) {
     for (const line of all("[data-today]")) {
       if (only && !names(line, only)) continue;
@@ -109,11 +104,8 @@
     }
   }
 
-  // Shrinks the greeting to fit its width, also with Android's larger text; the stylesheet's size is the largest. Its
-  // width is noted when it changes, so that a pass with the same words measures nothing.
   const fitted = new WeakMap();
   const widths = new WeakMap();
-  // Without ResizeObserver the width is measured on every pass, as before.
   const resized = typeof ResizeObserver === "function" ? new ResizeObserver((entries) => {
     for (const entry of entries) widths.set(entry.target, entry.target.clientWidth);
     later();
@@ -175,7 +167,6 @@
   const KEY = "malu.favorites";
   const HOME = 6;
   const pool = document.querySelector("[data-favorites]");
-  // The sheet to choose them in is the favorites' own, whatever the module calls it.
   const favoritesSheet = () => pool?.closest("section")?.querySelector(".sheet[popover]") || document.getElementById("favorites-edit");
   const chosen = () => {
     let list = null;
@@ -183,7 +174,6 @@
       const saved = JSON.parse(localStorage.getItem(KEY));
       if (Array.isArray(saved)) list = saved;
     } catch (error) {
-      // Unreadable: the module's own choice applies.
     }
     list ??= listOf(pool.dataset.favorites);
     const known = new Set(all("[data-fav]", pool).map((tile) => tile.dataset.fav));
@@ -241,7 +231,6 @@
       const press = row.querySelector(".press");
       const icon = tile.querySelector(".icon");
       if (icon) press.prepend(icon.cloneNode(true));
-      // A name's text joins all its parts, which may each come from somewhere else.
       row.querySelector(".name").textContent = quiet(tile.querySelector(".name")?.textContent ?? String(friendly(id)));
       row.querySelector(".status").textContent = quiet(tile.dataset.where);
       press.setAttribute("aria-pressed", String(place >= 0));
@@ -266,8 +255,6 @@
     search();
   }
 
-  // During a search the move arrows hide: they move within the whole list, also past rows the search hides. What a row
-  // is found by stays off the page: folding drops the marks between two braces of a name, which then reads an entity.
   const finds = new WeakMap();
   const folded = (text) => String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").toLowerCase();
   function search() {
@@ -305,19 +292,14 @@
     if (clear) clear.hidden = !field.value;
   }
 
-  // Area pictures are kept on the phone so that they show at once the next time.
   const AREAS = "malu.rooms";
-  // A smaller picture is enough for a room's card.
   const sized = (picture) => String(picture).replace(/\/original$/, "/512x512");
-  // Any script on the page can write here, so only what this script itself keeps is taken back: a path on Home
-  // Assistant, as an area's picture is. Anything else waits for the areas.
   const kept = (key, keep) => {
     const found = {};
     try {
       const saved = JSON.parse(localStorage.getItem(key));
       if (saved && typeof saved === "object") for (const [name, value] of Object.entries(saved)) if (keep(name, value)) found[name] = value;
     } catch (error) {
-      // Unreadable: nothing is kept.
     }
     return found;
   };
@@ -348,7 +330,6 @@
       localStorage.setItem(AREAS, JSON.stringify(next));
       roomPictures();
     }).catch(() => {
-      // Not connected yet: try again later, waiting longer each time, at most ten minutes.
       areasWait = Math.min(areasWait ? areasWait * 3 : 5000, 600000);
       areasTimer = setTimeout(areas, areasWait);
     });
@@ -357,7 +338,6 @@
   // Scene colors come from the scenes' settings in Home Assistant, kept on the phone and asked again once a
   // session. Scenes without settings (YAML) keep their tone.
   const SCENES = "malu.scenes";
-  // Only a gradient as sceneGradient writes it is taken back.
   const TONE = /^linear-gradient\(135deg(?:, rgb\(\d{1,3} \d{1,3} \d{1,3}\)){2,3}\)$/;
   let sceneColors = kept(SCENES, (id, tone) => valid(id) && typeof tone === "string" && TONE.test(tone));
   const asked = new Set();
@@ -386,7 +366,6 @@
     }
   }
   function askScenes() {
-    // Visible scenes first
     const dots = all(".scene[data-entity^='scene.'] .dot").sort((a, b) => Number(Boolean(a.closest("[data-module]")?.hidden)) - Number(Boolean(b.closest("[data-module]")?.hidden)));
     for (const dot of dots) {
       const id = dot.closest(".scene").dataset.entity;

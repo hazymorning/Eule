@@ -29,7 +29,6 @@ class FollowingTest {
         following.resume(setOf("light.kitchen", "light.member"))
         runCurrent()
         assertEquals(listOf(blocks + "light.member"), followed)
-        // The page asks for the member again as it runs; the set stays as it is, and so does the subscription.
         following.pageUses("page", setOf("light.member"), replace = true)
         following.pageReady()
         advanceTimeBy(60_000)

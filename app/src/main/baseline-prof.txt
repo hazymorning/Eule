@@ -1,9 +1,7 @@
 Lio/github/hazymorning/malu/**;
 HSPLio/github/hazymorning/malu/**->**(**)**
-# Every start reads and writes JSON: the library, the cached states and the page data.
 Lkotlinx/serialization/**;
 HSPLkotlinx/serialization/**->**(**)**
-# The start runs on coroutines, sets up the WebView and connects over OkHttp; none of them brings its own profile.
 Lkotlinx/coroutines/**;
 HSPLkotlinx/coroutines/**->**(**)**
 Landroidx/webkit/**;

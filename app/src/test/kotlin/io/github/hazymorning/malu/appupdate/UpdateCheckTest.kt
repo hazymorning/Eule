@@ -31,12 +31,10 @@ class UpdateCheckTest {
         scope.cancel()
     }
 
-    /** GitHub, as far as the check sees it, answering with [body]. */
     private fun answering(body: ResponseBody) = OkHttpClient.Builder().addInterceptor { chain ->
         Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK").body(body).build()
     }.build()
 
-    /** An answer that does not say its length up front, as a chunked one. */
     private fun unannounced(text: String) = Buffer().writeUtf8(text).asResponseBody()
 
     private fun checked(github: OkHttpClient): UpdateState = runBlocking {

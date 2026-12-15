@@ -35,7 +35,6 @@ object HomeReads {
     suspend fun areas(connection: HaConnection): JsonElement? =
         connection.request(buildJsonObject { put("type", "config/area_registry/list") })
 
-    /** The home's areas and where its entities are, from its registries; none where one cannot be read. */
     suspend fun rooms(connection: HaConnection): Rooms = try {
         Rooms.of(
             areas(connection),
@@ -48,7 +47,6 @@ object HomeReads {
         Rooms.NONE
     }
 
-    /** The past states of [ids] over the last [hours], oldest first and thinned by [thin]. */
     suspend fun history(connection: HaConnection, ids: List<String>, hours: Int): JsonElement? {
         val now = Instant.now()
         val span = hours.coerceIn(1, MOST_HOURS).toLong()
@@ -67,11 +65,6 @@ object HomeReads {
         return withContext(Dispatchers.Default) { thin(answer) }
     }
 
-    /**
-     * Cuts each entity's states down to [MOST_POINTS], keeping the first and the last. Words such as on and off keep
-     * every change that fits, else the first and last change of each stretch of time; numbers keep each stretch's
-     * lowest and highest value, and the edges of gaps as for words.
-     */
     fun thin(answer: JsonElement?): JsonElement? {
         val past = answer as? JsonObject ?: return answer
         return JsonObject(
@@ -83,16 +76,12 @@ object HomeReads {
         val last = states.lastIndex
         val words = states.map(::word)
         val values = words.map { it?.toDoubleOrNull()?.takeIf(Double::isFinite) }
-        // Numbers if at least half the states are; unavailable and unknown are gaps and do not count.
         val said = words.count { it != "unavailable" && it != "unknown" }
         val numbers = values.count { it != null }.let { it > 0 && it * 2 >= said }
-        // Marks: where words change, or where a gap in numbers starts and ends.
         val marked = BooleanArray(states.size) { i ->
             i in 1 until last && if (numbers) (values[i] == null) != (values[i - 1] == null) else words[i] != words[i - 1]
         }
         val marks = marked.count { it }
-        // Each stretch has room for two states, which numbers fill with their low and high. Numbers keep every mark
-        // only where that leaves at least as many stretches as keeping just the first and last mark of each.
         val room = MOST_POINTS - 2
         val everyMark = marks <= if (numbers) room - 2 * (room / 4) else room
         val stretches = when {
@@ -100,7 +89,6 @@ object HomeReads {
             everyMark -> (room - marks) / 2
             else -> room / 4
         }
-        // Stretches span equal time where every state has a timestamp, else equal numbers of states.
         val times = states.map(::time).takeIf { list -> list.all { it != null } }?.map { it!! }
         val start = times?.first() ?: 0.0
         val length = times?.let { it.last() - start }?.takeIf { it > 0 }
@@ -111,7 +99,6 @@ object HomeReads {
         val keep = BooleanArray(states.size)
         keep[0] = true
         keep[last] = true
-        // Keeps per stretch the state that [better] prefers among those that [counts].
         fun keepBest(counts: (Int) -> Boolean, better: (Int, Int) -> Boolean) {
             val best = IntArray(stretches) { -1 }
             for (i in 1 until last) {
@@ -139,8 +126,8 @@ object HomeReads {
     private fun time(item: JsonElement): Double? = ((item as? JsonObject)?.let { it["lu"] ?: it["lc"] } as? JsonPrimitive)?.doubleOrNull
 
     /**
-     * The settings for each entity that a scene made in Home Assistant's editor keeps, by its [configId]; null where
-     * Home Assistant has none to give, as for a scene written in YAML.
+     * The settings for each entity that a scene made in Home Assistant's editor keeps; null for a scene written in
+     * YAML, for which Home Assistant has none to give.
      */
     suspend fun scene(http: OkHttpClient, base: HttpUrl, token: String, configId: String): JsonObject? {
         val url = base.newBuilder().addPathSegments("api/config/scene/config").addPathSegment(configId).build()

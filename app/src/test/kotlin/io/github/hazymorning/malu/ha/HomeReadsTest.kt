@@ -31,7 +31,6 @@ class HomeReadsTest {
 
     @Test
     fun aLongPastOfNumbersKeepsItsHighsLowsAndGaps() {
-        // Every two seconds for a day, with one spike, one dip and one gap.
         val states = List(43_200) { i ->
             val word = when (i) {
                 20_000 -> "990.5"
@@ -57,7 +56,6 @@ class HomeReadsTest {
 
     @Test
     fun aLongPastOfNumbersThatOftenDropOutStaysWithinTheMost() {
-        // Every ten seconds for a week, unavailable every other time, with one spike, one dip and a six-hour outage.
         val states = List(60_480) { i ->
             val word = when {
                 i == 20_000 -> "990.5"
@@ -82,7 +80,6 @@ class HomeReadsTest {
 
     @Test
     fun aLongPastOfNumbersKeepsEveryGapEdgeThatFits() {
-        // 375 short drop-outs make 750 gap edges, the most that can all stay in a past thinned to 1500 states.
         val dropOuts = (0 until 375).map { 3_001 + it * 2 }.toSet()
         val states = List(6_048) { i ->
             state(if (i in dropOuts) "unavailable" else (20 + 5 * sin(i / 300.0)).toString(), 1_700_000_000.0 + i * 100)
@@ -106,7 +103,6 @@ class HomeReadsTest {
 
     @Test
     fun aPastOfWordsThatChangedTooOftenKeepsEachBurstAndTheCalmBetween() {
-        // A week in which a motion sensor flickers thirty times at the start of every hour and then stays off.
         val start = 1_700_000_000.0
         val states = List(168 * 30) { i -> state(if (i % 2 == 0) "on" else "off", start + i / 30 * 3600 + i % 30 * 2) }
         val kept = thinned("binary_sensor.motion", states)

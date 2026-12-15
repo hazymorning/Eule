@@ -4,10 +4,6 @@ import android.app.Activity
 import android.content.Intent
 import android.os.Bundle
 
-/**
- * The launcher's shortcut to Settings. Android starts a shortcut in a cleared task; this one passes it on to the app's
- * task, which keeps its dashboard and stays the app's own in Recents and for Back.
- */
 class SettingsShortcut : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

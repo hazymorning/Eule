@@ -43,13 +43,8 @@ import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
-/** The sheets the settings open over themselves. */
 enum class SettingsSheet { THEME, LANGUAGE, UPDATES }
 
-/**
- * The settings: the connection first, then what shapes the dashboard, its code, and the app itself. Each row says
- * where it stands in its second line, so that most questions are answered without opening anything.
- */
 @Composable
 fun SettingsScreen(
     graph: AppGraph,
@@ -123,7 +118,6 @@ fun SettingsScreen(
                 band {
                     BandRow(
                         title = stringResource(kind.title),
-                        // Until the dashboard is read, no count rather than a wrong one.
                         state = if (ready) countLine(library, kind) else null,
                         glyph = kind.icon,
                         selected = selected == Route.Blocks(kind),
@@ -219,7 +213,6 @@ fun statusText(status: ConnectionStatus): String = when (status) {
     else -> stringResource(status.short)
 }
 
-/** [address] with a width of nothing after each dot and slash: a large font then breaks it there, not inside a word. */
 fun breakable(address: String): String = address.replace(".", ".$WRAP").replace("/", "/$WRAP")
 
 private const val WRAP = '​'
@@ -227,7 +220,6 @@ private const val WRAP = '​'
 fun copyToClipboard(context: Context, label: String, text: String, sensitive: Boolean = false): Boolean = try {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     val clip = ClipData.newPlainText(label, text)
-    // The system's copy preview and the keyboard's clipboard then hide the text, as they do for passwords.
     if (sensitive) clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
     clipboard?.setPrimaryClip(clip)
     clipboard != null
@@ -235,7 +227,6 @@ fun copyToClipboard(context: Context, label: String, text: String, sensitive: Bo
     false
 }
 
-// ClipDescription.EXTRA_IS_SENSITIVE, which older Android versions read too.
 private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 val BlockKind.title: Int

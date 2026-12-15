@@ -16,10 +16,8 @@ import java.util.UUID
 class LibraryStore(file: File, private val scope: CoroutineScope) {
     private val json = JsonFile(file, Library.serializer())
     private val state = MutableStateFlow(Library())
-    /** The library as the file holds it, so that leaving the app writes nothing when nothing changed. */
     @Volatile private var written: Library? = null
     private var pendingSave: Job? = null
-    /** Changes made before the saved library was read; they are applied to it once it is there. */
     private val early = mutableListOf<(Library) -> Library>()
 
     val library: StateFlow<Library> = state.asStateFlow()
@@ -32,7 +30,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
     val loaded: StateFlow<Boolean> = isLoaded.asStateFlow()
 
     private val unsaved = MutableStateFlow(false)
-    /** True while the last change could not be written, for example because the storage is full. */
     val saveFailed: StateFlow<Boolean> = unsaved.asStateFlow()
 
     fun load() {
@@ -42,7 +39,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
             unreadable.value = true
         }
         written = read
-        // Android may have restored the file from a backup, which is no safer than one the user imports.
         val stored = read?.let { it.copy(blocks = it.blocks.withSafeIds()) }
         synchronized(early) {
             state.value = early.fold(stored ?: Library()) { library, transform -> transform(library) }
@@ -56,7 +52,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         unreadable.value = false
     }
 
-    /** Adds a block at the end, or right after the block [after]. */
     fun add(kind: BlockKind, name: String, content: String, after: String? = null): Block {
         val block = Block(kind = kind, name = name, content = content)
         change { library ->
@@ -72,14 +67,12 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
 
     fun replaceAll(blocks: List<Block>) = change { Library(blocks) }
 
-    /** Changes the library in one step, from the state it has right then. */
     fun update(transform: (Library) -> Library) = change(transform)
 
     fun rename(id: String, name: String) = edit(id) { it.copy(name = name) }
 
     fun setContent(id: String, content: String) = edit(id) { it.copy(content = content) }
 
-    /** Gives the library what [renewal] makes of it, and saves only when that changed it. */
     fun renew(renewal: (Library) -> Library) {
         if (renewal(state.value) == state.value) return
         change(renewal)
@@ -98,7 +91,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         return copy
     }
 
-    /** Removes a block and returns what [restore] needs to put it back. */
     fun delete(id: String): Removed? {
         val library = state.value
         val index = library.blocks.indexOfFirst { it.id == id }
@@ -109,10 +101,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
 
     fun restore(removed: Removed) = restore(listOf(removed))
 
-    /**
-     * Puts back blocks removed one after another, the last first, so that each returns to the place it held. One that is
-     * back already, such as through an earlier Undo, is not put back twice.
-     */
     fun restore(removed: List<Removed>) = change { library ->
         val blocks = library.blocks.toMutableList()
         for (each in removed.asReversed()) {
@@ -121,7 +109,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         library.copy(blocks = blocks)
     }
 
-    /** Puts the blocks of [kind] that [ids] names in that order, in the places they held; the others stay put. */
     fun reorder(kind: BlockKind, ids: List<String>) = change { library ->
         val named = ids.distinct().mapNotNull { id -> library[id]?.takeIf { it.kind == kind } }
         val places = named.mapTo(HashSet()) { it.id }
@@ -129,7 +116,6 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         library.copy(blocks = library.blocks.map { if (it.id in places) next.next() else it })
     }
 
-    /** Moves the block at [from] to [to], both counted among the blocks of [kind]. */
     fun move(kind: BlockKind, from: Int, to: Int) = change { library ->
         val ofKind = library.of(kind).toMutableList()
         if (from !in ofKind.indices || to !in ofKind.indices || from == to) return@change library
@@ -138,14 +124,12 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
         library.copy(blocks = library.blocks.map { if (it.kind == kind) reordered.next() else it })
     }
 
-    /** Writes now, when the app goes to the background; before the library was read there is nothing to write. */
     fun flush() {
         if (!isLoaded.value) return
         pendingSave?.cancel()
         write()
     }
 
-    // One at a time, so that [written] always says what the file holds.
     @Synchronized
     private fun write() {
         val library = state.value

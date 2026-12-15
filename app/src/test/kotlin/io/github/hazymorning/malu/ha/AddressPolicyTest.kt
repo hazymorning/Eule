@@ -20,7 +20,6 @@ class AddressPolicyTest {
     fun httpIsTriedOnlyOnAHomeNetworkAndThereFirst() {
         assertEquals(listOf(plain, secure), AddressPolicy.candidates(listOf(secure, plain), home = true, last = null))
         assertEquals(listOf(secure), AddressPolicy.candidates(listOf(secure, plain), home = false, last = plain))
-        // A server with only an http address is reached at home and nowhere else, whatever answered last.
         assertEquals(listOf(plain), AddressPolicy.candidates(listOf(plain), home = true, last = null))
         assertEquals(emptyList<HttpUrl>(), AddressPolicy.candidates(listOf(plain), home = false, last = plain))
         val other = "http://homeassistant.local:8123/".toHttpUrl()
@@ -60,7 +59,6 @@ class AddressPolicyTest {
 
     @Test
     fun theRefreshTokenGoesOverHttpOnlyToAnAddressThisNetworkMayUse() {
-        // Such as one that a VPN at home does not carry, which a connection from before still names.
         assertEquals(listOf(secure), AddressPolicy.refreshBases(plain, listOf(secure), home = true))
         assertEquals(emptyList<HttpUrl>(), AddressPolicy.refreshBases(plain, emptyList(), home = true))
     }
@@ -89,7 +87,6 @@ class AddressPolicyTest {
 
     @Test
     fun anAddressTheVpnExcludesLeavesPastIt() {
-        // The most specific route decides, as it does for the phone: here the VPN takes all but the local network.
         val routes = arrayOf(route("0.0.0.0", 0), route("192.168.0.0", 16, unicast = false))
         assertFalse(carried("http://192.168.1.10:8123/", *routes))
         assertTrue(carried("http://10.0.0.5:8123/", *routes))
@@ -105,15 +102,12 @@ class AddressPolicyTest {
 
     @Test
     fun onlyAnAddressWrittenTheUsualWayCountsAsCarried() {
-        // The phone may look the others up as names, or read a part with a leading zero as octal: the routes never
-        // saw where those lead.
         val home = route("192.168.1.0", 24)
         assertFalse(carried("http://192.168.1.10.:8123/", home))
         assertFalse(carried("http://192.168.001.010:8123/", home))
         assertFalse(carried("http://192.168.1.010:8123/", home))
         assertTrue(carried("http://192.168.1.10:8123/", home))
         assertTrue(carried("http://10.0.0.5:8123/", route("10.0.0.0", 8)))
-        // By its name alone, such an address is still local.
         assertTrue(LocalAddress.isLocalName("192.168.1.10."))
     }
 
@@ -124,11 +118,9 @@ class AddressPolicyTest {
     fun aConnectionOverHttpEndsWhereAVpnHomeStopsCarryingItsAddress() {
         val base = "http://192.168.1.10:8123/".toHttpUrl()
         val homes = listOf("tunnel")
-        // The VPN's routes change in place, as when Tailscale withdraws a route: it stays the same network.
         assertTrue(AddressPolicy.stillUsable(base, network("tunnel", NetworkFingerprint.Kind.VPN, route("192.168.1.0", 24)), homes))
         val withdrawn = network("tunnel", NetworkFingerprint.Kind.VPN, route("0.0.0.0", 0), route("192.168.1.0", 24, unicast = false))
         assertFalse(AddressPolicy.stillUsable(base, withdrawn, homes))
-        // Over https it goes on anywhere, over http at a home only.
         assertTrue(AddressPolicy.stillUsable(secure, withdrawn, homes))
         assertTrue(AddressPolicy.stillUsable(secure, null, emptyList()))
         assertTrue(AddressPolicy.stillUsable(base, network("tunnel", NetworkFingerprint.Kind.WIFI), homes))
@@ -142,15 +134,11 @@ class AddressPolicyTest {
         val wifi = network("wifi", NetworkFingerprint.Kind.WIFI)
         val cellular = network("cellular", NetworkFingerprint.Kind.CELLULAR)
         val both = listOf(plain, secure)
-        // At a home not confirmed yet, whose https address does not answer from inside, the Wi-Fi could be confirmed.
         assertTrue(AddressPolicy.away(both, listOf(secure), wifi, emptyList()))
-        // Over mobile data only where nothing is left to try.
         assertFalse(AddressPolicy.away(both, listOf(secure), cellular, emptyList()))
         assertTrue(AddressPolicy.away(listOf(plain), emptyList(), cellular, emptyList()))
-        // At a VPN home that does not carry the local address.
         val tunnel = network("tunnel", NetworkFingerprint.Kind.VPN, route("100.64.0.0", 10))
         assertTrue(AddressPolicy.away(both, listOf(secure), tunnel, listOf("tunnel")))
-        // Never at a home that uses the local address, nor for a server without one.
         assertFalse(AddressPolicy.away(both, both, wifi, listOf("wifi")))
         assertFalse(AddressPolicy.away(listOf(secure), listOf(secure), wifi, emptyList()))
         assertFalse(AddressPolicy.away(listOf(secure), emptyList(), wifi, emptyList()))
@@ -173,7 +161,6 @@ class AddressPolicyTest {
 
     @Test
     fun aVpnHomeThatDoesNotLeadToTheAddressNamesOneThatWorks() {
-        // A name never counts through a VPN, so the hint shows an address in numbers, one such a VPN carries.
         val tailscale = route("100.64.0.0", 10)
         for (folder in listOf("values", "values-de")) {
             val text = strings(File("src/main/res/$folder/strings.xml")).getValue("home_network_not_carried")

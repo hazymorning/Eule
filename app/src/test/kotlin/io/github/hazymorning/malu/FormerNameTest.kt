@@ -56,7 +56,6 @@ class FormerNameTest {
 
     @Test
     fun theHomeNetworksFromBeforeTheRenameAreForgottenAndNothingElse() {
-        // server.json as the app kept it before the rename, with networks it took for home by itself.
         val kept = """
             {"url":"http://192.168.1.20:8123/","internalUrl":"http://192.168.1.20:8123/","externalUrl":"https://ha.example.org/",
             "name":"Home","lastUrl":"http://192.168.1.20:8123/","homeNetworks":["a","b"],"addressesSet":true}
@@ -80,14 +79,12 @@ class FormerNameTest {
 
     @Test
     fun theHomeNetworksAreForgottenOnceAlsoWhereTheFoldersMovedBefore() {
-        // No folder of before the rename: a release after it moved them, with homes it took for itself.
         val local = folder.newFolder(LegacyData.OWN)
         var stored: Server? = Server(url = "http://192.168.1.20:8123/", lastUrl = "http://192.168.1.20:8123/", homeNetworks = listOf("a", "b"))
         fun start() = FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
         start()
         assertEquals(emptyList<String>(), stored?.homeNetworks)
         assertEquals("http://192.168.1.20:8123/", stored?.lastUrl)
-        // The home the user confirms then stays.
         stored = stored?.withHomeNetwork("c")
         start()
         assertEquals(listOf("c"), stored?.homeNetworks)
@@ -105,7 +102,6 @@ class FormerNameTest {
 
     @Test
     fun aNewInstallKeepsEveryHomeConfirmedOnIt() {
-        // At the first start of a new install the folder is not there yet.
         val local = File(folder.root, LegacyData.OWN)
         var stored: Server? = null
         fun start() = FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })

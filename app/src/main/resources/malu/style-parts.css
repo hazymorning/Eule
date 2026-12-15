@@ -1,7 +1,5 @@
 /*
- * Malu style: parts. The building blocks of every view: the page, round keys, headings, tiles, chips, sheets, the mini
- * player and the menu. Surfaces stand out by their tone alone, never by a border; what is on lies lifted, with its icon
- * in the color of its kind.
+ * Malu style: parts.
  */
 
 body {
@@ -70,7 +68,6 @@ button {
   color: var(--ink-muted);
 }
 
-/* As in an app: no text selection, callout or dragging, except in fields */
 html {
   -webkit-user-select: none;
   user-select: none;
@@ -87,10 +84,6 @@ a, img {
   -webkit-touch-callout: default;
 }
 
-/*
- * Nested corners keep the proportion of their surface: --corner × --size / (--size + 2 × --inset), from the surface's
- * radius and inset and the element's height (unitless, 48 by default).
- */
 :is(.tile .keys button, .scene .dot, .mini .cover, .mini .main, .mini .skip, .menu-bar :is(a, button), .search .clear,
   .sheet > .section-head .round) {
   border-radius: calc(var(--corner) * var(--size, 48) / (var(--size, 48) + 2 * var(--inset)));
@@ -102,12 +95,10 @@ a, img {
     opacity var(--pending-fade, 0s);
 }
 
-/* What waits for Home Assistant fades only after a delay, so that nothing flickers. */
 [data-pending] {
   --pending-fade: .16s ease-out .6s;
 }
 
-/* Pressed cards and keys shrink a little, never while a slider is dragged or the dashboard is edited. */
 html:not(.malu-editing) :is(button.tile, a.tile, .tile[data-info], .tile[data-drag], .tile:has(> .press), button.scene, .room, .mini-card, .todo-done .todo-item):active:not(.sliding, :has(:is(.keys button, .main, .skip, .check):active)),
 html:not(.malu-editing) :is(.round, .people, .section-head button, .tile .keys button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear, .todo .check, .todo-more):active {
   scale: .97;
@@ -128,7 +119,6 @@ html:not(.malu-editing) :is(.round, .people, .section-head button, .tile .keys b
   padding: 24px var(--edge) 131px;
 }
 
-/* Room for the mini player above the menu */
 html.mini-on .board {
   padding-bottom: 227px;
 }
@@ -141,30 +131,20 @@ html.mini-two .board {
   min-width: 0;
 }
 
-/* The icons, the mini player and the menu take no room in the grid. */
 .board > .module:has(> .sprite, > .menu-bar, > .mini) {
   display: contents;
 }
 
-/* A heading module lies as close to the cards below it as a heading within a section. */
 .board > .module > .section-head:only-child {
   margin-bottom: -18px;
 }
 
-/*
- * Views cross-fade: on a change of view the browser keeps the old view and fades the new one over it (View Transitions,
- * started by the script, html.crossfade). What stays the same in both, such as the menu, stands still.
- */
 ::view-transition-old(root),
 ::view-transition-new(root) {
   animation-duration: .3s;
   animation-timing-function: cubic-bezier(.4, 0, .2, 1);
 }
 
-/*
- * Where the page cannot cross-fade, modules that newly show on a view change fade in. Only after the first change
- * (.navigated), since the app fades the page in as it opens, and not while the dashboard is edited.
- */
 html.navigated:not(.malu-editing, .crossfade) [data-malu-root] > [data-module]:has(> [data-view]) {
   transition: opacity .3s cubic-bezier(.4, 0, .2, 1);
 }
@@ -278,7 +258,6 @@ h3 {
   grid-column: 1 / -1;
 }
 
-/* The part of a tile that is tapped, where keys stand beside it */
 .tile .press {
   display: flex;
   flex: 1;
@@ -304,14 +283,12 @@ h3 {
   color: var(--tint);
 }
 
-/* Keys on an active tile lie brighter, so that they do not vanish into it at night. */
 .tile:is(.on, [data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
   [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
   [data-state="home"], [data-state="open"]) .round.key {
   background: var(--raised);
 }
 
-/* A fill from the left: the brightness of a light, a volume or a position; --drag while a finger sets it */
 .tile .fill {
   display: none;
   position: absolute;
@@ -359,7 +336,6 @@ h3 {
   --tint: var(--life);
 }
 
-/* .scene also makes the chips of the more-info view; [data-scenes] rows hold scene cards. */
 .scenes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -397,7 +373,6 @@ h3 {
   text-overflow: ellipsis;
 }
 
-/* The script sets --dot from the colors the scene sets; until then a gradient of its tone */
 .scene .dot {
   --size: 28;
   --tone: #E3B866;
@@ -457,7 +432,6 @@ h3 {
   background: var(--scrim);
 }
 
-/* A sheet with a search keeps its height, so that the field stays put while the list gets shorter. */
 .sheet:has(.search) {
   height: 85vh;
 }
@@ -574,12 +548,10 @@ h3 {
   opacity: .3;
 }
 
-/* While the keyboard is up for a field, neither the mini player nor the menu floats above it. */
 html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   display: none;
 }
 
-/* Only the cards take taps; the empty edge around them lets them through to what lies below. */
 .mini {
   position: fixed;
   z-index: 9;
@@ -587,7 +559,6 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   pointer-events: none;
 }
 
-/* The gap is wide enough that the shadow of the next card does not reach into sight. */
 .mini-track {
   display: flex;
   gap: 56px;
@@ -622,7 +593,6 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
 }
 
 @media (prefers-color-scheme: dark) {
-  /* Keeps the muted ink readable on the lighter mini player */
   .mini-card {
     --ink-muted: #A8A298;
   }
@@ -664,7 +634,6 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   object-fit: cover;
 }
 
-/* Players that play together share one card, with a small link on its cover. */
 .mini .group {
   position: absolute;
   top: -3px;
@@ -684,7 +653,6 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   stroke-width: 2.2;
 }
 
-/* The link sits in a cutout of the cover, like a count on its key. */
 .mini .cover:has(> .group:not([hidden])) {
   background: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, var(--off) 14px);
 }
@@ -736,7 +704,6 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   fill: currentColor;
 }
 
-/* The progress runs along the straight part of the lower edge, between the card's corners. */
 .mini .bar {
   position: absolute;
   inset: auto var(--corner) 0 var(--corner);
@@ -787,18 +754,15 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   box-shadow: var(--shadow-menu);
 }
 
-/* While the dashboard is edited, the menu lies in the page: rounded all round, without room for the gesture bar. */
 html.malu-editing .menu-bar {
   padding-bottom: 16px;
   border-radius: var(--corner);
 }
 
-/* Few keys keep together around the middle instead of standing at the edges. */
 .menu-bar:not(:has(> :nth-child(4))) {
   justify-content: space-evenly;
 }
 
-/* On narrow phones the keys get narrower; the room between them stays. */
 .menu-bar :is(a, button) {
   position: relative;
   display: grid;
@@ -814,7 +778,6 @@ html.malu-editing .menu-bar {
   color: var(--tint, var(--media));
 }
 
-/* The ring of a count has the tone of the surface behind it (--cutout, else the page), so it reads as a cutout. */
 .badge {
   position: absolute;
   top: -7px;
@@ -837,7 +800,6 @@ html.malu-editing .menu-bar {
   display: none;
 }
 
-/* In half-width tiles and rooms a long name may take a second line instead of being cut. */
 .tile:not(.wide) {
   height: auto;
   min-height: 72px;
@@ -856,11 +818,6 @@ html.malu-editing .menu-bar {
   -webkit-line-clamp: 2;
 }
 
-/*
- * Large screens and phones on their side. The board stays one column of modules on every width; from 600px the menu
- * becomes a rail along the left edge, as Android's large-screen apps hold it, and the tiles fill the width in as many
- * columns as fit, each as wide as on a phone at least.
- */
 .board {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -871,7 +828,6 @@ html.malu-editing .menu-bar {
     padding-bottom: var(--edge);
   }
 
-  /* Room for the mini player at the bottom: its card, the air around it and its dots */
   html.mini-on:not(.malu-editing) .board {
     padding-bottom: 128px;
   }
@@ -900,7 +856,6 @@ html.malu-editing .menu-bar {
     width: 58px;
   }
 
-  /* The mini player floats at the bottom right of the content, never over the rail, and leaves the rest in sight. */
   .mini {
     inset: auto var(--malu-inset-right, 0px) calc(12px + var(--malu-inset-bottom, 0px)) calc(var(--malu-inset-left, 0px) + var(--rail));
   }
@@ -915,7 +870,6 @@ html.malu-editing .menu-bar {
     grid-column: span 2;
   }
 
-  /* Sheets rise from the bottom in the middle, as wide as a phone and a half at most. */
   .sheet {
     left: 0;
     right: 0;
@@ -924,10 +878,6 @@ html.malu-editing .menu-bar {
   }
 }
 
-/*
- * Tiles in as many columns as the content beside the rail holds at about 210 to 280px each: three on a phone on its
- * side, an unfolded phone or a tablet upright, four on a tablet on its side, five and six on wider screens.
- */
 @media (min-width: 600px) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -958,7 +908,6 @@ html.malu-editing .menu-bar {
   }
 }
 
-/* Where the screen is tall enough, the rail names its keys below them, the current view's in full ink. */
 @media (min-width: 600px) and (min-height: 600px) {
   html:not(.malu-editing) .menu-bar {
     gap: 40px;

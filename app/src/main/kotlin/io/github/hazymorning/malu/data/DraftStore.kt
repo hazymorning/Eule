@@ -7,7 +7,7 @@ import java.io.File
 
 /**
  * What the editor holds that is not saved yet, by block: only saving applies a change, but the end of the process must
- * not lose it either. Call it off the main thread.
+ * not lose it either.
  */
 class DraftStore(file: File) {
     private val json = JsonFile(file, MapSerializer(String.serializer(), String.serializer()))

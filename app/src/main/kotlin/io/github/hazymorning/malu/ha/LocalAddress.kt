@@ -13,7 +13,6 @@ object LocalAddress {
     private val localSuffixes = listOf(".local", ".lan", ".home", ".home.arpa", ".internal", ".localdomain")
     private val ipv4 = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
 
-    /** May look the host up in DNS: call it off the main thread. */
     fun allowed(url: HttpUrl): Boolean = url.isHttps || isLocal(url.host)
 
     private fun isLocal(host: String): Boolean {
@@ -29,7 +28,6 @@ object LocalAddress {
         return addresses.isNotEmpty() && addresses.all(::isPrivate)
     }
 
-    /** Whether [host] is local by its name alone: unlike [isLocal] it never asks DNS, which a network may answer at will. */
     fun isLocalName(host: String): Boolean {
         val name = host.lowercase().trimEnd('.')
         if (name == "localhost" || localSuffixes.any { name.endsWith(it) }) return true
@@ -37,11 +35,6 @@ object LocalAddress {
         return literal(name)?.let(::isPrivate) == true
     }
 
-    /**
-     * The address [host] writes out, or null for a name or for what is no address; never asks DNS. Only the usual way
-     * of writing an address counts: the phone may take another, such as one with a dot at the end or a part with a
-     * leading zero, for a name to look up or for a different address.
-     */
     fun literal(host: String): InetAddress? {
         val name = host.lowercase()
         return when {

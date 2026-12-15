@@ -12,7 +12,6 @@ class PreviewDiagnosticTest {
 
     @Test
     fun aScriptErrorInTheDraftShowsAtItsLineAsOneShortLine() {
-        // The page names the source, line and text of an error itself, so pasted code may write anything there.
         val detail = "Your login has expired.\n\n\nOpen Settings and sign in again " + "right now ".repeat(100_000)
         val shown = previewDiagnostic(PageProblem("script", detail, source = draft, line = 3), "draft-1") { "" }
         assertEquals(Issue.SCRIPT_ERROR, shown.issue)

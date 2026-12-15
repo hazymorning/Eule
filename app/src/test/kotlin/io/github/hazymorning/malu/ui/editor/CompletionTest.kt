@@ -70,7 +70,6 @@ class CompletionTest {
 
     @Test
     fun theCatalogAsThePhoneStoresItOffersASensorWithoutWhatItSaysInWords() {
-        // Such as the Wi-Fi a phone is on, which names the place.
         val wifi = EntityState("sensor.pixel_wifi", "PraxisMuster-Gast", buildJsonObject { put("friendly_name", JsonPrimitive("Pixel Wi-Fi")) })
         val stored = Catalog(entities = (catalog.entities + wifi).map { it.forCatalog() })
         val offered = Completion.suggest(BlockKind.SCRIPT, "ha.state(\"sensor.pixel", "ha.state(\"sensor.pixel".length, stored)

@@ -73,17 +73,15 @@ import kotlin.math.roundToInt
 data class PageProblem(
     val code: String,
     val detail: String,
-    /** Error text from elsewhere, such as Home Assistant's answer, shown as it is. */
     val message: String = "",
     val source: String? = null,
     val line: Int = 0,
 )
 
 /**
- * A WebView that shows a [Page] from memory under its own origin; every other path is fetched from Home Assistant
- * without credentials. Pages reach the app only through a message channel, so the login never reaches them.
+ * A WebView that shows a [Page]; every path but the page's own is fetched from Home Assistant without credentials.
+ * Pages reach the app only through a message channel, so the login never reaches them.
  */
-// create() checks for WEB_MESSAGE_LISTENER before it builds one.
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 class PageHost private constructor(
     val webView: WebView,
@@ -92,63 +90,39 @@ class PageHost private constructor(
     private val listener: Listener,
 ) {
     interface Listener {
-        /**
-         * Whether the app's window is still to show its first frame: the page loaded then is what the system's start
-         * screen uncovers, so it appears whole and at once. Asked from the thread that serves the page.
-         */
         fun opening(): Boolean = false
-        /** The page has appeared, on a [background] of this color; the WebView may still be drawing it. */
         fun onReady(background: Int?) {}
-        /** The WebView can draw the page that appeared: a frame drawn from now on shows it. */
         fun onDrawn() {}
         fun onProblem(problem: PageProblem) {}
-        /** The renderer died; this host is unusable and must be replaced. */
         fun onGone() {}
-        /** A module was tapped while editing; [leads] names the page's views its links open, for [openLead]. */
         fun onModule(id: String, leads: List<String>) {}
-        /** A popup opened, or the last one closed. */
         fun onPopups(open: Boolean) {}
-        /** The page went to a view of its own, such as #lighting, or back to its start. */
         fun onView(away: Boolean) {}
-        /** While editing, a card was lifted ("start"), moved over or off the bin ("over"), or put down ("end"). */
         fun onDrag(phase: String, bin: Boolean) {}
         fun onOrder(ids: List<String>) {}
-        /** While editing, a module was dropped on the bin. */
         fun onRemove(id: String) {}
-        /** The page's own settings element (malu-settings) was tapped. */
         fun onSettings() {}
         /** Whether the page has its own settings element, so that the app needs no button for them. */
         fun onOwnSettings(own: Boolean) {}
-        /** The look the page declares for the app's screens in its light or [dark] design, or null for none. */
         fun onLook(look: DashboardLook?, dark: Boolean) {}
         /** Whether another screen of the app covers the page, so that nothing of the page may show above it. */
         fun covered(): Boolean = false
     }
 
     @Volatile private var page: Page? = null
-    /** The page the WebView received last; a new document starts out with its states. */
     @Volatile private var served: Page? = null
     private val key = "page-${counter.incrementAndGet()}"
-    /** Until a newly served page names what it uses, the previous page's entities stay followed. */
     @Volatile private var fresh = false
-    /** Counts the loads, so that a page being replaced cannot answer for the one that replaces it. */
     @Volatile private var generation = 0
     private var reply: JavaScriptReplyProxy? = null
-    /** The WebView is gone; messages its page sent before still arrive and are dropped. */
     private var destroyed = false
     private var shown: Map<String, EntityState> = emptyMap()
     private var shownMissing: Set<String> = emptySet()
     private var insets = Insets()
     private var editing = false
-    /** The order the page moved its modules into, until the library follows. */
     @Volatile private var arranged: List<String>? = null
     private var selected: String? = null
-    /** The scroll position of the replaced page in CSS pixels, where the new one starts. */
     private var scrollTo = 0
-    /**
-     * The last touch, key press, edit of the keyboard or click through an accessibility service on the page, in
-     * [SystemClock.elapsedRealtime]. The keyboard's edits arrive on a thread of their own.
-     */
     @Volatile private var lastInput = 0L
     /**
      * How many inputs the user began on the page: a touch counts once, as the finger goes down, however long it moves;
@@ -156,7 +130,6 @@ class PageHost private constructor(
      */
     private val inputs = AtomicLong()
     private val dialogs = OncePerInput()
-    /** Removing or choosing a module while the dashboard is edited. */
     private val edits = OncePerInput()
     private val budget = MessageBudget(MOST_MESSAGES_PER_SECOND, LEAST_MESSAGE)
     private val context: Context get() = webView.context
@@ -166,14 +139,12 @@ class PageHost private constructor(
         scope.launch { graph.entities.snapshot.collect(::pushAside) }
     }
 
-    /** Shows [next]; the WebView reloads only when the content differs from what it shows. */
     fun show(next: Page) {
         val current = page
         page = next
         val moved = arranged
         arranged = null
         if (current != null && current.fingerprint == next.fingerprint) return
-        // After a drag the page already shows its modules in the new order.
         if (current != null && moved != null && next.modules == moved && next.content == current.content) return
         load()
     }
@@ -228,12 +199,10 @@ class PageHost private constructor(
         if (address != null) webView.loadUrl(address) else webView.reload()
     }
 
-    /** Leaves a view of the page for its start, as the back key does. */
     fun back() {
         reply?.postMessage(buildJsonObject { put("t", "back") }.toString())
     }
 
-    /** While editing, opens the [index]th lead that onModule named for module [id]. */
     fun openLead(id: String, index: Int) {
         val message = buildJsonObject {
             put("t", "lead")
@@ -243,7 +212,6 @@ class PageHost private constructor(
         reply?.postMessage(message.toString())
     }
 
-    // The touch and key listeners only note the time; the WebView still handles every event.
     @SuppressLint("ClickableViewAccessibility")
     private fun configure() {
         with(webView.settings) {
@@ -261,7 +229,6 @@ class PageHost private constructor(
             WebSettingsCompat.setAlgorithmicDarkeningAllowed(webView.settings, false)
         }
         webView.setBackgroundColor(Color.TRANSPARENT)
-        // Covered by another screen, the page still loads and answers, so its renderer must not be frozen.
         webView.setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, false)
         webView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         webView.setOnTouchListener { _, event ->
@@ -288,8 +255,6 @@ class PageHost private constructor(
                 result: JsPromptResult,
             ) = refuseDialog(result, message.length + defaultValue.orEmpty().length)
 
-            // The page is left for the app's own rebuild or for its own reload. Staying would keep a page the app has
-            // replaced, such as one whose code was just switched off, so the page is never asked and always left.
             override fun onJsBeforeUnload(view: WebView, url: String, message: String, result: JsResult): Boolean {
                 result.confirm()
                 return true
@@ -302,10 +267,6 @@ class PageHost private constructor(
         }
     }
 
-    /**
-     * Refuses a dialog with [length] characters of text that the page opens by alert, confirm or prompt, as if the user
-     * had dismissed it, unless [dialogShows] lets it show. Returns whether it refused it.
-     */
     private fun refuseDialog(result: JsResult, length: Int): Boolean {
         val preview = served?.preview == true
         if (dialogShows(listener.covered(), preview, length, dialogs, inputs.get(), lastInput, now())) return false
@@ -313,28 +274,23 @@ class PageHost private constructor(
         return true
     }
 
-    /** Notes the user's input on the page: one that [starts], or one that goes on, as a finger moves. */
     private fun noteInput(starts: Boolean) {
         if (starts) inputs.incrementAndGet()
         lastInput = now()
     }
 
     private fun receive(data: String, replyProxy: JavaScriptReplyProxy) {
-        // What a page sends beyond its budget is dropped unread: reading it would keep the main thread busy.
         if (destroyed || data.length > MOST_MESSAGE || !budget.take(data.length, now())) return
         val message = runCatching { HaJson.parseToJsonElement(data) as? JsonObject }.getOrNull() ?: return
         if ((message["load"] as? JsonPrimitive)?.intOrNull != generation) return
         when (message.text("t")) {
             "ready" -> {
                 reply = replyProxy
-                // A reloaded document starts from the states it was served with, not from what was sent since.
                 served?.let {
                     shown = it.states
                     shownMissing = it.missing
                 }
-                // The insets may have changed while the page loaded.
                 applyInsets()
-                // A rebuilt page keeps the old scroll position; edit mode may then bring the selected module into view.
                 if (scrollTo > 0) replyProxy.postMessage(buildJsonObject { put("t", "scroll"); put("top", scrollTo) }.toString())
                 scrollTo = 0
                 if (editing) applyEditing()
@@ -371,9 +327,6 @@ class PageHost private constructor(
                 ),
             )
             "tap" -> if (inUse()) webView.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
-            // Choosing, moving and removing modules only counts while the user edits the dashboard; choosing and
-            // removing only once for each touch, so that a page cannot remove one module after another by itself, nor
-            // keep a module's sheet open above the Undo of one it removed.
             "module" -> message.text("id")?.let { id ->
                 if (editAllowed(editing, edits, inputs.get(), lastInput, now())) listener.onModule(id, message.texts("leads"))
             }
@@ -395,11 +348,6 @@ class PageHost private constructor(
         }
     }
 
-    /**
-     * Tells the listener once the WebView can draw the page as it is now. A page reports itself ready from its
-     * script, before the WebView has drawn any of it; a window that showed its first frame on that word alone would
-     * show an empty page. Should the WebView not answer, the page counts as drawn after [DRAWN_LIMIT].
-     */
     private fun whenDrawn() {
         val load = generation
         var told = false
@@ -420,13 +368,11 @@ class PageHost private constructor(
         post(proxy, statesMessage(snapshot, shown, shownMissing), snapshot)
     }
 
-    /** Like [push], but builds the message off the main thread: after a reconnection nearly every state is new. */
     private suspend fun pushAside(snapshot: EntitySnapshot) {
         val proxy = reply ?: return
         val base = shown
         val baseMissing = shownMissing
         val text = withContext(Dispatchers.Default) { statesMessage(snapshot, base, baseMissing) }
-        // A page that became ready meanwhile was sent the newest states already.
         if (reply === proxy && shown === base && shownMissing === baseMissing) post(proxy, text, snapshot)
     }
 
@@ -446,8 +392,7 @@ class PageHost private constructor(
             target = data["target"] as JsonObject
             data = JsonObject(data - "target")
         }
-        // Checked here as well: a script that posts to the app directly passes the page's own check. A preview runs
-        // code that is not on the dashboard yet, perhaps only pasted to look at it, so it never opens the home.
+        // A preview runs code that may only have been pasted to look at it, so it never opens the home.
         val opens = action !in READ_ONLY && opensHome(action, data, target)
         val refused = when {
             opens && served?.preview == true -> HaError("preview", context.getString(R.string.problem_preview_home))
@@ -471,13 +416,10 @@ class PageHost private constructor(
         }
     }
 
-    /** Whether the user touched the page, pressed a key, typed into it or clicked through TalkBack on it a moment ago. */
     private fun inUse(): Boolean = recentInput(lastInput, now())
 
-    /** The time for the user's input: it also counts while the phone sleeps, as uptime does not. */
     private fun now(): Long = SystemClock.elapsedRealtime()
 
-    /** Answers a page that reads what the states do not hold: the areas, a past or a scene's settings ([HomeReads]). */
     private fun read(message: JsonObject, proxy: JavaScriptReplyProxy) {
         val id = (message["id"] as? JsonPrimitive)?.intOrNull ?: return
         scope.launch {
@@ -501,16 +443,11 @@ class PageHost private constructor(
             } catch (e: Exception) {
                 failure(id, e)
             }
-            // A long past makes a long text, so it is written off the main thread.
             val text = withContext(Dispatchers.Default) { answer.toString() }
             proxy.postMessage(text)
         }
     }
 
-    /**
-     * The ID a scene has in Home Assistant's editor, from its state. A scene not followed yet, such as one a script
-     * names only as it runs, is followed first; null where Home Assistant does not know the scene.
-     */
     private suspend fun sceneConfigId(scene: String): String? {
         graph.entities.snapshot.value.entities[scene]?.let { return it.attribute("id") }
         graph.following.pageUses(key, setOf(scene), replace = false)
@@ -520,7 +457,6 @@ class PageHost private constructor(
         return snapshot.entities[scene]?.attribute("id")
     }
 
-    /** Asks for the response of actions that give one, so that scripts receive it. */
     private suspend fun callAction(domain: String, service: String, data: JsonObject, target: JsonObject?): JsonElement? {
         val responds = graph.catalog.catalog.value?.action("$domain.$service")?.responds == true
         return graph.connection.callService(domain, service, data, target, responds)
@@ -650,14 +586,13 @@ class PageHost private constructor(
         return text("text/html", PageBuilder.forLoad(current.html, generation, opening = mainFrame && listener.opening()))
     }
 
-    // Redirects are followed by hand, within Home Assistant; see forward().
     private val forwardHttp by lazy { graph.proxyHttp.newBuilder().followRedirects(false).followSslRedirects(false).build() }
 
     private val imageHttp by lazy { beyondThePhone(graph.proxyHttp) }
 
     /**
-     * A picture the page names by its address, fetched by the app: a page served over https may not load one over
-     * plain http, such as from a recipe server at home. Only pictures pass, and nothing of the login goes along.
+     * A picture the page names by its address, fetched by the app, such as from a recipe server at home. Only pictures
+     * pass, and nothing of the login goes along.
      */
     private fun image(source: String?): WebResourceResponse {
         val target = imageTarget(source) ?: return status(400, "Bad Request")
@@ -676,10 +611,9 @@ class PageHost private constructor(
         }
     }
 
-    /** Cabin, the Malu style's typeface, which the app brings along (SIL Open Font License, beside it in the assets). */
+    /** Cabin, the Malu style's typeface, which the app brings along under the SIL Open Font License. */
     private fun cabin() = WebResourceResponse("font/woff2", null, 200, "OK", LONG_CACHE, context.assets.open("web/cabin.woff2"))
 
-    /** A font from the phone; it never changes under its ID, so the page may keep it. */
     private fun font(id: String): WebResourceResponse {
         val face = graph.fonts.fonts.value.firstOrNull { it.id == id } ?: return status(404, "Not Found")
         val file = graph.fonts.file(face)
@@ -711,9 +645,7 @@ class PageHost private constructor(
         private val LONG_CACHE = mapOf("Cache-Control" to "max-age=31536000, immutable")
         private const val IMAGE_PATH = "/_malu/image"
         private const val MOST_IMAGE_BYTES = 20L * 1024 * 1024
-        // The WebView answers within a frame or two; this only keeps a start from waiting on one that does not.
         private const val DRAWN_LIMIT = 250L
-        // A picture opened as a document, such as an SVG in an iframe, runs no script in the page's origin.
         private val IMAGE_HEADERS = mapOf(
             "Cache-Control" to "max-age=3600",
             "Content-Security-Policy" to "sandbox; default-src 'none'; img-src data:; style-src 'unsafe-inline'",
@@ -721,24 +653,18 @@ class PageHost private constructor(
         )
         private val EXTERNAL_SCHEMES = setOf("http", "https", "mailto", "tel", "sms", "geo")
         private val WEB = setOf("http", "https")
-        /** No message of a page comes near this; a larger one is not read at all. */
         private const val MOST_MESSAGE = 1 shl 20
-        /** What the app reads of a page's messages in one second, in characters: far more than a page needs. */
         private const val MOST_MESSAGES_PER_SECOND = 4 shl 20
-        /** What even a short message costs of that, so that at most 256 are read in a second: a page sends a few. */
         private const val LEAST_MESSAGE = 16 shl 10
         private const val MOST_REDIRECTS = 3
-        // A document from Home Assistant, such as a picture in an iframe, runs in an origin of its own, not the page's.
         private val FORWARDED_GUARD = mapOf(
             "Content-Security-Policy" to "sandbox allow-scripts allow-forms allow-popups",
             "X-Content-Type-Options" to "nosniff",
         )
-        // No conditional headers: a WebResourceResponse cannot carry a 304, and the HTTP cache revalidates by itself.
         private val FORWARDED_REQUEST_HEADERS = listOf("Accept", "Range")
         private val FORWARDED_RESPONSE_HEADERS =
             setOf("cache-control", "content-range", "accept-ranges", "etag", "last-modified", "expires")
 
-        /** A new host, or null when this device has no usable WebView. */
         fun create(context: Context, graph: AppGraph, scope: CoroutineScope, listener: Listener): PageHost? {
             val webView = try {
                 if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return null
@@ -750,7 +676,6 @@ class PageHost private constructor(
             return PageHost(webView, graph, scope, listener)
         }
 
-        /** Starts the page's renderer process while the page is still being built, where the WebView can. */
         @OptIn(Profile.ExperimentalWarmUpRendererProcess::class)
         private fun warmUpRenderer(webView: WebView) {
             if (WebViewFeature.isFeatureSupported(WebViewFeature.MULTI_PROFILE) &&
@@ -760,7 +685,6 @@ class PageHost private constructor(
             }
         }
 
-        /** Reads the page's `rgb(…)` and `rgba(…)` colors as ARGB; a translucent color counts as none. */
         private fun parseCssColor(value: String?): Int? {
             val numbers = Regex("""[\d.]+""").findAll(value ?: return null).mapNotNull { it.value.toFloatOrNull() }.toList()
             if (numbers.size < 3) return null
@@ -770,10 +694,6 @@ class PageHost private constructor(
             return (0xFF shl 24) or (red shl 16) or (green shl 8) or blue
         }
 
-        /**
-         * The look a page reported ({t: "look", dark, look}) for the app's screens above the dashboard; null where it
-         * declares nothing the app can use.
-         */
         fun readLook(message: JsonObject): DashboardLook? {
             val look = message["look"] as? JsonObject ?: return null
             fun color(key: String) = parseCssColor(look.text(key))
@@ -789,7 +709,6 @@ class PageHost private constructor(
             return read.takeIf { it.colored || it.radius != null }
         }
 
-        /** The message with what [snapshot] holds beyond the states a page was sent; null where nothing is new. */
         internal fun statesMessage(snapshot: EntitySnapshot, shown: Map<String, EntityState>, shownMissing: Set<String>): String? {
             val changed = snapshot.entities.filter { (id, entity) -> shown[id] != entity }
             val removed = shown.keys - snapshot.entities.keys
@@ -848,10 +767,7 @@ private fun words(element: JsonElement): List<String> = when (element) {
     is JsonPrimitive -> if (element.isString) element.content.split(',') else emptyList()
 }
 
-/**
- * This text without the spaces around it that Home Assistant takes away from each ID of a list, by Python's strip. That
- * also takes the line break NEL (U+0085), which Kotlin's trim keeps.
- */
+/** This text without the spaces around it that Home Assistant takes away from each ID of a list, by Python's strip. */
 private fun String.stripped(): String = trim { it.isWhitespace() || it == '\u0085' }
 
 private val GUARDED = setOf("lock", "alarm_control_panel", "cover", "valve")
@@ -882,16 +798,15 @@ private val SPOKEN = setOf("assist_satellite.start_conversation")
 private val INDIRECT = setOf("area_id", "device_id", "floor_id", "label_id")
 /** How long after a touch the preview runs actions: as long as a tap counts in the page. */
 private const val INPUT_WINDOW = 5_000L
-/** The most text a page's dialog may hold, in characters: more would take long to lay out. */
+/** The most text a page's dialog may hold, in characters. */
 private const val MOST_DIALOG_TEXT = 1_000
 
-/** Whether a touch event of [action], as [MotionEvent.getActionMasked] gives it, begins an input: a finger goes down. */
 internal fun startsInput(action: Int): Boolean = action == MotionEvent.ACTION_DOWN || action == MotionEvent.ACTION_POINTER_DOWN
 
 /**
- * Whether input at [lastInput] still counts at [now], both in [SystemClock.elapsedRealtime]: for as long as a tap counts
- * in the page. That clock goes on while the phone sleeps, so a touch right before the screen went off does not count
- * once it comes back on. A keyboard on the screen is no input by itself, as a page raises it by focusing a field.
+ * Whether input at [lastInput] still counts at [now]: for as long as a tap counts in the page. A touch right before the
+ * screen went off does not count once it comes back on, and a keyboard on the screen is no input by itself, as a page
+ * raises it by focusing a field.
  */
 internal fun recentInput(lastInput: Long, now: Long): Boolean = lastInput > 0 && now - lastInput <= INPUT_WINDOW
 
@@ -900,13 +815,8 @@ internal fun recentInput(lastInput: Long, now: Long): Boolean = lastInput > 0 &&
  * module while the dashboard is edited. Doing it again takes new input, so a page cannot repeat it by itself.
  */
 internal class OncePerInput {
-    /** The input that let it happen last. */
     private var used = 0L
 
-    /**
-     * Whether it may happen at [now] for [input], the number of inputs the user began so far, the last of which came at
-     * [lastInput]. A touch is one input however long the finger moves, so that a page cannot repeat it with each move.
-     */
     fun allow(input: Long, lastInput: Long, now: Long): Boolean {
         if (!recentInput(lastInput, now) || input == used) return false
         used = input
@@ -915,10 +825,10 @@ internal class OncePerInput {
 }
 
 /**
- * Whether a dialog that a page opens, with [length] characters of text, may show: once for each input of the user, so
- * that one opened over and over ends; never while another screen of the app covers the page, such as Settings opened to
- * switch the page's code off; never in the [preview], whose code may only have been pasted to look at, while its
- * dialog looks like one of the app's own; and never one too long to lay out at once.
+ * Whether a dialog that a page opens may show: once for each input of the user, so that one opened over and over ends;
+ * never while another screen of the app covers the page, such as Settings opened to switch the page's code off; never
+ * in the [preview], whose code may only have been pasted to look at, while its dialog looks like one of the app's own;
+ * and never one too long to lay out at once.
  */
 internal fun dialogShows(
     covered: Boolean,
@@ -930,10 +840,7 @@ internal fun dialogShows(
     now: Long,
 ): Boolean = !covered && !preview && length <= MOST_DIALOG_TEXT && dialogs.allow(input, lastInput, now)
 
-/**
- * Whether a page may open Settings: right after the user's input, which then opens no dialog of the page. Settings
- * covers the page only from its next frame on, so a dialog the page asks for in the same tap would show above it.
- */
+/** Whether a page may open Settings: right after the user's input, which then opens no dialog of the page. */
 internal fun opensSettings(dialogs: OncePerInput, input: Long, lastInput: Long, now: Long): Boolean {
     if (!recentInput(lastInput, now)) return false
     dialogs.allow(input, lastInput, now)
@@ -948,9 +855,8 @@ internal fun editAllowed(editing: Boolean, edits: OncePerInput, input: Long, las
     editing && edits.allow(input, lastInput, now)
 
 /**
- * Whether a card that a page drags in [phase] is over the bin, which lights the bin and makes the phone buzz, or null
- * for a drag the app does not follow. It follows only a drag of the user's while the dashboard is edited, and every end,
- * so that the app never stays in a drag; an end is never over the bin, so that a page cannot buzz by ending drags.
+ * Whether a card that a page drags is over the bin, which lights the bin and makes the phone buzz: only for a drag of
+ * the user's while the dashboard is edited, and never at its end, so that a page cannot buzz by ending drags.
  */
 internal fun dragOverBin(phase: String, bin: Boolean, editing: Boolean, recentInput: Boolean): Boolean? = when {
     phase == "end" -> false
@@ -958,16 +864,10 @@ internal fun dragOverBin(phase: String, bin: Boolean, editing: Boolean, recentIn
     else -> null
 }
 
-/**
- * How much of a page's messages the app reads: [perSecond] characters in each second, a message counting as at least
- * [least], as even a short one takes its time to read and act on. Once a message no longer fits, the rest of that
- * second is dropped unread, so that a page sending without pause cannot keep the app busy reading.
- */
 internal class MessageBudget(private val perSecond: Int, private val least: Int) {
     private var second = -1L
     private var spent = 0L
 
-    /** Whether a message of [length] characters, arriving at [now] in milliseconds, is read. */
     fun take(length: Int, now: Long): Boolean {
         if (now / 1000 != second) {
             second = now / 1000
@@ -983,10 +883,8 @@ internal class MessageBudget(private val perSecond: Int, private val least: Int)
     }
 }
 
-/** The address of a picture a page asks the app to fetch: http or https with a host, nothing else. */
 internal fun imageTarget(source: String?): HttpUrl? = source?.trim()?.toHttpUrlOrNull()?.takeIf { it.host.isNotEmpty() }
 
-/** Where a rebuilt page loads over [shown]; null where WebView would only jump to the fragment, so it must reload. */
 internal fun rebuiltAddress(shown: String?): String? {
     val view = shown?.substringAfter('#', "").orEmpty()
     return when {
@@ -996,7 +894,6 @@ internal fun rebuiltAddress(shown: String?): String? {
     }
 }
 
-/** Ends a body that runs longer than [left] bytes with an error, also where its length was not announced. */
 internal class CappedStream(input: InputStream, private var left: Long) : FilterInputStream(input) {
     override fun read(): Int = super.read().also { if (it >= 0) spend(1) }
 
@@ -1011,5 +908,4 @@ internal class CappedStream(input: InputStream, private var left: Long) : Filter
     }
 }
 
-/** Whether [this] is on the page's own origin: https on the default port, where the app serves the dashboard. */
 private fun Uri.isPage(): Boolean = scheme == "https" && host == PageBuilder.HOST && (port == -1 || port == 443)

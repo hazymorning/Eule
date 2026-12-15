@@ -9,7 +9,6 @@ import java.net.NetworkInterface
 class BeyondThePhoneTest {
     @Test
     fun everyAddressOfThePhoneItselfIsOnThePhone() {
-        // Such as its address in the Wi-Fi, in a VPN or of its hotspot, where services on the phone listen too.
         val own = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }
         assertTrue(own.isNotEmpty())
         for (address in own) assertTrue(address.toString(), onThePhone(address))

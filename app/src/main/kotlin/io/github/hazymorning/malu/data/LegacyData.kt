@@ -10,15 +10,13 @@ import java.security.KeyStore
 
 /**
  * This app installs as an update over an older, unrelated app with the same ID. Whatever that app left behind is
- * removed once, before anything reads a file or starts a WebView; only the [OWN] directories stay, which a backup of
- * this app may have restored.
+ * removed once; only the [OWN] directories stay, which a backup of this app may have restored.
  */
 object LegacyData {
     const val OWN = "malu"
     private val SYSTEM = setOf("lib", "code_cache")
 
     fun removeOnce(context: Context) {
-        // To what follows, the folders of an install from before the rename would look left behind.
         FormerName.moveIn(context)
         val marker = File(File(context.noBackupFilesDir, OWN), ".legacy-removed")
         if (marker.exists()) return
@@ -46,7 +44,6 @@ object LegacyData {
         marker.createNewFile()
     }
 
-    // Each step stands alone: one that fails must not keep the app from starting.
     private inline fun bestEffort(step: () -> Unit) {
         try {
             step()

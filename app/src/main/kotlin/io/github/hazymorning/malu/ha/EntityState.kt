@@ -35,8 +35,8 @@ data class EntityState(
 
     /**
      * This entity as the phone may keep it for the next start: where a person, a tracker or a zone such as home is
-     * stays in memory, as do the address a phone's location is turned into, with all the phone tells along with it,
-     * and the token a camera's picture is read with. Only their values go; the names stay.
+     * stays in memory, as do the address a phone's location is turned into and a camera's token for its picture. Only
+     * their values go; the names stay.
      */
     fun forStorage(): EntityState {
         if (attributes.keys.none(::hidden)) return this
@@ -50,10 +50,9 @@ data class EntityState(
     }
 
     /**
-     * This entity as the stored catalog keeps it, for completion, the examples and the AI template: what it is, what it
-     * can do and the names of its other attributes, with no value and no time of change. A person, a tracker or a zone
-     * keeps no state, nor does a sensor whose state is not a number, as it may name the Wi-Fi a phone is on or a time;
-     * that Home Assistant has no state for an entity stays, as the examples leave such entities out.
+     * This entity as the stored catalog keeps it: what it is, what it can do and the names of its other attributes,
+     * with no value and no time of change. A person, a tracker or a zone keeps no state, nor does a sensor whose state
+     * is not a number, as it may name the Wi-Fi a phone is on or a time.
      */
     fun forCatalog(): EntityState = copy(
         state = when {
@@ -74,10 +73,7 @@ data class EntityState(
     private fun givesAddress(): Boolean = attributes.keys.any { spelled(it) in ADDRESS }
 }
 
-/**
- * Attributes that tell where someone is: coordinates, and the address a phone's location is turned into, by the names
- * the mobile apps give its parts.
- */
+/** Attributes that tell where someone is: coordinates, and the address a phone's location is turned into. */
 private val WHEREABOUTS = setOf(
     "latitude", "longitude", "gps_accuracy", "altitude", "vertical_accuracy", "course", "speed", "location", "name",
     "address", "street", "city", "country", "locality", "sub_locality", "thoroughfare", "sub_thoroughfare", "premises",
@@ -85,7 +81,6 @@ private val WHEREABOUTS = setOf(
     "inland_water", "ocean",
 )
 
-/** The parts of a WHEREABOUTS address that nothing but an address has. */
 private val ADDRESS = setOf(
     "thoroughfare", "sub_thoroughfare", "premises", "postal_code", "sub_locality", "administrative_area",
     "sub_administrative_area", "iso_country_code", "areas_of_interest", "inland_water", "ocean",

@@ -40,7 +40,6 @@ class TransferPicker(private val open: () -> Unit, val waiting: WaitingBackup) {
     fun pick() = open()
 }
 
-/** A picked backup until the user decided about it; kept by its address, so that the question outlives the process. */
 @Stable
 class WaitingBackup(uri: MutableState<String?>) {
     private var uri by uri
@@ -132,7 +131,6 @@ fun BackupQuestion(transfer: TransferPicker, graph: AppGraph, say: (String, Stri
 internal fun installFonts(graph: AppGraph, backup: Imported.Everything) {
     if (backup.fonts.isEmpty()) return
     graph.scope.launch(Dispatchers.IO) {
-        // A broken or unwritable font is left out; it must not take the app down with it.
         for ((font, bytes) in Transfer.unpack(backup.fonts)) {
             val face = FontInfo.Face(font.family, font.weight, font.italic, font.format)
             try {

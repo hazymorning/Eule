@@ -1,9 +1,9 @@
 /*
- * Malu style: basics. The colors, the type, the spacing, the corners and the shadows of the default dashboard, in
- * light and in dark, as variables that the other parts of the style read: the place to change how it looks.
+ * Malu style: basics. The colors, the type, the spacing, the corners and the shadows of the default dashboard: the
+ * place to change how it looks.
  */
 
-/* Cabin © The Cabin Project Authors, under the SIL Open Font License 1.1; Latin, 400 to 700, served by the app. */
+/* Cabin © The Cabin Project Authors, under the SIL Open Font License 1.1. */
 @font-face {
   font-family: Cabin;
   font-weight: 400 700;
@@ -66,7 +66,6 @@
   --malu-radius: var(--radius);
 }
 
-/* Narrow phones: less edge, so that the names in the tiles fit */
 @media (max-width: 389px) {
   :root {
     --edge: 20px;
@@ -112,7 +111,6 @@
   }
 }
 
-/* Large screens: a rail for the menu, and more room between the tiles and at the edges */
 @media (min-width: 600px) {
   :root {
     --rail: 96px;

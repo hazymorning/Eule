@@ -86,7 +86,6 @@ internal fun sayer(scope: CoroutineScope, toasts: SnackbarHostState): Say = { te
     }
 }
 
-/** The whole library with the user's fonts, made away from the main thread: fonts can be large. */
 private suspend fun everything(graph: AppGraph): String = withContext(Dispatchers.IO) {
     Transfer.backup(graph.library.library.value, graph.fonts.fonts.value.mapNotNull { font -> runCatching { font to graph.fonts.bytes(font) }.getOrNull() })
 }

@@ -17,8 +17,7 @@ class AuthRejectedException(message: String) : Exception(message)
 
 /**
  * Home Assistant's OAuth flow for this app. Home Assistant only accepts a redirect URI on the client ID's host, and
- * this app has no website, so both sit on a `localhost` name: the login WebView catches the redirect before it is
- * loaded, and should anything ever load it, it could only reach the phone itself.
+ * this app has no website, so both sit on a `localhost` name.
  */
 class HaAuth(client: Lazy<OkHttpClient>) {
     private val http by client
@@ -31,7 +30,6 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         .addQueryParameter("state", state)
         .build()
 
-    /** The code from a navigation to the redirect URI, or null when [url] is any other address. */
     fun codeFromRedirect(url: String, state: String): Result<String>? {
         val parsed = url.toHttpUrlOrNull() ?: return null
         if (parsed.host != REDIRECT_HOST || parsed.encodedPath != REDIRECT_PATH) return null
@@ -55,7 +53,6 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         return tokens.copy(accessToken = response.accessToken, expiresAt = expiry(response))
     }
 
-    /** Throws unless the server confirmed it, so that the next address can be tried. */
     suspend fun revoke(base: HttpUrl, refreshToken: String) {
         val request = Request.Builder()
             .url(base.newBuilder().encodedPath("/auth/revoke").build())

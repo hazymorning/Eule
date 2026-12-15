@@ -87,11 +87,8 @@ fun WelcomeScreen(graph: AppGraph, onServer: (String) -> Unit) {
     var checking by remember { mutableStateOf<String?>(null) }
     var rowError by remember { mutableStateOf<Pair<String, String>?>(null) }
     var fieldError by remember { mutableStateOf<String?>(null) }
-    // A changed address is a new question: the old answer goes.
     LaunchedEffect(address) { snapshotFlow { address.text.toString() }.collect { fieldError = null } }
 
-    // The answer shows where the question was asked: in the row that was tapped, or under the field. A new question
-    // clears every old answer, so that none lingers, faded, while the screen waits.
     fun connect(input: String, fromRow: Boolean) {
         if (checking != null || input.isBlank()) return
         checking = if (fromRow) input else TYPED
@@ -129,10 +126,6 @@ fun WelcomeScreen(graph: AppGraph, onServer: (String) -> Unit) {
     )
 }
 
-/**
- * The welcome apart from discovery and the check, so that each of its states can be looked at. [checking] is the
- * found address being checked, or [TYPED] for the field; [rowError] is a found address and what went wrong with it.
- */
 @Composable
 fun WelcomeContent(
     found: List<Discovery.Found>,
@@ -148,7 +141,6 @@ fun WelcomeContent(
     val scope = rememberCoroutineScope()
     val button = remember { BringIntoViewRequester() }
     var typing by remember { mutableStateOf(false) }
-    // The keyboard must not hide the button: once it has opened, the button is scrolled into view.
     val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
     LaunchedEffect(typing, keyboard) {
         if (!typing || keyboard == 0) return@LaunchedEffect
@@ -158,7 +150,6 @@ fun WelcomeContent(
     Column(
         Modifier
             .fillMaxSize()
-            // Outside the scroll, so that the room it scrolls in ends at the keyboard.
             .imePadding()
             .verticalScroll(rememberScrollState())
             .systemBarsPadding()
@@ -231,7 +222,6 @@ fun WelcomeContent(
     }
 }
 
-/** While the search runs, a spinner where a glyph would be; after it, the plain fact that nothing was found. */
 @Composable
 private fun SearchLine(searching: Boolean) {
     val palette = MaluTheme.palette
@@ -252,7 +242,6 @@ private fun SearchLine(searching: Boolean) {
     }
 }
 
-/** Stands for the typed address while [WelcomeContent] checks it; no found address looks like this. */
 const val TYPED = "typed"
 
 private const val SEARCH_TIME = 8_000L

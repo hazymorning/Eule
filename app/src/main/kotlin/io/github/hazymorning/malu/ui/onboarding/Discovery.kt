@@ -79,14 +79,12 @@ class Discovery(context: Context) {
         try {
             nsd?.stopServiceDiscovery(discovery)
         } catch (e: IllegalArgumentException) {
-            // Discovery never started.
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             callbacks.forEach {
                 try {
                     nsd?.unregisterServiceInfoCallback(it as NsdManager.ServiceInfoCallback)
                 } catch (e: IllegalArgumentException) {
-                    // Already gone with the service.
                 }
             }
         }
@@ -116,11 +114,9 @@ class Discovery(context: Context) {
             nsd?.registerServiceInfoCallback(info, executor, callback)
             callbacks += callback
         } catch (e: RuntimeException) {
-            // The same service was announced twice; the first callback already watches it.
         }
     }
 
-    /** Before Android 14 only one resolve may run at a time. */
     @Suppress("DEPRECATION")
     private fun resolveNext() {
         if (resolving || listener == null) return
@@ -179,7 +175,7 @@ object ServerCheck {
     suspend fun check(http: OkHttpClient, input: String): Result = withContext(Dispatchers.IO) {
         val text = input.trim()
         var url = normalizeServerUrl(text) ?: return@withContext Result.Failed(Problem.INVALID, text)
-        // Without a scheme, a name outside the home network most likely means https; decided without DNS, which may lie here.
+        // Without a scheme, a name outside the home network most likely means https.
         if (!text.contains("://") && !LocalAddress.isLocalName(url.host)) {
             url = normalizeServerUrl("https://$text") ?: url
         }
@@ -189,7 +185,6 @@ object ServerCheck {
             http.newCall(request).await().use { response ->
                 val body = response.body.string()
                 if (response.isSuccessful && body.contains("\"providers\"")) {
-                    // A server whose proxy moves http to https under the same name is signed in to over https.
                     val reached = response.request.url
                     Result.Ok(if (AddressPolicy.isUpgrade(url, reached)) reached.newBuilder().encodedPath("/").query(null).build() else url)
                 } else {

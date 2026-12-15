@@ -58,10 +58,7 @@ import kotlin.math.roundToInt
 
 private enum class LoginPhase { LOADING, SHOWN, SIGNING_IN, PAGE_FAILED, REJECTED, FAILED }
 
-/**
- * Home Assistant's own login page; the app only catches the redirect at its end. Without [url] it signs in again
- * through the first of the server's addresses that answers now: away from home that is rarely the one of the first login.
- */
+/** Home Assistant's own login page; the app only catches the redirect at its end. */
 @Composable
 fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: () -> Unit) {
     var base by remember(url) { mutableStateOf(url?.toHttpUrlOrNull()) }
@@ -191,7 +188,7 @@ private fun LoginPage(
                     webChromeClient = object : WebChromeClient() {
                         override fun onConsoleMessage(message: ConsoleMessage): Boolean = !debuggable
 
-                        // As without a WebChromeClient: the page's dialogs never show, so none can pose as the app's.
+                        // The login page's dialogs never show, so none can pose as the app's.
                         override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
                             result.cancel()
                             return true
@@ -234,7 +231,6 @@ private fun LoginPage(
                                             Intent(Intent.ACTION_VIEW, request.url).addCategory(Intent.CATEGORY_BROWSABLE),
                                         )
                                     } catch (e: RuntimeException) {
-                                        // Nothing can open it, or may; the login page stays.
                                     }
                                 }
                                 return true
@@ -242,7 +238,6 @@ private fun LoginPage(
                             return false
                         }
 
-                        // A redirect that skips the hook above still never reaches the network.
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                             val caught = redirect(request.url.toString()) ?: return null
                             view.post { result(caught) }
@@ -257,7 +252,6 @@ private fun LoginPage(
                             if (request.isForMainFrame) failed()
                         }
 
-                        // The failed state drops this WebView, which is unusable once its renderer is gone.
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                             failed()
                             return true

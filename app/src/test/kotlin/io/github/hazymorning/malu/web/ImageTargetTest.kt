@@ -38,8 +38,6 @@ class ImageTargetTest {
         for (address in listOf("127.0.0.1", "127.1.2.3", "::1", "0.0.0.0", "169.254.10.1", "fe80::1", "::ffff:127.0.0.1")) {
             assertTrue(address, onThePhone(InetAddress.getByName(address)))
         }
-        // For a phone that holds none of them, whatever addresses the machine that runs the test holds; whether the
-        // phone holds one is BeyondThePhoneTest's to check.
         val machine = NetworkInterface.getNetworkInterfaces().toList().flatMap { it.inetAddresses.toList() }
             .filterNot { it.isLoopbackAddress || it.isLinkLocalAddress }
         for (address in listOf("192.168.1.65", "10.0.0.2", "93.184.216.34", "2001:db8::1").map(InetAddress::getByName) + machine) {
@@ -54,7 +52,6 @@ class ImageTargetTest {
 
     @Test
     fun aPictureNeverReachesThePhoneThroughAProxy() {
-        // A proxy app on the phone, and a service on the phone that a picture's address names.
         val here = InetAddress.getLoopbackAddress()
         ServerSocket(0, 1, here).use { proxy ->
             ServerSocket(0, 1, here).use { service ->

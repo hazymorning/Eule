@@ -18,7 +18,6 @@ class TransferTest {
 
     private fun module(id: String, content: String = "<p>Hello</p>") = Block(id = id, kind = BlockKind.MODULE, name = "Card", content = content)
 
-    /** The blocks a backup of [blocks] brings back, or null where it is not imported. */
     private fun imported(blocks: List<Block>): List<Block>? =
         (Transfer.parse("backup.json", Transfer.BACKUP_MIME, Transfer.backup(Library(blocks))) as? Imported.Everything)?.blocks
 
@@ -46,7 +45,6 @@ class TransferTest {
     @Test
     fun codeUpToTheLimitsIsImported() {
         assertEquals(Transfer.MAX_BLOCKS, imported(List(Transfer.MAX_BLOCKS) { module("m$it") })?.size)
-        // Names count towards the whole, so the largest backup leaves room for them.
         val full = Transfer.MAX_BACKUP_TEXT / Transfer.MAX_BLOCK_TEXT
         val most = "a".repeat(Transfer.MAX_BLOCK_TEXT - "Card".length)
         assertEquals(full, imported(List(full) { module("m$it", most) })?.size)
@@ -56,7 +54,6 @@ class TransferTest {
     @Test
     fun whatWasSharedIsForgottenAndTheRestOfTheCacheStays() {
         val cache = folder.newFolder("cache")
-        // Where the share sheet takes files from, as res/xml/file_paths.xml names it.
         val shared = File(cache, "malu-share").apply { mkdirs() }
         File(shared, "malu-backup.json").writeText(Transfer.backup(Library(listOf(module("a")))))
         val fetched = File(cache, "malu-http").apply { mkdirs() }
@@ -64,7 +61,6 @@ class TransferTest {
         Transfer.forgetShared(cache)
         assertFalse(shared.exists())
         assertTrue(File(fetched, "journal").exists())
-        // Nothing shared since: nothing to forget, and no error.
         Transfer.forgetShared(cache)
         assertFalse(shared.exists())
     }

@@ -9,12 +9,9 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
 
-/** What the app knows about the entities it follows. */
 data class EntitySnapshot(
     val entities: Map<String, EntityState> = emptyMap(),
-    /** Followed IDs that the server does not know. */
     val missing: Set<String> = emptySet(),
-    /** True while the values come live from the server, false while they are the last known ones. */
     val live: Boolean = false,
 )
 
@@ -26,13 +23,11 @@ class EntityStore {
     /** Followed IDs that a starting Home Assistant did not know yet; they keep their last values until it runs. */
     private var pending: Set<String> = emptySet()
 
-    /** Last known values from an earlier run; ignored once live values arrived. */
     @Synchronized
     fun seed(entities: Map<String, EntityState>, missing: Set<String>) {
         state.update { if (it.live || it.entities.isNotEmpty()) it else it.copy(entities = entities, missing = missing) }
     }
 
-    /** Applies the first message of a subscription, the complete state of [requested] once Home Assistant runs. */
     @Synchronized
     fun replace(requested: Set<String>, message: JsonObject) {
         val added = (message["a"] as? JsonObject).orEmpty()

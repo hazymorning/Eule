@@ -67,10 +67,6 @@ data class Palette(
     val isDark: Boolean,
 )
 
-/**
- * What the app's own designs take from neither the Malu tones nor the ink: danger, warning, the editor's colors and how
- * far cards stand out.
- */
 private val LightBase = Palette(
     canvas = Color(0xFFFFFFFF),
     surface = Color(0xFFF0F3F8),
@@ -129,7 +125,6 @@ private val DarkBase = Palette(
     isDark = true,
 )
 
-/** The tones of the Malu style's dashboard, as its stylesheet gives them to the app. */
 internal val MaluLook = DashboardLook(
     page = 0xFFF7F5F1.toInt(),
     surface = 0xFFEFEAE2.toInt(),
@@ -150,14 +145,8 @@ internal val MaluNightLook = DashboardLook(
     dark = true,
 )
 
-/**
- * The app's own light design: the Malu tones, which the splash already shows and the recommended dashboard keeps. It has
- * no color of its own: [monochrome] gives the accent, a toast's action and the editor's tags and placeholders the ink,
- * on every screen.
- */
 internal val Light = checkNotNull(paletteOf(MaluLook)).monochrome()
 
-/** The app's own dark design, in ink as [Light] is. */
 internal val Dark = checkNotNull(paletteOf(MaluNightLook)).monochrome()
 
 private fun Palette.scheme(): ColorScheme {
@@ -201,11 +190,6 @@ private fun Palette.scheme(): ColorScheme {
     )
 }
 
-/**
- * Cabin, the font of the Malu style, also on the app's own screens, so that the app and its dashboard read as one. One
- * variable file holds the weights from 400 to 700; each weight sets its axis. Characters it lacks, as of other scripts,
- * come from the system's font.
- */
 val Cabin = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { Font(R.font.cabin, it) })
 
 private val MaluTypography = Typography().let { base ->
@@ -283,10 +267,8 @@ object Motion {
     fun <T> exit(): FiniteAnimationSpec<T> = tween(EXIT, easing = FastOutLinearInEasing)
 }
 
-/** Screens of words and switches keep to this width, a bottom sheet's, in the middle of a wider window. */
 val ReadingWidth = Sizes.reading
 
-/** The outer corner of a group of bands: the look's card corner, at most [Radius.groupMax]. */
 val LocalGroupCorner = staticCompositionLocalOf { Radius.groupMax }
 
 val LocalPalette = staticCompositionLocalOf { Light }
@@ -338,7 +320,6 @@ fun settingsPalette(look: DashboardLook?, dark: Boolean): Palette {
     return (declared ?: if (dark) Dark else Light).monochrome()
 }
 
-/** Tones the look leaves out, or that would blend with those around them, are derived from its own a step at a time. */
 private fun paletteOf(look: DashboardLook): Palette? {
     val canvas = Color(look.page ?: return null)
     val ink = Color(look.ink ?: return null)
@@ -354,10 +335,8 @@ private fun paletteOf(look: DashboardLook): Palette? {
     val tones = listOf(canvas, surface, lift)
     val sunk = if (darkTones) sunkAtNight(canvas, surface, tones) else null
     val track = sunk ?: apart(surface, ink, tones)
-    // What is chosen lifts above its track: at night, a derived raised tone below the track swaps with it.
     val (sunken, raised) =
         if (darkTones && look.raised == null && track.lightness() > lift.lightness()) lift to track else track to lift
-    // Second lines, hints and glyphs lie on all four tones, and must read on each of them.
     val grounds = listOf(canvas, surface, raised, sunken)
     val inkMuted = look.inkMuted?.let(::Color)
         ?.takeIf { muted -> grounds.all { contrast(muted, it) >= MUTED_CONTRAST } }
@@ -375,19 +354,11 @@ private fun paletteOf(look: DashboardLook): Palette? {
     )
 }
 
-/**
- * At night fields and choice tracks sink toward black, as in the app's own dark; on a black page that leaves them
- * between the page and the surface.
- */
 private fun sunkAtNight(canvas: Color, surface: Color, tones: List<Color>): Color? =
     listOf(if (canvas.lightness() < surface.lightness()) canvas else surface, surface)
         .map { apart(it, Color.Black, tones) }
         .firstOrNull { it.standsApartFrom(tones) }
 
-/**
- * Malu shows no color of its own: the accent, a toast's action and the editor's tags and placeholders take the ink. The
- * editor marks tags by weight and placeholders by a soft tone beneath them.
- */
 private fun Palette.monochrome(): Palette = copy(
     accent = ink,
     onAccent = canvas,
@@ -407,12 +378,10 @@ private fun apart(start: Color, toward: Color, others: List<Color>, from: Int = 
 
 private fun Color.standsApartFrom(others: List<Color>): Boolean = others.all { abs(it.lightness() - lightness()) >= APART }
 
-/** [from] moved toward the first of [grounds] as far as it still reads on all of them, or [from] itself. */
 private fun readable(from: Color, grounds: List<Color>, share: Float, contrast: Float): Color =
     (SHARES downTo 1).map { lerp(from, grounds.first(), share * it / SHARES) }
         .firstOrNull { tone -> grounds.all { contrast(tone, it) >= contrast } } ?: from
 
-/** Perceived lightness from 0 to 1: Oklab's L, which Compose keeps in the red component. */
 private fun Color.lightness(): Float = convert(ColorSpaces.Oklab).red
 
 private fun contrast(a: Color, b: Color): Float {
@@ -435,10 +404,8 @@ fun settingsShapes(radius: Float?): Shapes {
 
 internal fun fieldShape(shapes: Shapes): Shape = if (shapes == MaluShapes) FieldShape else shapes.medium
 
-// An ink with less contrast than this on its page cannot be read there.
 private const val INK_CONTRAST = 3f
 private const val STEP = 0.05f
-// The least difference in lightness that still shows between two tones laid on each other.
 private const val APART = 0.025f
 private const val MOST_STEPS = 6
 private const val RAISED_LIGHT = 0.6f
@@ -448,5 +415,4 @@ private const val FAINT_SHARE = 0.3f
 private const val FAINT_CONTRAST = 3f
 private const val SHARES = 6
 private const val TOAST_SHARE = 0.12f
-// Rounder than this, a tall card would turn into a capsule.
 private const val MOST_RADIUS = 48f

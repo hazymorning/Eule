@@ -25,7 +25,6 @@ import io.github.hazymorning.malu.ui.theme.Icons
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
-/** Shows a toast with an optional action. */
 internal typealias Say = (text: String, action: String?, onAction: () -> Unit) -> Unit
 
 /**
@@ -36,7 +35,6 @@ internal typealias Say = (text: String, action: String?, onAction: () -> Unit) -
 internal fun LoadMaluDashboardRow(graph: AppGraph, say: Say) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    // The job ends with the screen; one started elsewhere, such as on the empty dashboard, shows here too.
     val building by graph.buildingExamples.collectAsStateWithLifecycle()
     var confirming by rememberSaveable { mutableStateOf(false) }
 
@@ -80,7 +78,6 @@ internal fun LoadMaluDashboardRow(graph: AppGraph, say: Say) {
     }
 }
 
-/** Copies the template that lets an AI write cards for this home, and says what to do with it. */
 @Composable
 internal fun CopyTemplateRow(graph: AppGraph, say: Say) {
     val context = LocalContext.current
@@ -96,7 +93,6 @@ internal fun CopyTemplateRow(graph: AppGraph, say: Say) {
             val said = when {
                 !copied -> R.string.copy_failed
                 catalog == null -> R.string.template_copied_without_entities
-                // From Android 13 on, the system confirms the copy itself; the app adds only what comes next.
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU -> R.string.template_copied
                 else -> R.string.template_next
             }

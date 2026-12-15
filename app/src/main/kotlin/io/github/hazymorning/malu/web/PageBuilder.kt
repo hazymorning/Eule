@@ -9,11 +9,6 @@ import io.github.hazymorning.malu.ha.EntityState
 import io.github.hazymorning.malu.ha.HaJson
 import kotlinx.serialization.Serializable
 
-/**
- * Space taken by system bars and cutouts, in CSS pixels. [bar] is the part at the bottom taken by navigation buttons,
- * which a page may color, and 0 with gesture navigation; [room] is the part of [bottom] kept for the settings button.
- * [edgeLeft] and [edgeRight] are the side edges where the system takes a swipe as its back gesture, 0 with buttons.
- */
 data class Insets(
     val top: Int = 0,
     val right: Int = 0,
@@ -25,7 +20,6 @@ data class Insets(
     val edgeRight: Int = 0,
 )
 
-/** The user's fonts, and the family chosen for the whole dashboard, if any. */
 class PageFonts(val faces: List<FontFile> = emptyList(), val chosen: String? = null)
 
 class Page(
@@ -33,14 +27,11 @@ class Page(
     val scripts: Map<String, String>,
     val states: Map<String, EntityState>,
     val missing: Set<String>,
-    /** A hash of everything the page shows, to tell whether a rebuilt page would differ. */
     val fingerprint: Int,
-    /** The module IDs in order, and a hash of the content that ignores this order. */
     val modules: List<String>,
     val content: Int,
     /** A draft's preview in the editor, which runs actions only after a tap. */
     val preview: Boolean,
-    /** The page brings storage from the dashboard's former address along. */
     val carries: Boolean = false,
 )
 
@@ -51,7 +42,7 @@ object PageBuilder {
     const val FONT_PATH = "/_malu/font/"
     const val CABIN_PATH = "/_malu/cabin.woff2"
 
-    /** The font that comes with the app, for any dashboard: the Malu style's, served at [CABIN_PATH]. */
+    /** The font that comes with the app, for any dashboard: the Malu style's. */
     const val CABIN = "Cabin"
     private const val LOAD_MARK = "<meta name=\"malu-load\" content=\"0\">"
     private const val OPENING_MARK = " data-opening"
@@ -76,7 +67,6 @@ object PageBuilder {
         carry = carry,
     )
 
-    /** The page as it would look with [draft] in place of its saved version. */
     fun preview(library: Library, draft: Block, snapshot: EntitySnapshot, language: String, fonts: PageFonts = PageFonts()): Page {
         fun list(kind: BlockKind): List<Block> = when {
             draft.kind != kind -> library.enabled(kind)
@@ -98,7 +88,6 @@ object PageBuilder {
         fonts: PageFonts,
         carry: Map<String, String> = emptyMap(),
     ): Page {
-        // Modules travel as JSON and are parsed in the page; with "<" escaped, no module can end the script element.
         val boot = HaJson.encodeToString(
             Boot.serializer(),
             Boot(snapshot.entities, snapshot.missing.sorted(), modules.map { it.content }, preview, carry.ifEmpty { null }),
@@ -110,27 +99,22 @@ object PageBuilder {
             append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">\n")
             append("<style id=\"malu-insets\">").append(insetsCss(insets)).append("</style>\n")
             if (fonts.faces.isNotEmpty() || fonts.chosen != null) append("<style id=\"malu-fonts\">").append(fontsCss(fonts)).append("</style>\n")
-            // A font is fetched only once text needs it, after the modules are drawn; asked for here, it is there by then.
             for (font in preloads(styles, fonts)) {
                 append("<link rel=\"preload\" href=\"").append(escape(font)).append("\" as=\"font\" crossorigin>\n")
             }
             append("<link rel=\"stylesheet\" href=\"/_malu/base.css\">\n")
-            // Inline, so that relative URLs in stylesheets resolve against the page and reach Home Assistant.
             for (style in styles) {
                 append("<style data-stylesheet=\"").append(escape(style.name)).append("\">\n")
                     .append(styleEnd.replace(style.content) { "<\\/" + it.value.substring(2) }).append("\n</style>\n")
             }
             append("<script id=\"malu-boot\" type=\"application/json\">").append(boot).append("</script>\n")
             append("<script src=\"/_malu/runtime.js\"></script>\n")
-            // IDs come from backups and library files too, so they are escaped as names are; the browser reads them back whole.
             for (script in scripts) {
                 append("<script defer src=\"").append(SCRIPT_PATH).append(escape(script.id)).append(".js?v=")
                     .append(script.content.hashCode().toUInt()).append("\" data-script=\"").append(escape(script.name))
                     .append("\"></script>\n")
             }
             append("</head>\n<body>\n<main class=\"board\" data-malu-root>\n")
-            // A module's name may come from a device or an area, as a card's from the card picker does; on the page, where
-            // it labels the module while editing, it never becomes a placeholder.
             for (module in modules) {
                 append("<section class=\"module\" id=\"module-").append(escape(module.id)).append("\" data-module=\"")
                     .append(escape(module.name).replace(braces, "{\u200B")).append("\"></section>\n")
@@ -152,18 +136,12 @@ object PageBuilder {
         )
     }
 
-    /**
-     * The page as served for load number [load]. The runtime sends the number with every message, so that the app
-     * can ignore a page that was replaced. The page the app is [opening] with appears whole and at once, with no
-     * fade of its own: the system's start screen uncovers it.
-     */
     fun forLoad(html: String, load: Int, opening: Boolean = false): String =
         html.replaceFirst(LOAD_MARK, "<meta name=\"malu-load\" content=\"$load\"${if (opening) OPENING_MARK else ""}>")
 
     /**
-     * The user's fonts under their own names; the chosen one becomes the page's font and var(--malu-font). Cabin, which
-     * comes with the app, needs no file of the user's: chosen, it comes from the app, unless the user has a family of
-     * that name.
+     * The user's fonts under their own names; the chosen one becomes the page's font and var(--malu-font). Cabin,
+     * chosen, comes with the app, unless the user has a family of that name.
      */
     private fun fontsCss(fonts: PageFonts): String = buildString {
         if (fonts.chosen == CABIN && fonts.faces.none { it.family == CABIN }) {
@@ -182,14 +160,12 @@ object PageBuilder {
         }
     }
 
-    /** The fonts the page's text uses: the chosen font's upright faces, or else Cabin where a stylesheet brings it. */
     private fun preloads(styles: List<Block>, fonts: PageFonts): List<String> = when (val family = fonts.chosen) {
         null -> if (styles.any { CABIN_PATH in it.content }) listOf(CABIN_PATH) else emptyList()
         CABIN if fonts.faces.none { it.family == CABIN } -> listOf(CABIN_PATH)
         else -> fonts.faces.filter { it.family == family && !it.italic }.map { FONT_PATH + it.id + '.' + it.format }
     }
 
-    // A font's name comes from its file: every character that could end the string, the rule or the style is escaped.
     private fun cssString(text: String) = buildString {
         append('"')
         for (char in text) {

@@ -11,7 +11,6 @@ object EntityRefs {
     private val entityAttribute = Regex("""data-entity\s*=\s*["']?\s*([a-z0-9_]+\.[a-z0-9_]+)""")
     private val mention = Regex("""(?<![\w.$])([a-z0-9_]+)\.([a-z0-9_]+)(?![\w(])""")
 
-    /** Entity domains of Home Assistant, used until the server's own list is known. */
     private val commonDomains = setOf(
         "alarm_control_panel", "automation", "binary_sensor", "button", "calendar", "camera", "climate", "counter",
         "cover", "date", "datetime", "device_tracker", "event", "fan", "humidifier", "image", "input_boolean",

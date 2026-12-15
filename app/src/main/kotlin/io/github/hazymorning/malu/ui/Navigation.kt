@@ -5,7 +5,6 @@ import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.runtime.toMutableStateList
 import io.github.hazymorning.malu.data.BlockKind
 
-/** The screens above the dashboard and the login; kept as text so they survive process death. */
 sealed interface Route {
     data object Settings : Route
     data object Backup : Route
@@ -16,7 +15,6 @@ sealed interface Route {
     data object Connection : Route
     data object Fonts : Route
     data object Licences : Route
-    /** Without [url], the signed-in server's login at the first of its addresses that answers. */
     data class Login(val url: String? = null) : Route
 
     fun encode(): String = when (this) {

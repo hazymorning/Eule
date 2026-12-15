@@ -1,6 +1,5 @@
 /*
- * Malu style: views. What belongs to one view or one kind of content: the people and the greeting at the top, the rows
- * of rooms, cameras, the forecast, to-do lists and the more-info view with its player and charts.
+ * Malu style: views.
  */
 
 .people {
@@ -29,7 +28,6 @@
   margin-left: -18px;
 }
 
-/* An overlapped face gets a cutout instead of a ring, and its initial moves into what stays in sight. */
 .face:not(:last-child) {
   box-sizing: border-box;
   padding-right: 8px;
@@ -69,7 +67,6 @@
   letter-spacing: -0.02em;
 }
 
-/* Both lines of the climate sentence fit any width; the script shrinks them further where needed. */
 .greeting h1.climate {
   font-size: min(34px, calc((100vw - 2 * var(--edge)) / 10));
   line-height: 1.2;
@@ -85,7 +82,6 @@
   transition: color .6s;
 }
 
-/* Rows to swipe run across the whole width, with room above and below for the shadow of a card that is on. */
 .rooms, .scenes[data-scenes], .days {
   display: flex;
   gap: var(--gap);
@@ -101,7 +97,6 @@
   display: none;
 }
 
-/* The script sets .on while the room's count is above zero. */
 .room {
   display: block;
   flex: none;
@@ -185,7 +180,6 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   display: none;
 }
 
-/* Part of the next card always shows at the edge, so that the row asks to be swiped. */
 .day {
   display: flex;
   flex: none;
@@ -259,7 +253,6 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   gap: var(--gap);
 }
 
-/* Flex rather than grid, so that a row folding away takes its gap along */
 .todo-open, .todo-done {
   display: flex;
   flex-direction: column;
@@ -338,7 +331,6 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   text-align: left;
 }
 
-/* The add field's icon lines up with the checks, its text with the items. */
 .todo .search {
   gap: 24px;
   margin: 0;
@@ -359,7 +351,6 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   color: var(--ink-muted);
 }
 
-/* Keys or a hint below a tile follow with some air. */
 .info .block > :not(.section-head) + :is(.scenes, .hint) {
   margin-top: 16px;
 }
@@ -499,7 +490,6 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   background: var(--off);
 }
 
-/* A long value gets the whole width and the span moves below it. */
 .chart .head {
   display: flex;
   flex-wrap: wrap;
@@ -547,7 +537,6 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
 }
 
 @media (prefers-color-scheme: dark) {
-  /* Under the light neutral line the area stays fainter, so that the mini player still stands out above it */
   .chart.media .area {
     opacity: .07;
   }
@@ -588,20 +577,17 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   color: var(--ink-muted);
 }
 
-/* Large screens */
 @media (min-width: 600px) {
 
   .day {
     width: 120px;
   }
 
-  /* Lists, pictures, charts and the more-info view keep a readable width, where tiles and rows fill the screen. */
   :is(.todo, .camera, .chart),
   .info {
     max-width: 720px;
   }
 
-  /* In that width the more-info view lays its tiles out as on a phone. */
   .info .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

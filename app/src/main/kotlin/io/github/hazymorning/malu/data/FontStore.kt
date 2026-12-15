@@ -10,14 +10,12 @@ import java.io.File
 import java.security.MessageDigest
 import java.util.UUID
 
-/** A font the user added: one file, one family at one weight and slant. */
 @Serializable
 data class FontFile(
     val id: String,
     val family: String,
     val weight: Int = 400,
     val italic: Boolean = false,
-    /** ttf, otf, woff or woff2: the file's ending, and what the page is told it is. */
     val format: String,
     /** The file's SHA-256, so that the same font is not added twice. */
     val hash: String,
@@ -57,7 +55,6 @@ class FontStore(private val dir: File) {
         return FontAdded.New(font)
     }
 
-    /** Removes a font and returns what [restore] needs to put it back. */
     @Synchronized
     fun delete(id: String): Pair<FontFile, ByteArray>? {
         val font = state.value.firstOrNull { it.id == id } ?: return null

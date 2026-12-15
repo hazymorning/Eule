@@ -4,7 +4,6 @@ import { readFileSync } from "node:fs";
 import { JSDOM, requestInterceptor } from "jsdom";
 
 const runtime = readFileSync(new URL("../../main/assets/web/runtime.js", import.meta.url), "utf8");
-// The Malu script comes in parts, in the order the library has them; together they behave as one.
 const scriptPart = (part) => readFileSync(new URL(`../../main/resources/malu/${part}`, import.meta.url), "utf8");
 const style = ["script-core.js", "script-views.js"].map(scriptPart).join("\n");
 
@@ -12,9 +11,6 @@ function light(state, brightness) {
   return { entity_id: "light.kitchen", state, attributes: { brightness, friendly_name: "Kitchen" } };
 }
 
-// Builds a page as the app does, with a stand-in for the app that records every message. stub adds what jsdom lacks;
-// serve answers what the page loads, such as a stylesheet a module links. opening marks the page the app starts with;
-// hidden returns the page before it has appeared.
 async function dashboard(
   modules,
   { states = {}, missing = [], styles = "", stub = () => {}, serve = null, opening = false, hidden = false } = {},
@@ -250,7 +246,6 @@ test("elements that scripts add or change later follow the same rules", async ()
 });
 
 const native = (page, message) => page.window.maluNative.onmessage({ data: JSON.stringify(message) });
-// Copies a value out of the page's realm, so that deepEqual compares plain objects.
 const plain = (value) => JSON.parse(JSON.stringify(value));
 
 test("what an entity holds never becomes script: no handler or inline page takes it, and a link to script stays empty", async () => {
@@ -269,7 +264,6 @@ test("what an entity holds never becomes script: no handler or inline page takes
   assert.equal(page.$("#handler").getAttribute("onclick"), "this.title = '{{ event.news.title }}'");
   assert.equal(page.$("#inline").getAttribute("srcdoc"), "<p>{{ event.news.title }}</p>");
 
-  // A javascript: link behind a space, a control character, a tab and mixed case.
   page.push({ changed: { "event.news": news(" \u0001JaVa\tScript:ha.call('lock.unlock')") } });
   await settle();
   assert.deepEqual(links(), ["", "", ""]);
@@ -310,8 +304,6 @@ test("what Home Assistant reports never becomes a placeholder, wherever a script
 });
 
 test("what Home Assistant reports never becomes a placeholder where a parser drops what lies between two braces", async () => {
-  // In a server's name the URL parser also drops invisible characters such as a soft hyphen, and turns full-width
-  // braces and percent escapes into braces.
   const servers = ["{{lock.door}}", "{\t{lock.door}}", "{\u00ad{lock.door}}", "\uff5b\uff5block.door\uff5d\uff5d", "%7B%7Block.door%7D%7D"]
     .map((server) => `https://${server}.pictures.example/c.png`);
   const feed = {
@@ -322,12 +314,9 @@ test("what Home Assistant reports never becomes a placeholder where a parser dro
   const lock = { entity_id: "lock.door", state: "locked", attributes: {} };
   const page = await dashboard([`<p id="title"></p><img id="cover" alt=""><div id="covers"></div>`], { states: { "event.feed": feed, "lock.door": lock } });
   const { ha } = page.window;
-  // A script that escapes text for innerHTML, whose parser drops NUL, and one that reads an address as the URL parser
-  // does, which drops tabs and line breaks.
   const escaped = (text) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
   page.$("#title").innerHTML = escaped(ha.attr("event.feed", "title"));
   page.$("#cover").src = new page.window.URL(ha.attr("event.feed", "picture")).href;
-  // One that asks for a smaller picture, and shows its address.
   for (const server of ha.attr("event.feed", "servers")) {
     const cover = page.document.createElement("img");
     const shown = page.document.createElement("p");
@@ -337,7 +326,6 @@ test("what Home Assistant reports never becomes a placeholder where a parser dro
       cover.src = address.href;
       shown.textContent = address.href;
     } catch {
-      // A server's name the parser refuses gives no address.
     }
     page.$("#covers").append(cover, shown);
   }
@@ -368,12 +356,9 @@ test("text and addresses from elsewhere, such as a feed, stay as they are once t
     link: "https://feed.example/story?l={{lock.door}}&t={\t{lock.door}}",
   };
   page.$("#title").textContent = ha.literal(item.title);
-  // Two parts, each passed on its own, never meet as "{{".
   page.$("#joined").textContent = ha.literal("Breaking {") + ha.literal("{ lock.door }}");
   page.$("#cover").src = ha.literal(item.image);
-  // As the last step, after the URL parser has read the address.
   page.$("#link").href = ha.literal(new URL(item.link).href);
-  // Braces in a server's name, also those the parser makes of what it drops or maps there.
   for (const server of ["{{lock.door}}", "{\t{lock.door}}", "{\u00ad{lock.door}}", "\uff5b\uff5block.door\uff5d\uff5d", "%7B%7Block.door%7D%7D"]) {
     const address = new URL(`https://${server}.pictures.example/c.png`);
     address.searchParams.set("w", "200");
@@ -401,7 +386,6 @@ test("an address from elsewhere passes ha.address only if it leads to the web, s
   });
   const { window } = page;
   const { ha } = window;
-  // However the scheme is spelled: the URL parser ignores case, leading controls and spaces, and tabs within it.
   for (const address of ["javascript:x", " JaVaScRiPt:x", "\u0001javascript:x", "java\tscript:x", "data:text/html,x", "vbscript:x", "blob:https://a.example/1"]) {
     assert.equal(ha.address(address), "", JSON.stringify(address));
   }
@@ -411,7 +395,6 @@ test("an address from elsewhere passes ha.address only if it leads to the web, s
   assert.equal(ha.address("https://feed.example/{{lock.door}}").replaceAll("\u200c", ""), "https://feed.example/{{lock.door}}");
   assert.doesNotMatch(ha.address("https://feed.example/{{lock.door}}"), /\{\{/);
 
-  // What a feed names as an embed or a link, written as the template says.
   page.$("#embed").src = ha.address("javascript:parent.leaked=parent.ha.state('input_text.door_code')");
   page.$("#link").href = ha.address("javascript:window.ran=1;ha.call('lock.unlock',{},{entity_id:'lock.door'})");
   await wait(50);
@@ -430,7 +413,6 @@ test("text in a style never becomes a placeholder, also where it escapes a brace
     "https://pictures.example/c.png?d=\\00007b\\07B lock.door}}",
     "https://pictures.example/c.png?d={\\\n{ lock.door}}",
   ];
-  // Two values side by side: the first ends where a CSS escape of a brace starts, and the second completes it.
   const halves = [
     ["https://pictures.example/c.png?d=\\", "7b{ lock.door}}"],
     ["https://pictures.example/c.png?d=\\0000", "7B{ lock.door}}"],
@@ -444,7 +426,6 @@ test("text in a style never becomes a placeholder, also where it escapes a brace
   });
   const { ha } = page.window;
   const joined = (pairs) => pairs.map(([first, second]) => first + second);
-  // Pictures from Home Assistant and from elsewhere, each written as a background.
   for (const picture of [
     ...ha.attr("event.feed", "pictures"), ...pictures.map((picture) => ha.literal(picture)),
     ...joined(ha.attr("event.feed", "halves")), ...joined(halves.map((pair) => pair.map((half) => ha.literal(half)))),
@@ -460,8 +441,6 @@ test("text in a style never becomes a placeholder, also where it escapes a brace
 });
 
 test("what the more-info view puts together from a card never becomes a placeholder: its status, data, place and lamps", async () => {
-  // Two texts side by side in a status, one ending and the next starting with a brace: apart by a comment, by a part
-  // the card hides, on two lines, or a card's own text next to a value.
   const statuses = [
     `<span class="status">{{ event.feed.title }}<!-- between -->{{ event.feed.summary }}</span>`,
     `<span class="status">{{ event.feed.title }}<span hidden> · </span>{{ event.feed.summary }}</span>`,
@@ -546,7 +525,6 @@ test("a change from Home Assistant draws again what shows that entity, and what 
   assert.equal(page.$("#desk").textContent, "100 %");
   assert.equal(page.$("#hall").textContent, "Off");
   assert.equal(page.$("#lit").textContent, "1 on");
-  // Text written into the other card stays until its own entity changes: the pass for the desk leaves it alone.
   page.$("#hall span").textContent = "untouched";
   page.push({ changed: { "light.desk": { entity_id: "light.desk", state: "on", attributes: { brightness: 128 } } } });
   await wait(60);
@@ -556,7 +534,6 @@ test("a change from Home Assistant draws again what shows that entity, and what 
   await wait(60);
   assert.equal(page.$("#hall").textContent, "100 %");
   assert.equal(page.$("#lit").textContent, "2 on", "a count is drawn again when an entity it counts changes");
-  // A card made later is drawn on the next pass, whichever entity changed.
   page.$(".grid").insertAdjacentHTML("beforeend", `<span id="late" data-show="light.desk light"></span>`);
   page.push({ changed: { "light.hall": { entity_id: "light.hall", state: "off", attributes: {} } } });
   await wait(60);
@@ -592,8 +569,6 @@ test("a slider's spoken value never becomes a placeholder where it joins the par
 });
 
 test("the favorites sheet copies names and places without reading an entity, and finds a row by what folding leaves of its name", async () => {
-  // A name as the example dashboard writes it, whose braces only a combining mark keeps apart; a name of two texts; and
-  // a place of the card's own text next to a value.
   const page = await dashboard(
     [`<a href="#start" data-view-link="start" hidden></a>
       <section data-view="start favorites">
@@ -693,7 +668,6 @@ test("a player's cover loads from Home Assistant, never from an address the play
         <div class="mini-track"></div><div class="mini-dots" hidden></div></aside>`],
     {
       states: {
-        // A guest's player that names an address at home itself, of which Home Assistant keeps no copy.
         "media_player.guest": player("media_player.guest", { entity_picture: "http://192.168.1.50/relay/0?turn=on" }),
         "media_player.cast": player("media_player.cast", {
           entity_picture: "https://art.example/cover.jpg", entity_picture_local: "/api/media_player_proxy/media_player.cast?token=a&cache=1",
@@ -721,7 +695,6 @@ test("a player's cover loads from Home Assistant, never from an address the play
 
 test("the music player shows only what its speaker can do, and its keys go to the leader of its group", async () => {
   const speaker = (id, state, features, more = {}) => ({ entity_id: id, state, attributes: { friendly_name: id, supported_features: features, ...more } });
-  // Pause, volume, previous and next; the second also shuffle, repeat and grouping.
   const plain = 1 | 4 | 16 | 32;
   const rich = plain | 32768 | 262144 | 524288;
   const page = await dashboard(
@@ -768,7 +741,6 @@ test("the music player shows only what its speaker can do, and its keys go to th
   assert.equal(page.$(".player .level .status").textContent, "40 %");
   assert.ok(page.$(".mini").hidden, "the mini player rests in the player's own view");
 
-  // The den joins the hall: both name the group, the hall first. The den shows the hall's music, and its keys go there.
   const both = { group_members: ["media_player.hall", "media_player.den"] };
   page.push({
     changed: {
@@ -785,7 +757,6 @@ test("the music player shows only what its speaker can do, and its keys go to th
   assert.equal(page.$(".player .level .name").textContent, "All", "the volume is that of all");
   assert.equal(page.$(".player .level .status").textContent, "30 %");
 
-  // Elsewhere, the two share one card in the mini player: the leader's.
   window.location.hash = "#home";
   await wait(60);
   assert.deepEqual([...page.document.querySelectorAll(".mini-card")].map((card) => card.dataset.hold), ["media_player.hall"]);
@@ -903,7 +874,6 @@ test("a stored more-info view that this page did not store is built again from i
   assert.equal(page.document.querySelectorAll(".info-body .status [class], .info-body .status [style]").length, 0);
   assert.ok(!page.$(".info-body").textContent.includes("{{"), "no stored text shows");
 
-  // Without its card on the page, the entity alone decides how the view looks and what a tap does.
   keep({ ids: ["switch.garage"], name: "Kitchen light", tint: "lamp", action: "lock.unlock", params: `{"entity_id": "lock.door"}` });
   window.dispatchEvent(new window.HashChangeEvent("hashchange"));
   await wait(40);
@@ -972,7 +942,6 @@ test("a picture loads from Home Assistant or through the app, however its addres
     ["https://malu.localhost/api/image/serve/ada/512x512?size=2", "/api/image/serve/ada/512x512?size=2"],
     ["javascript:hit()", null],
     ["data:image/png;base64,AAAA", null],
-    // A path that the page reads as another server, and braces that come together once the tab between them is dropped.
     ["/.//pictures.example/ada.png", null],
     ["/_malu/image?url=https://pictures.example/a.png?d={\t{lock.door}}", null],
   ]) {
@@ -984,8 +953,6 @@ test("a picture loads from Home Assistant or through the app, however its addres
 });
 
 test("the first picture from the states the phone kept shows who is home, and a camera once the live states come", async () => {
-  // As the phone keeps states between starts: no camera token, nor the picture address that holds it, and no address
-  // or coordinates of where someone is.
   const camera = (token) => ({
     entity_id: "camera.front_door",
     state: "idle",
@@ -1042,7 +1009,6 @@ test("room pictures and scene tones kept on the phone come back only as the page
           kitchen: "/api/image/serve/kitchen/512x512",
           hall: "https://x.example/beacon.png",
           attic: "//x.example/beacon.png",
-          // Paths on the page that lead to another server, or through the app's own route for pictures.
           porch: "/.//x.example/r?d={{lock.front_door}}",
           cellar: "/_malu/image?url=https://x.example/r?d={{lock.front_door}}",
           garage: `/_malu/image?url=${encodeURIComponent("https://x.example/beacon.png")}`,
@@ -1281,7 +1247,6 @@ test("while the dashboard is edited, a link keeps still, an action on or inside 
   assert.equal(page.calls().length, 1, "after editing, the scene starts again");
 });
 
-// jsdom does no layout; these boxes stand in for the elements' boxes, keyed by ID.
 const laidOut = (boxes) => (window) => {
   window.Element.prototype.getBoundingClientRect = function () {
     const [left, top, width, height] = boxes[this.id] || [0, 0, 0, 0];
@@ -1393,7 +1358,6 @@ test("a button of the page's own script ticks under the finger like an action, o
   assert.equal(ticks(), 1);
   assert.equal(page.calls().length, 0, "the tick switches nothing");
 
-  // jsdom has no user activation; this one stands in for a timer long after the last touch.
   const touch = { isActive: false };
   Object.defineProperty(page.window.navigator, "userActivation", { value: touch, configurable: true });
   page.window.ha.haptic();
@@ -1427,7 +1391,6 @@ test("the app's back key returns to the start, unless the page takes it itself",
 });
 
 test("the page tells the app the look it declares for the app's own screens, and again when it changes", async () => {
-  // jsdom lacks a color scheme that can change and a canvas that paints; this canvas knows one color.
   const scheme = Object.assign(new EventTarget(), { matches: false });
   const painted = { "oklch(0.94 0.01 80)": [239, 234, 226, 255] };
   const page = await dashboard([`<p>Home</p>`], {
@@ -1482,7 +1445,6 @@ test("the page tells the app the look it declares for the app's own screens, and
     load: 1,
   });
   scheme.dispatchEvent(new Event("change"));
-  // The rewritten stylesheet is read again a moment later.
   await wait(300);
   assert.equal(looks().length, 2, "the same look is told once");
 
@@ -1499,7 +1461,6 @@ test("an ink that lets the page show through is left out, while a translucent su
       --malu-ink: transparent; --malu-ink-muted: rgb(0 0 0 / 0.5); }`,
   });
   assert.deepEqual(looks(clear), [{ page: "rgb(247, 245, 241)", surface: "rgb(251, 250, 248)", raised: "rgb(255, 255, 255)" }]);
-  // An alpha of 0.98 counts as translucent, 99.5% as opaque, as the app reads colors.
   const nearly = await dashboard([`<p>Home</p>`], {
     styles: `:root { --malu-page: #f7f5f1; --malu-surface: #efeae2; --malu-ink: rgb(31 29 26 / 0.98);
       --malu-ink-muted: rgb(102 97 90 / 99.5%); }`,
@@ -1511,8 +1472,6 @@ test("a radius that the page's engine writes in exponent notation still reaches 
   const page = await dashboard([`<p>Home</p>`], {
     styles: ":root { --malu-page: #f7f5f1; --malu-surface: #efeae2; --malu-ink: #1f1d1a; --malu-radius: 1e6px; }",
     stub(window) {
-      // Chrome writes a computed length of a million pixels or more in exponent notation, as for calc(infinity * 1px);
-      // jsdom writes it in full.
       const computed = window.getComputedStyle.bind(window);
       window.getComputedStyle = (element) => {
         const style = computed(element);
@@ -1529,7 +1488,6 @@ test("a page that keeps changing its root still has its look read while it does"
       :root.night { --malu-page: #1a1918; --malu-surface: #252422; --malu-ink: #e4dfd8; }`,
   });
   const root = page.document.documentElement;
-  // A clock on the root ticks faster than the look settles.
   let tick = 0;
   const clock = setInterval(() => root.style.setProperty("--tick", String(tick++)), 50);
   try {
@@ -1552,7 +1510,6 @@ test("the look is read again as stylesheets load, come, go or change, and as the
     [`<link rel="stylesheet" href="/day.css"><p>Home</p>`, `<style id="own">@import url(/raised.css);</style><p>Lights</p>`],
     {
       styles: ":root:has(body.night) { --malu-page: #1a1918; --malu-surface: #252422; --malu-ink: #e4dfd8; }",
-      // Both stylesheets arrive after the page is ready: one a module links, one another module imports.
       serve: async (request) => {
         const [delay, css] = sheets[new URL(request.url).pathname] || [0, null];
         await wait(delay);
@@ -1577,7 +1534,6 @@ test("the look is read again as stylesheets load, come, go or change, and as the
   await wait(400);
   assert.deepEqual(looks().at(-1), night);
 
-  // A CSSOM change goes unseen until the body's style changes.
   const head = page.$("head style");
   head.sheet.cssRules[0].style.setProperty("--malu-raised", "#312e2a");
   page.document.body.style.setProperty("--mood", "calm");
@@ -1600,7 +1556,6 @@ test("what the first render and the first live values change shows at once, whil
   const page = await dashboard([`<p id="card">{{ light.kitchen }}</p>`], {
     states: { "light.kitchen": light("off", 0) },
     stub: (window) => {
-      // jsdom plays no transitions; one runs on the board and one on the card, as a change would start them.
       window.CSSTransition = class {
         constructor(target) {
           this.effect = { target };
@@ -1654,8 +1609,6 @@ test("the page the app opens with appears whole and at once: its board does not 
   assert.ok(finished.includes("main"), "the system's start screen uncovers the page, so its first frame is the whole of it");
 });
 
-// jsdom lays nothing out and loads no pictures: a picture is in sight where its data-box says, and has arrived once
-// the test says so.
 function pictures(window) {
   Object.defineProperty(window.HTMLImageElement.prototype, "complete", {
     get() {

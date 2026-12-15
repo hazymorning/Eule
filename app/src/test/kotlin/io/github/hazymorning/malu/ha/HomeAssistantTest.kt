@@ -34,7 +34,6 @@ import org.junit.FixMethodOrder
 import org.junit.Test
 import org.junit.runners.MethodSorters
 
-/** Runs against the Home Assistant that testing/home-assistant/start.sh starts, where HA_URL names it. */
 @FixMethodOrder(MethodSorters.NAME_ASCENDING)
 class HomeAssistantTest {
     private val url: HttpUrl = (System.getenv("HA_URL") ?: "http://localhost:8123").toHttpUrl()
@@ -77,7 +76,7 @@ class HomeAssistantTest {
         val tokens = auth.exchange(url, loginCode(HaAuth.CLIENT_ID, HaAuth.REDIRECT_URI))
         assertEquals(200, get("/api/", tokens.accessToken).first)
 
-        delay(1_100) // a token minted in the same second as the first one would be identical
+        delay(1_100)
         val renewed = auth.refresh(url, tokens)
         assertTrue(renewed.accessToken != tokens.accessToken)
         assertTrue(renewed.expiresAt > System.currentTimeMillis())
@@ -110,7 +109,6 @@ class HomeAssistantTest {
     fun c_actionSwitches(): Unit = runBlocking {
         val (connection, _) = connect()
         val before = currentState(light)
-        // A stale catalog may claim a response where there is none, or the other way round.
         connection.callService(
             "light", "toggle", JsonObject(emptyMap()), buildJsonObject { put("entity_id", light) }, returnResponse = true,
         )
@@ -139,7 +137,6 @@ class HomeAssistantTest {
         service("homeassistant", "restart", null)
         withTimeout(60_000) { connection.status.first { it !is ConnectionStatus.Connected } }
         withTimeout(240_000) { connection.status.first { it is ConnectionStatus.Connected } }
-        // While Home Assistant starts, it lacks the light and the client keeps the last value.
         val restored = withTimeout(120_000) {
             var state: String? = null
             while (state == null) {
@@ -157,7 +154,6 @@ class HomeAssistantTest {
     @Test
     fun e_pageReadsAreasThePastAndScenes(): Unit = runBlocking {
         val (connection, _) = connect()
-        // An area that Home Assistant creates as it is set up.
         val areas = HomeReads.areas(connection) as JsonArray
         assertTrue(areas.any { it.jsonObject["area_id"]?.jsonPrimitive?.content == "living_room" })
 
@@ -208,7 +204,6 @@ class HomeAssistantTest {
         return connection to store
     }
 
-    // The steps the Home Assistant login page takes, to get a code without a browser.
     private fun loginCode(clientId: String, redirectUri: String): String {
         val flow = postJson("/auth/login_flow", buildJsonObject {
             put("client_id", clientId)
@@ -234,7 +229,6 @@ class HomeAssistantTest {
             .getValue("access_token").jsonPrimitive.content
     }
 
-    /** Changes Home Assistant from outside the connection under test, as another app would. */
     private suspend fun service(domain: String, service: String, entityId: String?) {
         val body = if (entityId == null) JsonObject(emptyMap()) else buildJsonObject { put("entity_id", entityId) }
         withTimeout(120_000) {

@@ -23,7 +23,6 @@ import java.time.LocalDate
 import java.util.Base64
 import java.util.UUID
 
-/** A font file in a backup, its bytes in Base64. */
 @Serializable
 data class BackupFont(val family: String, val weight: Int = 400, val italic: Boolean = false, val format: String, val data: String)
 
@@ -39,7 +38,6 @@ sealed interface Imported {
     data class Everything(val blocks: List<Block>, val fonts: List<BackupFont>) : Imported
     data class Single(val block: Block) : Imported
 
-    /** More than Malu takes in at once. */
     data object TooLarge : Imported
 }
 
@@ -47,10 +45,8 @@ sealed interface Imported {
 object Transfer {
     const val FORMAT = "malu-backup"
     const val BACKUP_MIME = "application/json"
-    // Backups carry their fonts in Base64, so they can be large.
     private const val MAX_SIZE = 64 * 1024 * 1024
 
-    // No dashboard's code comes near these; beyond them a file would only weigh on the app's memory and the page.
     internal const val MAX_BLOCK_TEXT = 2 * 1024 * 1024
     internal const val MAX_BLOCKS = 2_000
     internal const val MAX_BACKUP_TEXT = 16 * 1024 * 1024
@@ -74,7 +70,6 @@ object Transfer {
         return "${base.ifEmpty { block.kind.name.lowercase() }}.${block.kind.extension}"
     }
 
-    /** Reads a file the user picked; null when it is neither a backup nor a stylesheet, module or script. */
     suspend fun read(context: Context, uri: Uri): Imported? = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
         val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
@@ -94,7 +89,6 @@ object Transfer {
         parse(name, resolver.getType(uri), bytes.decodeToString())
     }
 
-    /** What [read] makes of a file's text. */
     internal fun parse(name: String?, mime: String?, text: String): Imported? {
         val extension = name?.substringAfterLast('.', "")?.lowercase().orEmpty()
         val kind = when {
@@ -116,11 +110,9 @@ object Transfer {
             return Imported.TooLarge
         }
         if (blocks.sumOf { it.content.length.toLong() + it.name.length } > MAX_BACKUP_TEXT) return Imported.TooLarge
-        // A hand-edited backup may repeat an ID or hold one that is no ID at all; lists and the page need proper ones.
         return Imported.Everything(blocks.withSafeIds().map(FormerName::rename), backup.fonts)
     }
 
-    /** New IDs for blocks added next to existing ones, so that nothing collides. */
     fun fresh(blocks: List<Block>): List<Block> = blocks.map { it.copy(id = UUID.randomUUID().toString()) }
 
     suspend fun write(context: Context, uri: Uri, content: String) = withContext(Dispatchers.IO) {
@@ -128,10 +120,6 @@ object Transfer {
             ?: throw IOException("unwritable")
     }
 
-    /**
-     * Removes what was shared, such as the last backup. Not when the share sheet closes: the app it went to may read it
-     * later, and that reading may even be what starts this app's process.
-     */
     fun forgetShared(cacheDir: File) {
         shareFolder(cacheDir).deleteRecursively()
     }

@@ -10,20 +10,16 @@ import kotlinx.serialization.json.intOrNull
 
 /**
  * The cards of the Malu style, for the example dashboard and the card picker. Names are written into the markup, so
- * that a module reads as it shows; states come live through data-show, which the style's script fills.
+ * that a module reads as it shows.
  */
 object Cards {
-    /** Words written into the markup in the app's language; the script translates states itself. */
     class Texts(val string: (Int) -> String) {
         constructor(context: Context) : this(context::getString)
 
         val volume: String get() = string(R.string.example_volume)
     }
 
-    /**
-     * With [where] the tile is a favorite that names the place it comes from; [info] names more entities for its
-     * more-info view, such as the sensors of a thermostat's room.
-     */
+    /** With [where] the tile is a favorite that names the place it comes from. */
     fun tile(
         entity: EntityState,
         name: String,
@@ -71,7 +67,6 @@ object Cards {
         )
     }
 
-    /** One tile for several sensors of a room, such as its temperature and humidity. */
     fun readings(sensors: List<EntityState>, name: String): String {
         if (sensors.size == 1) return tile(sensors.single(), name)
         val ids = sensors.map { it.entityId }
@@ -102,7 +97,6 @@ object Cards {
             "<figcaption class=\"name\">${escape(name)}</figcaption></figure>"
     }
 
-    /** An empty holder that the script fills with the list's items. */
     fun todo(entity: EntityState): String = "<div class=\"todo\" data-todo=\"${entity.entityId}\" data-most=\"$MOST_ITEMS\"></div>"
 
     fun grid(tiles: List<String>): String = tiles.joinToString("\n", "<div class=\"grid\">\n", "\n</div>") { "  $it" }
@@ -110,7 +104,6 @@ object Cards {
     /** A heading the person types is their own text, as their modules are: a placeholder in it stays live. */
     fun sectionTitle(title: String) = "<div class=\"section-head\"><h2>${markupFree(title)}</h2></div>"
 
-    /** The card that the card picker adds for [entity]. */
     fun card(entity: EntityState, texts: Texts): String = when (entity.domain) {
         "scene" -> scenes(listOf(entity to entity.friendlyName))
         "camera" -> camera(entity, entity.friendlyName)
@@ -122,7 +115,6 @@ object Cards {
         else -> grid(listOf(tile(entity, entity.friendlyName, wide = true)))
     }
 
-    /** Limits a module to [views]; the first element of its HTML names them. */
     fun inViews(html: String, views: List<String>): String {
         val tag = firstTag(html) ?: return html
         val at = tag.range.first + 1 + tag.groupValues[1].length
@@ -135,32 +127,25 @@ object Cards {
         return views.split(' ').filter { it.isNotEmpty() }
     }
 
-    // Comments are blanked rather than removed, so that the match's range still fits the original HTML.
     private fun firstTag(html: String): MatchResult? {
         val uncommented = html.replace(Regex("""<!--.*?-->""", RegexOption.DOT_MATCHES_ALL)) { " ".repeat(it.value.length) }
         return Regex("""<([a-zA-Z][\w-]*)([^>]*)>""").find(uncommented)
     }
 
-    /**
-     * Names come from devices, areas and services and may hold any text. Written into a module, one never becomes markup
-     * or a placeholder, not even with a NUL between its braces, which the HTML parser drops from text.
-     */
     fun escape(text: String) = markupFree(text).replace(BRACES, "{\u200B")
 
     private fun markupFree(text: String) = text.replace("\u0000", "\uFFFD").replace("&", "&amp;").replace("\"", "&quot;")
         .replace("<", "&lt;")
 
-    /** A light whose color modes are not known yet is taken to dim; the page finds out. */
+    /** A light whose color modes are not known yet is taken to dim. */
     fun EntityState.dims(): Boolean = colorModes().let { modes -> modes.isEmpty() || modes.any { it != "onoff" } }
 
     fun EntityState.deviceClass(): String? = attribute("device_class")
 
     fun EntityState.hasVolume(): Boolean = features() and VOLUME_SET != 0
 
-    /** Whether a player can play in a group with others, by media_player.join. */
     fun EntityState.groups(): Boolean = features() and GROUPING != 0
 
-    /** Whether a player can choose its source. */
     fun EntityState.choosesSource(): Boolean = features() and SELECT_SOURCE != 0
 
     private fun EntityState.features(): Int = (attributes["supported_features"] as? JsonPrimitive)?.intOrNull ?: 0
@@ -213,7 +198,6 @@ object Cards {
         else -> "dots"
     }
 
-    /** The source of a tile's status line, an entity or entity:attribute, and the script's format for it. */
     private fun statusOf(entity: EntityState): Pair<String, String> {
         val id = entity.entityId
         return when (entity.domain) {
@@ -273,6 +257,5 @@ object Cards {
     private const val GROUPING = 524288
     private const val MOST_ITEMS = 8
 
-    /** Tones for the dot of a scene until the script knows the colors it sets. */
     private val SCENE_TONES = listOf("#E3B866", "#C99A4E", "#D7A56B", "#B98A8F", "#8A7E8F", "#6B6478")
 }

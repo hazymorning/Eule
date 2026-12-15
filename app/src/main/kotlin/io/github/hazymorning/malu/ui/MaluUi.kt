@@ -69,12 +69,7 @@ import io.github.hazymorning.malu.ui.theme.rememberSettingsPalette
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 
-/**
- * The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups.
- * With [openSettings], a first start shows Settings above it, as does each new count of [settingsAsked]. [opening]
- * says whether the app's window is still to show its first frame; [onDashboardReady] lets it.
- * [onScreenBackground] receives the background color of a screen shown above the dashboard, or null.
- */
+/** The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups. */
 @Composable
 fun MaluUi(
     graph: AppGraph,
@@ -108,26 +103,21 @@ fun MaluUi(
         }
         if (!signedIn) onDashboardReady()
     }
-    // Until the effect above clears it, the stack still holds the screens from before signing in or out.
     val top = stack.lastOrNull().takeIf { stackOwner == signedIn }
     val navigate: (Route) -> Unit = { stack.add(it) }
     val back: () -> Unit = {
         if (stack.isNotEmpty()) {
             val closed = stack.removeAt(stack.lastIndex)
             if (closed !in stack) screens.removeState(closed.encode())
-            // The list alone shows Home Assistant beside it without that page being in the stack.
             if (closed == Route.Settings && Route.Connection !in stack) screens.removeState(Route.Connection.encode())
         }
     }
     BackHandler(enabled = stack.isNotEmpty()) { back() }
-    // Beside the list, back leaves the settings: the list and its page go together.
     val closeSettings: () -> Unit = {
         val list = stack.lastIndexOf(Route.Settings)
         if (list < 0) back() else while (stack.size > list) back()
     }
-    // What the list does to the page beside it, the page may first ask about, as one with unsaved changes does.
     val guard = remember { LeaveGuard() }
-    // Beside the list, a page takes the place of the one shown: never deeper than the list and one page.
     val showBeside: (Route) -> Unit = { route ->
         if (route.besideList && stack.lastOrNull() != route) {
             val list = stack.lastIndexOf(Route.Settings)
@@ -158,7 +148,6 @@ fun MaluUi(
         back()
         navigate(Route.Editor(block.id))
     }
-    // The start's layer stays until the page has drawn what the start brought, so that no half-drawn page shows.
     var revealing by remember { mutableStateOf(false) }
     LaunchedEffect(setup) {
         if (setup != Setup.Done) {
@@ -168,13 +157,11 @@ fun MaluUi(
             revealing = false
         }
     }
-    // While the layer fades out, it keeps what it showed last.
     var lastStart by remember { mutableStateOf<Setup>(Setup.Choose) }
     SideEffect { if (setup != Setup.Done) lastStart = setup }
     val layer = setup != Setup.Done || revealing
     val covered = top != null || layer
     LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
-    // A screen above the dashboard may be darker or lighter than the app; the system's bars follow it.
     val canvas = rememberSettingsPalette(look).canvas.toArgb()
     val screenBackground = canvas.takeIf { signedIn && !layer && top != null }
     LaunchedEffect(screenBackground) { onScreenBackground(screenBackground) }
@@ -209,20 +196,16 @@ fun MaluUi(
                 onBackground = onDashboardBackground,
             )
             AnimatedVisibility(layer, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
-                // Its own surface covers the dashboard; the column only holds its words.
                 Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
                     ReadingColumn { SetupScreen(graph, if (setup == Setup.Done) lastStart else setup, interactive = setup != Setup.Done) }
                 }
             }
             if (!layer) {
                 SettingsTheme(look) {
-                    // A wide window shows the list of settings and one page side by side.
                     BoxWithConstraints(Modifier.fillMaxSize()) {
                         val beside = if (top != null && maxWidth >= Sizes.twoPanes) pageBeside(stack) else null
                         BackHandler(enabled = beside != null, onBack = closeSettings)
                         val moves = Moves(navigate, back, editDashboard, cardAdded, ownCard)
-                        // Between one pane and two, the screen changes at once: a fade would hold both, and both hold the
-                        // same pages, whose saved state can only be in one place at a time.
                         key(beside != null) {
                             AnimatedContent(top?.let { Shown(it, beside) }, transitionSpec = { fade() }, contentKey = { it?.key }) { shown ->
                                 if (shown != null) {
@@ -262,13 +245,8 @@ private fun SaveFailedNotice() {
     )
 }
 
-/** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
 private fun screenKey(route: Route?): String? = route?.encode()
 
-/**
- * The list of settings and [page] beside it. Back on either leaves the settings; what the list does to the page goes
- * through [guard] first, so that a page with unsaved changes can ask.
- */
 @Composable
 private fun Panes(
     graph: AppGraph,
@@ -305,9 +283,7 @@ private fun Panes(
 
 private fun <S> AnimatedContentTransitionScope<S>.fade(): ContentTransform = (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null
 
-/** What the settings layer shows: [route] on its own, or the list of settings with [beside] next to it. */
 private data class Shown(val route: Route, val beside: Route?) {
-    // The two panes stay one screen while the page beside the list changes.
     val key: String get() = if (beside != null) "panes" else route.encode()
 }
 
@@ -323,7 +299,6 @@ private class Moves(
 private fun Screen(graph: AppGraph, route: Route, moves: Moves) {
     val navigate = moves.navigate
     val back = moves.back
-    // Code reads better the wider it can be; every other screen keeps to a column.
     if (route is Route.Editor) {
         EditorScreen(graph, route.id, onBack = back)
         return
@@ -354,5 +329,4 @@ private fun Page(graph: AppGraph, route: Route, moves: Moves) {
     }
 }
 
-// The page normally reports itself drawn sooner.
 private const val REVEAL_WAIT = 1_500L

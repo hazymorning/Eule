@@ -21,8 +21,6 @@ object Completion {
     private val paramsContext = Regex("""data-params\s*=\s*'[^']*"$""")
     private val tagAction = Regex("""data-action\s*=\s*["']([a-z_][a-z0-9_]*\.[a-z0-9_]+)["']""")
 
-    // Names come from Home Assistant, where integrations and devices choose them, and a tap writes them into code: only
-    // plain words are offered, so no name can close a string, a tag or a placeholder.
     private const val LONGEST_NAME = 64
     private val plainName = Regex("""[\p{L}\p{N}_-]+(?: [\p{L}\p{N}_-]+)*""")
 
@@ -80,7 +78,6 @@ object Completion {
             score to entity
         }
         return scored.sortedWith(compareBy({ it.first }, { it.second.entityId })).take(LIMIT).map { (_, entity) ->
-            // The stored catalog keeps no state for where someone is.
             val detail = if (entity.state.isEmpty()) entity.friendlyName else "${entity.friendlyName} · ${entity.state}"
             Suggestion(entity.entityId, entity.entityId, detail, start, end)
         }

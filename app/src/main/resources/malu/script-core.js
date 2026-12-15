@@ -1,12 +1,9 @@
-// Malu script: core. The behavior of the Malu style that every view shares: reading and showing states, drawing,
-// views, sliders, taps and long presses, the more-info view, to-do lists, the forecast and the mini player. The modules'
-// data attributes name the entities and views it works with; the runtime handles taps on data-action itself.
+// Malu script: core.
 (() => {
   const html = document.documentElement;
   const all = (selector, root = document) => [...root.querySelectorAll(selector)];
   const editing = () => html.classList.contains("malu-editing");
-  // With gesture navigation a finger put down at a side edge means back, also when it rests too long for the system to
-  // take it as back; so neither a long press nor a drag starts there. The app names how wide these edges are.
+  // With gesture navigation a finger put down at a side edge means back: no long press or drag starts there.
   const edgeWidth = (side) => parseFloat(getComputedStyle(html).getPropertyValue(`--malu-edge-${side}`)) || 0;
   const atEdge = (event) => event.clientX < edgeWidth("left") || event.clientX > innerWidth - edgeWidth("right");
   const ENTITY = /^(?!.+__)(?!_)[\da-z_]+(?<!_)\.(?!_)[\da-z_]+(?<!_)$/;
@@ -18,15 +15,11 @@
   const setText = (element, text) => {
     if (element && element.textContent !== text) element.textContent = text;
   };
-  // A picture on another server, such as one that a person in Home Assistant names, comes through the app: the page may
-  // not load plain http, and only the app reaches a server at home. One that failed to load is tried again after a
-  // minute, or at once when the app or the network comes back.
+  // A picture on another server, such as one that a person in Home Assistant names, comes through the app. One that
+  // failed to load is tried again after a minute, or at once when the app or the network comes back.
   const failed = new Map();
   const RETRY = 60000;
-  // Home Assistant's own pictures are paths on its server; anything else but a picture on the web shows nothing. The
-  // address is read as the page reads it, so no spelling of another server passes for a path. A path that starts with
-  // "//" leads to another server once written into the page, and braces there, joined after the reading dropped a tab
-  // between them, would become a placeholder; Home Assistant's own paths have neither.
+  // Home Assistant's own pictures are paths on its server; anything else but a picture on the web shows nothing.
   const throughApp = (url) => {
     let target;
     try {
@@ -40,8 +33,6 @@
     }
     return /^https?:$/.test(target.protocol) ? `/_malu/image?url=${encodeURIComponent(target.href)}` : null;
   };
-  // A path on Home Assistant as it names its own pictures: one leading slash, not the app's own route for pictures, no
-  // escapes before the query (the app reads the path decoded), no braces, and the same once the page has read it.
   const onServer = (picture) => typeof picture === "string" && /^\/(?![/\\]|_malu\/)[^\s"'\\{}%?]*(\?[^\s"'\\{}]*)?$/.test(picture)
     && throughApp(picture) === picture;
   const setPicture = (image, picture) => {
@@ -245,7 +236,6 @@
   const percent = (value) => (number(value) === null ? "–" : `${whole.format(value)} %`);
   const word = (value) => T.words[value] ?? value ?? "–";
   const named = (value) => T.presets[value] ?? (value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : "–");
-  // Temperatures with a typographic minus sign.
   const degrees = (value) => temp(value).replace("-", "−");
   // Home Assistant gives times as ISO, as "2026-12-11 22:30:00" or as a bare time of today.
   const moment = (value) => {
@@ -383,7 +373,6 @@
       return message ? `${message} · ${when(start)}` : T.noEvents;
     },
   };
-  // Formats that need only the state, so that they can word past states too.
   const SIMPLE = new Set(["opening", "binary", "light", "fan"]);
   const spoken = (format, state, attributes) => (SIMPLE.has(format) ? FORMATS[format]({ state, attributes: attributes || {} }) : word(state));
 
@@ -398,7 +387,7 @@
   }
 
   // Groups count by their members, also groups within groups; each device counts once. An entity followed by >n counts
-  // while its number is above n, as in sensor.warnings>0. seen collects every entity the count looked at.
+  // while its number is above n, as in sensor.warnings>0.
   function counted(list, seen = new Set()) {
     let count = 0;
     const visit = (id, above) => {
@@ -420,7 +409,6 @@
     const n = counted(element.dataset.count, seen);
     if (element.classList.contains("badge")) {
       element.textContent = n ? String(n) : "";
-      // Screen readers hear the number too, as in "Media, 1 on".
       const link = element.closest("a, button");
       if (!link) return;
       link.classList.toggle("on", n > 0);
@@ -435,12 +423,8 @@
     }
   }
 
-  // A pass for some entities (only) draws a value, a count and a slider's spoken value again only where one of those
-  // entities shows; a pass for everything (null) draws them all. What was never drawn, such as on a card just made, is
-  // drawn in any case. A value under a finger that drags waits for the finger.
   const drawnValues = new WeakSet();
   let redrawn = [];
-  // Which elements show which entity, looked up again only after elements came or went.
   let byEntity = null;
   new MutationObserver((records) => {
     if (records.some((record) => record.type === "attributes" || [...record.addedNodes, ...record.removedNodes].some((node) => node.nodeType === 1))) {
@@ -469,7 +453,6 @@
       redrawn.push(element);
     }
   }
-  // Whether an element names one of these entities in one of its data attributes.
   const names = (element, only) => Object.values(element.dataset).some((value) => String(value).split(/\s+/).some((id) => only.has(id)));
   const countedFrom = new WeakMap();
   function counts(only) {
@@ -491,18 +474,14 @@
     }
   }
 
-  // The status's text joins all its parts, which may each come from somewhere else.
   function value(element) {
     const text = quiet(element.querySelector(".status")?.textContent ?? "");
     if (element.getAttribute("aria-valuetext") !== text) element.setAttribute("aria-valuetext", text);
   }
 
   let pending = false;
-  // What changed since the last pass: the entities Home Assistant reported, or everything (null) when the page itself
-  // changed, such as with another view, a resize or a value set here.
   let changed = null;
-  // What each pass draws, by its place in the order; other parts of the style add theirs with step. Once the page has
-  // been drawn, a step that comes later draws at once, so that it never waits for a change.
+  // What each pass draws, by its place in the order; other parts of the style add theirs with step.
   const STEPS = [];
   let started = false;
   const attempt = (act) => {
@@ -543,12 +522,10 @@
       requestAnimationFrame(render);
     }
   };
-  // Draws everything in the next frame.
   const later = () => {
     changed = null;
     schedule();
   };
-  // Draws in the next frame what shows this entity, unless everything is drawn then anyway.
   const soon = (id) => {
     changed?.add(id);
     schedule();
@@ -556,7 +533,6 @@
 
   const views = () => [...new Set(all("[data-view-link]").map((link) => link.dataset.viewLink))];
   const startView = () => views()[0];
-  // The heading's text joins all its parts, which may each come from somewhere else.
   const viewTitle = (name) => (name ? quiet(document.querySelector(`header.greeting[data-view="${CSS.escape(name)}"] > h1:not(.climate)`)?.textContent.trim()) : "");
   function view() {
     const names = views();
@@ -574,8 +550,7 @@
   }
 
   // Dragging across a tile sets its level. The level moves with the finger by as much as it moves, from where it stood,
-  // and never jumps to where the finger lands; only a clearly sideways drag sets it, a slanted one stays a scroll. The
-  // click that ends a drag is swallowed.
+  // and never jumps to where the finger lands; only a clearly sideways drag sets it, a slanted one stays a scroll.
   const DRAG = {
     light: { action: "light.turn_on", data: (share) => ({ brightness_pct: Math.round(share * 100) }), zero: () => word("off") },
     volume: { action: "media_player.volume_set", data: (share) => ({ volume_level: Math.round(share * 100) / 100 }) },
@@ -583,8 +558,6 @@
     cover: { action: "cover.set_cover_position", data: (share) => ({ position: Math.round(share * 100) }), zero: () => word("closed") },
   };
   let drag = null;
-  // Where a tile's fill stands, as a share of the tile, also a level just dragged that waits for Home Assistant. Layout
-  // widths, so the press effect's scale does not count.
   const filled = (tile) => {
     const fill = tile.querySelector(":scope > .fill");
     if (!fill || !tile.offsetWidth || getComputedStyle(fill).display === "none") return 0;
@@ -600,7 +573,6 @@
     const share = Math.min(1, Math.max(0, drag.from + (event.clientX - drag.x) / drag.tile.offsetWidth));
     const how = DRAG[drag.tile.dataset.drag];
     drag.tile.style.setProperty("--drag", share);
-    // The level shows in place of the state; the render leaves the tile alone until --drag is removed.
     const status = drag.tile.querySelector(".status [data-show]") || drag.tile.querySelector(".status");
     if (status) status.textContent = share > 0 || !how.zero ? percent(share * 100) : how.zero();
     const now = performance.now();
@@ -644,7 +616,6 @@
     };
     addEventListener("click", stop, true);
     setTimeout(() => removeEventListener("click", stop, true), 400);
-    // Keeps the dragged level until Home Assistant has had time to report the new one.
     setTimeout(() => {
       tile.style.removeProperty("--drag");
       later();
@@ -801,13 +772,7 @@
   };
   const HOLD = 480;
 
-  // Storage outlasts the page that wrote it, so the info view takes back only what it stores itself and never
-  // markup. A status is kept as its text and plain inline elements, and built anew with harmless attributes only:
-  // nothing in it can run, load, act or lie over the page, and no text in it becomes a placeholder.
   const stored = (value) => (typeof value === "string" ? value : "");
-  // As the runtime keeps what Home Assistant reports: a brace, or a form that the URL parser turns into one, gets a
-  // ZWNJ before another with only what a parser drops between them, and at the end, so that text put next to it never
-  // completes "{{"; so does a backslash that starts a CSS escape of a brace, even one that text after it completes.
   const BRACE = /[{\ufe37\ufe5b\uff5b](?=(?:\\(?:[\n\r\f]|$)|(?!\u200c)[\0\t\n\r\p{Default_Ignorable_Code_Point}])*(?:[{\ufe37\ufe5b\uff5b]|$))/gu;
   const ESCAPED_BRACE = /\\(?=\{|0{0,3}7b(?![\da-f])|00007b|0{0,4}7?$)/gi;
   const quiet = (value) => stored(value).replace(BRACE, "$&\u200c").replace(ESCAPED_BRACE, "\\\u200c");
@@ -819,7 +784,6 @@
   const MOST_STATUS_PARTS = 200;
   function statusParts(parts, depth = 0) {
     if (!Array.isArray(parts) || depth > 8) return [];
-    // Texts side by side become one text in the view, so they are quieted as one.
     const joined = parts.slice(0, MOST_STATUS_PARTS).reduce((list, part) => {
       if (typeof part === "string" && typeof list.at(-1) === "string") list[list.length - 1] += part;
       else list.push(part);
@@ -833,9 +797,6 @@
       return [{ tag: part.tag, attrs, children: statusParts(part.children, depth + 1) }];
     });
   }
-  // A view comes back as stored only when this page stored it, from a card held here. Any other, such as one from
-  // before a reload, is built again from its card on the page, else from the entity alone: storage can neither name
-  // nor label it, nor turn its tap to another action or entity.
   const heldHere = new Set();
   const heldKey = (state) => JSON.stringify(["ids", "name", "where", "tint", "icon", "status", "format", "action", "params"]
     .map((key) => state[key] ?? null));
@@ -867,7 +828,6 @@
       name: quiet(state.name),
       where: quiet(state.where),
       tint: TINTS.includes(state.tint) ? state.tint : "media",
-      // Always written escaped into a reference within the page.
       icon: /^[^\s#/]+$/.test(icon) ? icon : "",
       status: statusParts(state.status),
       format: Object.hasOwn(FORMATS, stored(state.format)) ? state.format : "state",
@@ -887,7 +847,6 @@
     }
   };
   const writeInfo = (state) => sessionStorage.setItem(INFO, JSON.stringify(state));
-  // What the card's status shows right now: hidden parts, such as those of another view, stay behind.
   function statusOf(element) {
     const walk = (node) => [...node.childNodes].flatMap((child) => {
       if (child.nodeType === Node.TEXT_NODE) return [child.data];
@@ -895,7 +854,6 @@
       const own = STATUS_TAGS.has(child.localName);
       const attrs = Object.fromEntries([...child.attributes].map(({ name, value }) => [name, value])
         .filter(([name, value]) => statusAttribute(child.localName, name, value)));
-      // An element of another kind stays only for what keeps it live, as a span.
       if (!own && !Object.keys(attrs).some((name) => name.startsWith("data-"))) return walk(child);
       return [{ tag: own ? child.localName : "span", attrs, children: walk(child) }];
     });
@@ -949,14 +907,12 @@
       ? { ...spec, from, scroll, stack: [...(stack || []), shown] }
       : { ...spec, from: html.dataset.view || startView(), scroll: scrollY, stack: [] });
     if (html.dataset.view === "info") {
-      // No hashchange within the info view, so the new content cross-fades here, or fades in.
       showInfoAgain();
     } else {
       location.hash = "info";
     }
   }
 
-  // Another more-info view in place of the one shown: without a change of view, it cross-fades, or fades in.
   function showInfoAgain() {
     const change = () => {
       renderInfo();
@@ -1005,7 +961,7 @@
     if (!openers.some((act) => act(card))) openInfo(card);
   });
 
-  // A long press opens the more-info view; the click after it is swallowed.
+  // A long press opens the more-info view.
   let hold = null;
   let swallow = false;
   function holdTarget(node) {
@@ -1063,7 +1019,6 @@
     if (hold || swallow || !inField(event.target)) event.preventDefault();
   });
 
-  // NUL first: the parser drops it from text, which would join what lies on either side, such as two braces.
   const esc = (text) => String(text ?? "").replace(/\0/g, "\ufffd").replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
   const svg = (name, extra = "") => `<svg class="icon${extra ? ` ${extra}` : ""}"><use href="#${esc(name)}"/></svg>`;
   const attributes = (map) => Object.entries(map)
@@ -1078,8 +1033,6 @@
     return !Number.isFinite(features) || (features & bit) !== 0;
   };
 
-  // A card's name joins all the parts of its text, which may each come from somewhere else; so may a shortened name end
-  // in a brace that was not at its end before.
   function nameOf(id, where) {
     const card = all(`[data-entity="${CSS.escape(id)}"]`).find((element) => !element.closest(".info, .sheet") && element.querySelector(".name"));
     const own = quiet(card?.querySelector(".name")?.textContent.trim());
@@ -1098,7 +1051,6 @@
   }
   const chip = ({ id, action, params, label, icon, dot, match }) => `<button class="scene"${attributes({ "data-entity": id, "data-action": action, "data-params": params, "data-match": match })}>`
     + `${dot ? `<span class="dot" style="--dot: ${esc(dot)}"></span>` : ""}${icon ? svg(icon) : ""}<span class="label">${esc(label)}</span></button>`;
-  // Columns by number of chips; any other number gets the stylesheet's four.
   const COLUMNS = { 1: " two", 2: " two", 3: " three", 5: " three", 6: " three", 9: " three" };
   const chips = (list) => (list.filter(Boolean).length ? `<div class="scenes${COLUMNS[list.filter(Boolean).length] || ""}">${list.filter(Boolean).join("")}</div>` : "");
 
@@ -1614,8 +1566,7 @@
     }).catch(() => {});
   }
 
-  // Items are read again when the list's state (its open count) changes, after a change made here and a minute after
-  // a failed read. data-most limits the open items shown; data-done adds the finished ones.
+  // data-most limits the open items shown; data-done adds the finished ones.
   const todos = new Map();
   const CREATE_ITEM = 1;
   const UPDATE_ITEM = 4;
@@ -1659,7 +1610,6 @@
       }
     });
   }
-  // A change made here shows for at least a second and until a read that started after Home Assistant took it.
   const SHOWN = 1000;
   function settle(id) {
     const list = todoOf(id);
@@ -1674,7 +1624,6 @@
     clearTimeout(list.timer);
     if (next < Infinity) list.timer = setTimeout(() => settle(id), next - now);
   }
-  // Rows fold away and in with the same timing, so that what lies below stays still.
   const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const fold = (row, opening) => {
     const frames = [
@@ -1683,8 +1632,6 @@
     ];
     return row.animate(opening ? frames.reverse() : frames, { ...FADE, fill: opening ? "none" : "forwards" });
   };
-  // Children are matched by data-key, else by tag and class. Unchanged ones keep their node, so that a tapped check
-  // changes in place.
   const put = (element, markup) => {
     if (element.maluMarkup === markup) return;
     const calm = element.maluMarkup !== undefined && !lessMotion.matches;
@@ -1734,7 +1681,6 @@
     add.hidden = !entity || !supports(entity, CREATE_ITEM);
     add.lastElementChild.setAttribute("aria-label", `${friendly(id)}, ${T.addItem}`);
     if (!list.items) return;
-    // A row stays in its section while a change made here still shows.
     const part = (item) => list.pending.get(keyOf(item))?.from ?? item.status;
     const open = list.items.filter((item) => part(item) !== "completed");
     const finished = list.items.filter((item) => part(item) === "completed");
@@ -1858,10 +1804,6 @@
     if (document.querySelector("[data-playback]")) progress();
   }, 1000);
 
-  // The progress of a title as movement rather than ticking: the page works out once where the title stands and how long
-  // it still runs, and the browser carries it on evenly (Web Animations). It is set again only when something really
-  // changes: another title, a pause, a skip or a jump. When Home Assistant only reports in between where the title stands,
-  // and that fits within a second and a half, it simply runs on and does not hop.
   function timeline(id) {
     if (!valid(id)) return null;
     const state = ha.state(id);
@@ -1873,8 +1815,6 @@
     position = Math.min(duration, Math.max(0, position));
     return { id, duration, done: position / duration, running: state === "playing" };
   }
-  // holder is what shows or rests (a bar, a ring); moves says what moves how, from one share of the title to another. Only
-  // what is in sight moves (live): a hidden view leaves the phone alone.
   const runs = new WeakMap();
   function runProgress(holder, id, moves, live = true) {
     const line = timeline(id);
@@ -1892,11 +1832,9 @@
     run?.animations.forEach((animation) => animation.cancel());
     const to = line.running ? 1 : line.done;
     const timing = { duration: line.running ? (1 - line.done) * line.duration * 1000 : 1, easing: "linear", fill: "forwards" };
-    // Without Web Animations, as in a page that only reads the dashboard, nothing moves.
     const animations = moves(line.done, to).filter(([element]) => element.animate).map(([element, frames]) => element.animate(frames, timing));
     runs.set(holder, { id: line.id, duration: line.duration, running: line.running, from: line.done, start: performance.now(), animations });
   }
-  // The bar of the mini player grows from the left.
   const barMoves = (bar) => (from, to) => [[bar.firstElementChild, [{ transform: `scaleX(${from})` }, { transform: `scaleX(${to})` }]]];
 
   // A card for each player in data-players that plays or is paused; a tap opens the view in data-open. Players that play
@@ -1965,8 +1903,6 @@
     }
     const list = [...leaders.values()];
     const keys = list.join(" ");
-    // Which dot is lit depends on the cards and the scroll; measured only when they may have changed, since measuring
-    // makes the browser lay the page out first.
     const moved = !only || track.dataset.keys !== keys;
     if (track.dataset.keys !== keys) {
       track.dataset.keys = keys;
@@ -1992,18 +1928,13 @@
   }
   document.querySelector(".mini-track")?.addEventListener("scroll", markDot, { passive: true });
 
-  // Views cross-fade. Every change of view, by the menu, a room, back or the app's back key, first shows in the
-  // Navigation API's navigate event, before anything changes. There the page holds it, lets the browser keep the old
-  // view and runs the change as a View Transition: the dashboard changes as always (hashchange), and the browser fades the
-  // new view over the old one (html.crossfade). Without the Navigation API or View Transitions, while the dashboard is
-  // edited and for someone who wants less motion, the stylesheet fades newly shown modules in instead, and modules that
-  // show in both views but move are faded here.
+  // Views cross-fade, except while the dashboard is edited and for someone who wants less motion: then the modules that
+  // newly show fade in.
   const FADE = { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)" };
   const lessMotionWanted = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   const crossfades = Boolean(document.startViewTransition && window.navigation);
   html.classList.toggle("crossfade", crossfades && !lessMotionWanted());
   const still = () => !crossfades || editing() || lessMotionWanted();
-  // A change of the page without a change of view, such as one more-info view in place of another, fades as one too.
   const crossfade = (change) => (still() ? change() : document.startViewTransition(change));
   let replaying = false;
   window.navigation?.addEventListener("navigate", (event) => {
@@ -2013,7 +1944,6 @@
     event.preventDefault();
     const replace = event.navigationType === "replace";
     document.startViewTransition(() => new Promise((done) => {
-      // The change is through once the dashboard has shown the new view; this listener comes after its own.
       addEventListener("hashchange", () => done(), { once: true });
       setTimeout(done, 1000);
       replaying = true;
@@ -2029,7 +1959,6 @@
     if (module && !editing()) module.animate({ opacity: [0, 1] }, FADE);
   }
   const inView = () => all("[data-malu-root] > [data-module]:not([hidden])").filter((module) => module.querySelector(":scope > [data-view]"));
-  // For the module with the top-left button, the button's place counts: it stays put, also after scrolling.
   const onScreen = (module) => Math.round((module.querySelector(":scope > .top > .round:first-child") || module).getBoundingClientRect().top);
   let places = null;
   window.navigation?.addEventListener("navigate", () => {
@@ -2045,8 +1974,6 @@
     }
   }
 
-  // The keyboard counts as up while the page is shorter than it has been at this width; the stylesheet then hides the
-  // floating bars above a field.
   let wide = 0;
   let tall = 0;
   function keyboard() {
@@ -2062,7 +1989,6 @@
     later();
   });
   document.fonts?.addEventListener("loadingdone", later);
-  // Back in the app or online again: failed pictures and areas are tried again at once.
   const again = () => {
     if (document.visibilityState !== "visible") return;
     failed.clear();
@@ -2072,7 +1998,6 @@
   document.addEventListener("visibilitychange", again);
   addEventListener("online", again);
   addEventListener("hashchange", () => {
-    // Turns on the stylesheet's fade-in from the first view change; set before view() so that the new modules fade.
     html.classList.add("navigated");
     const before = html.dataset.view;
     view();
@@ -2086,7 +2011,6 @@
     later();
   });
 
-  // The rail of a large screen names its keys below them; the label stays the key's name while its count changes.
   for (const key of all(".menu-bar :is(a, button)")) key.dataset.label ??= key.getAttribute("aria-label") || "";
   view();
   if (html.dataset.view === "info") renderInfo();

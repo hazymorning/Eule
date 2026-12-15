@@ -53,8 +53,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Asked once, after the first login: start with the ready Malu dashboard, with an empty one, or with a backup.
- * Everything can be made by hand, but nothing has to be. Once [interactive] is false, as while the screen fades out
- * after the start, it only shows what it showed last.
+ * Everything can be made by hand, but nothing has to be.
  */
 @Composable
 fun SetupScreen(graph: AppGraph, setup: Setup, interactive: Boolean = true) {
@@ -96,10 +95,6 @@ fun SetupScreen(graph: AppGraph, setup: Setup, interactive: Boolean = true) {
     )
 }
 
-/**
- * The choice itself, apart from what it does, so that each of its states can be looked at. While a file is [importing],
- * nothing else can be chosen.
- */
 @Composable
 fun StartChoice(
     setup: Setup,
@@ -123,7 +118,6 @@ fun StartChoice(
                     .padding(top = Spacing.top, bottom = Spacing.section),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) { Question(setup, importing, onMalu, onEmpty) }
-                // The import waits at the bottom where there is room, and follows the choice where there is not.
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.size(Spacing.section))
                 QuietButton(

@@ -6,7 +6,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.addPathNodes
 import io.github.hazymorning.malu.design.Sizes
 
-/** The few icons the app needs, drawn from path data instead of a whole icon library. */
 object Icons {
     val Back by icon("M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z")
     val Add by icon("M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z")
@@ -136,7 +135,6 @@ object Icons {
     private val symbols = HashMap<String, ImageVector>()
 
     fun symbol(name: String): ImageVector = symbols.getOrPut(name) {
-        // Material Symbols paths lie on a 960 square whose y runs from -960 to 0.
         ImageVector.Builder(defaultWidth = Sizes.glyph, defaultHeight = Sizes.glyph, viewportWidth = 960f, viewportHeight = 960f)
             .addGroup(translationY = 960f)
             .addPath(addPathNodes(SYMBOLS.getValue(name)), fill = SolidColor(Color.Black))
@@ -144,7 +142,6 @@ object Icons {
             .build()
     }
 
-    /** Material Symbols, outlined. */
     private val SYMBOLS = mapOf(
         "lightbulb" to "M480-80q-33 0-56.5-23.5T400-160h160q0 33-23.5 56.5T480-80ZM320-200v-80h320v80H320Zm10-120q-69-41" +
             "-109.5-110T180-580q0-125 87.5-212.5T480-880q125 0 212.5 87.5T780-580q0 81-40.5 150T630-320H330Zm" +

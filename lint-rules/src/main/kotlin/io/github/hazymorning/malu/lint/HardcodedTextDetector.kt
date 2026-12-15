@@ -20,10 +20,6 @@ import org.jetbrains.uast.UPolyadicExpression
 import org.jetbrains.uast.UReferenceExpression
 import org.jetbrains.uast.UastBinaryOperator
 
-/**
- * Android lint finds hardcoded text only in layout XML. This flags string literals passed to text parameters of Compose
- * and Android UI calls, and literals assigned to semantics descriptions.
- */
 class HardcodedTextDetector : Detector(), SourceCodeScanner {
 
     override fun getApplicableUastTypes(): List<Class<out UElement>> =
@@ -62,7 +58,6 @@ class HardcodedTextDetector : Detector(), SourceCodeScanner {
         )
     }
 
-    // Searches operands in depth: Kotlin wraps literals in templates, and a label may come as `"text" to action`.
     private fun literalText(expression: UExpression): String? = when (expression) {
         is ULiteralExpression -> expression.value as? String
         is UPolyadicExpression -> expression.operands.mapNotNull(::literalText).joinToString("")
@@ -70,7 +65,6 @@ class HardcodedTextDetector : Detector(), SourceCodeScanner {
     }
 
     companion object {
-        // Includes the text parameters of the app's own composables, such as subtitle, error, confirm and action.
         private val TEXT_PARAMETERS = setOf(
             "text", "contentDescription", "label", "title", "message", "placeholder", "actionLabel",
             "stateDescription", "onClickLabel", "onLongClickLabel", "supportingText", "hint",

@@ -88,7 +88,6 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
     }
 
     fun delete(font: FontFile) {
-        // A font file can be large: it is read for the undo and written back away from the main thread.
         scope.launch {
             val removed = withContext(Dispatchers.IO) { graph.fonts.delete(font.id) } ?: return@launch
             if (chosen == font.family && graph.fonts.fonts.value.none { it.family == font.family }) {
@@ -102,8 +101,6 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
     }
 
     GroupedPage(stringResource(R.string.fonts_title), onBack, toasts = snackbars) {
-        // Cabin comes with the app and can be the font of any dashboard; a family of the user's own by that name takes
-        // its place.
         SettingsGroup(Modifier.selectableGroup()) {
             band {
                 OptionRow(
@@ -154,7 +151,6 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
     }
 }
 
-/** One file of a family: its name in its own face, and its weight, style and format. */
 @Composable
 private fun FontRow(graph: AppGraph, font: FontFile, onDelete: () -> Unit) {
     val weights = listOf(
@@ -163,7 +159,6 @@ private fun FontRow(graph: AppGraph, font: FontFile, onDelete: () -> Unit) {
     )
     val weight = stringResource(weights[((font.weight + 50) / 100 - 1).coerceIn(0, weights.lastIndex)])
     val italic = stringResource(R.string.fonts_italic)
-    // A space that does not break keeps each dot with the word before it.
     val style = listOfNotNull(weight, italic.takeIf { font.italic }, font.format.uppercase()).joinToString("\u00A0· ")
     BandRow(
         title = font.family,
@@ -174,10 +169,8 @@ private fun FontRow(graph: AppGraph, font: FontFile, onDelete: () -> Unit) {
     )
 }
 
-/** Android reads only TrueType and OpenType; until the file is read, or where it cannot be, the app's own font shows. */
 @Composable
 private fun rememberFamily(graph: AppGraph, font: FontFile): FontFamily? = key(font.id) {
-    // Each file starts without a face: a band that shows another file after a delete never keeps the face before.
     produceState<FontFamily?>(null) {
         if (font.format != "ttf" && font.format != "otf") return@produceState
         value = withContext(Dispatchers.IO) {
@@ -186,7 +179,6 @@ private fun rememberFamily(graph: AppGraph, font: FontFile): FontFamily? = key(f
     }.value
 }
 
-/** Fonts come under many MIME types, and often as files the picker does not know. */
 private val FONT_TYPES = arrayOf(
     "font/*", "application/x-font-ttf", "application/x-font-otf", "application/font-sfnt", "application/vnd.ms-opentype",
     "application/font-woff", "application/octet-stream",

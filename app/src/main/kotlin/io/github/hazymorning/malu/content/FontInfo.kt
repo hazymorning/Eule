@@ -5,10 +5,6 @@ import java.nio.ByteBuffer
 import java.util.zip.DataFormatException
 import java.util.zip.Inflater
 
-/**
- * Reads a font's family, weight and slant from its name and OS/2 tables. WOFF2 tables are Brotli-compressed, so a
- * WOFF2 face is the [known] one, such as from a backup, or else read from its file name.
- */
 object FontInfo {
     class Face(val family: String, val weight: Int, val italic: Boolean, val format: String)
 
@@ -21,7 +17,6 @@ object FontInfo {
             else -> null
         }
     } catch (e: RuntimeException) {
-        // Offsets and lengths come from the file: a broken or hostile one may point anywhere.
         null
     } catch (e: DataFormatException) {
         null
@@ -38,7 +33,6 @@ object FontInfo {
         return face(name, os2, format)
     }
 
-    // WOFF holds the same tables, each zlib-compressed unless that would not make it smaller.
     private fun woff(bytes: ByteArray): Face? {
         val count = short(bytes, 12)
         val tables = (0 until count).associate { index ->
@@ -67,11 +61,6 @@ object FontInfo {
         return face(name, tables["OS/2"]?.invoke(), "woff")
     }
 
-    /**
-     * A family name fit to show and to name in a stylesheet: line breaks and other control characters, which a file or
-     * a backup may hold, become spaces, invisible ones such as a change of writing direction go, and the name is no
-     * longer than [MAX_FAMILY].
-     */
     fun family(name: String): String? = name.replace(INVISIBLE, "").replace(CONTROLS, " ").replace(SPACES, " ").trim()
         .take(MAX_FAMILY).trim().takeIf { it.isNotEmpty() }
 
@@ -84,7 +73,6 @@ object FontInfo {
         return Face(family, weight, italic, format)
     }
 
-    // Prefers Windows English, then any Unicode record, then Macintosh.
     private fun nameOf(table: ByteArray, id: Int): String? {
         val count = short(table, 2)
         val strings = short(table, 4)
@@ -114,7 +102,6 @@ object FontInfo {
         return Face(family, known.weight.takeIf { it in 1..1000 } ?: 400, known.italic, "woff2")
     }
 
-    // "Inter-SemiBoldItalic.woff2" is Inter 600 italic, "fraunces-latin-600-normal.woff2" is Fraunces 600.
     private fun fromName(fileName: String?): Face? {
         val base = fileName?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: return null
         val parts = base.split('-', '_').filter { it.isNotEmpty() }
@@ -150,7 +137,6 @@ object FontInfo {
     private val CONTROLS = Regex("[\\p{Cc}\\p{Zl}\\p{Zp}]")
     private val SPACES = Regex("\\s+")
 
-    // Longer words first, so that "semibold" is not read as "bold".
     private val WEIGHTS = linkedMapOf(
         "extralight" to 200, "ultralight" to 200, "semibold" to 600, "demibold" to 600, "extrabold" to 800,
         "ultrabold" to 800, "thin" to 100, "light" to 300, "medium" to 500, "bold" to 700, "black" to 900, "heavy" to 900,

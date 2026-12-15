@@ -1,11 +1,9 @@
 package io.github.hazymorning.malu.ui.editor
 
-/** Tells a JavaScript regular expression literal apart from a division, so that its brackets and quotes are skipped. */
 internal object JsSyntax {
     private val operators = "(,=:[!&|?{};+-*%<>~^".toSet()
     private val keywords = setOf("return", "typeof", "case", "do", "else", "in", "of", "new", "delete", "void", "throw", "instanceof", "yield", "await")
 
-    /** Whether the slash at [at] opens a regular expression: where a value is expected, a slash cannot divide. */
     fun regexAt(text: String, at: Int, from: Int = 0): Boolean {
         var j = at - 1
         while (j >= from && text[j].isWhitespace()) j--
@@ -18,7 +16,6 @@ internal object JsSyntax {
         return text.substring(k + 1, j + 1) in keywords
     }
 
-    /** Where the regular expression starting at [start] ends, after its flags. A slash inside a class does not end it. */
     fun regexEnd(text: String, start: Int, to: Int = text.length): Int {
         var j = start + 1
         var inClass = false

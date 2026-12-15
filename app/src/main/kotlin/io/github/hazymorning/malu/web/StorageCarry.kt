@@ -22,7 +22,7 @@ import kotlin.coroutines.resume
 
 /**
  * Reads what pages kept in their storage under an address the dashboard had before, so that favourites and the like
- * stay when the address changes. A WebView of its own loads an empty page there that hands the storage over.
+ * stay when the address changes.
  */
 @SuppressLint("SetJavaScriptEnabled", "RequiresFeature")
 object StorageCarry {
@@ -30,10 +30,8 @@ object StorageCarry {
     private const val PAGE = "<!doctype html><script>" +
         "$BRIDGE.postMessage(JSON.stringify(Object.fromEntries(Object.keys(localStorage).map((k) => [k, localStorage.getItem(k)]))))" +
         "</script>"
-    // A WebView answers in well under a second; one that does not leaves the storage for the next start.
     private const val WAIT = 5_000L
 
-    /** The storage of [origin], or null where it could not be read. */
     suspend fun read(context: Context, origin: String): Map<String, String>? = withContext(Dispatchers.Main) {
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.WEB_MESSAGE_LISTENER)) return@withContext null
         val webView = try {
@@ -63,7 +61,6 @@ object StorageCarry {
 
                         override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest) = true
 
-                        // The next start tries again.
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                             if (done.isActive) done.resume(null)
                             return true

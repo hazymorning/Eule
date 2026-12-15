@@ -154,7 +154,6 @@ fun AddCardScreen(graph: AppGraph, after: String?, onBack: () -> Unit, onAdded: 
                 }
             }
         } else {
-            // Named and sorted once for the kind; a search only filters, which keeps the order.
             val candidates = remember(entities, chosen) {
                 entities.filter { it.domain in chosen.domains }.map { it to it.friendlyName.lowercase() }.sortedBy { it.second }
             }

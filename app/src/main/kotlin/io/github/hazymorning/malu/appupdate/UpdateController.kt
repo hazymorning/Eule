@@ -31,10 +31,8 @@ sealed interface UpdateState {
 
     data object Newest : UpdateState
 
-    /** [size] is 0 when GitHub does not say. */
     data class Available(val version: String, val url: String, val size: Long = 0) : UpdateState
 
-    /** [progress] runs from 0 to 1. */
     data class Downloading(val update: Available, val progress: Float) : UpdateState
 
     data object Failed : UpdateState
@@ -44,10 +42,7 @@ class UpdateMessage(@StringRes val text: Int, val version: String, val action: U
 
 class UpdateAction(@StringRes val label: Int, val run: () -> Unit)
 
-/**
- * Never in the background: only when asked in the settings, and once at the app's start if turned on. The client is
- * built on first use, as the app's others are, so that it costs the start nothing.
- */
+/** Never in the background: only when asked in the settings, and once at the app's start if turned on. */
 class UpdateController(
     private val http: Lazy<OkHttpClient>,
     private val current: String,
@@ -130,7 +125,6 @@ class UpdateController(
         }
     }
 
-    /** Android blocks activity starts from the background. */
     fun confirm(version: String, open: () -> Boolean) {
         scope.launch {
             inFront.first { it }
@@ -145,7 +139,6 @@ class UpdateController(
 
     private fun retry(update: UpdateState.Available) = UpdateAction(R.string.update_try_again) { install(update) }
 
-    /** What keeps [apk] from replacing this app, as the message that says so; null where nothing does. */
     @StringRes
     private fun refusal(apk: File): Int? = when {
         !isOurs(apk) -> R.string.update_not_ours
@@ -204,7 +197,6 @@ class UpdateController(
 
     private suspend fun fetchLatest(): UpdateState {
         _state.value = UpdateState.Checking
-        // This may run at every start: whatever GitHub answers, or however it fails, must not take the app down.
         val found =
             try {
                 latest()
@@ -241,10 +233,8 @@ class UpdateController(
     private companion object {
         const val LATEST = "https://api.github.com/repos/hazymorning/Malu/releases/latest"
 
-        // GitHub redirects these to its file host.
         val RELEASE_PATH = listOf("hazymorning", "Malu", "releases", "download")
 
-        // Compares parsed segments, so "../" cannot escape the prefix.
         fun isRelease(url: String): Boolean {
             val parsed = url.toHttpUrlOrNull() ?: return false
             return parsed.isHttps &&
@@ -252,7 +242,6 @@ class UpdateController(
                 parsed.pathSegments.take(RELEASE_PATH.size) == RELEASE_PATH
         }
 
-        // A release takes a few kilobytes; a longer answer is not read on, so that it cannot use up the memory.
         fun text(body: ResponseBody): String {
             val source = body.source()
             if (body.contentLength() > MAX_RELEASE_BYTES || source.request(MAX_RELEASE_BYTES + 1)) {

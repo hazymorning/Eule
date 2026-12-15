@@ -30,7 +30,6 @@ jobs:
           fetch-depth: 0
       - name: Libraries get the changed Malu style
         # A library keeps its copy of the style; MaluStyle renews an unchanged one only if it knows the release's hash.
-        # The newest release counts, whether or not this branch holds its tag; its folder may have had another name.
         run: |
           release=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
           [ -n "$release" ] || exit 0
@@ -60,8 +59,6 @@ jobs:
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
       - name: Fetch the build's plugins
-        # The plugin repositories are flaky; retry before failing. A retry asks them again, as Gradle
-        # otherwise keeps the miss of the try before and fails at once.
         run: for attempt in 1 2 3; do ./gradlew -q help ${again:+--refresh-dependencies} && exit 0; again=1; sleep 30; done; exit 1
       - name: Spacing roles, lint, format tests, connection tests
         run: ./gradlew --stacktrace designCheck lintDebug jsTest testDebugUnitTest
@@ -96,8 +93,6 @@ jobs:
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Fetch the build's plugins
-        # The plugin repositories are flaky; retry before failing. A retry asks them again, as Gradle
-        # otherwise keeps the miss of the try before and fails at once.
         run: for attempt in 1 2 3; do ./gradlew -q help ${again:+--refresh-dependencies} && exit 0; again=1; sleep 30; done; exit 1
       - name: Build the release
         run: ./gradlew assembleRelease
@@ -117,7 +112,6 @@ jobs:
     needs: [check, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The environment's rules and secrets apply; a signing is no deployment, so none is listed for it.
     environment:
       name: release
       deployment: false
@@ -197,7 +191,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      # Only to take the run's signed app out once the release holds it.
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -241,10 +234,8 @@ jobs:
             gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Malu ${tag#v}" --notes ""
           fi
       - name: Take the apps out of the run
-        # The release holds the signed app now; the public run would otherwise offer it to anyone for a day. A cancelled
-        # run takes it out too; a failed one keeps it for a re-run of the job.
+        # The release holds the signed app now; the public run would otherwise offer it to anyone for a day.
         if: ${{ success() || cancelled() }}
-        # With pipefail, a list that fails fails the step instead of deleting nothing in silence.
         shell: bash
         run: |
           gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" \

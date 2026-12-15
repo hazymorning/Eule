@@ -23,7 +23,7 @@ data class Block(
     val name: String,
     val content: String,
     val enabled: Boolean = true,
-    /** The part of the Malu style the app made this block as, such as "style-parts"; null for one of the user's own. */
+    /** The part of the Malu style the app made this block as; null for one of the user's own. */
     val part: String? = null,
     /** The SHA-256 of the text the app last gave the part: while the block still holds that text, the user left it as it is. */
     val base: String? = null,
@@ -37,13 +37,8 @@ data class Library(val blocks: List<Block> = emptyList()) {
     operator fun get(id: String): Block? = blocks.firstOrNull { it.id == id }
 }
 
-// IDs go into the dashboard's markup and into the paths its scripts load from.
 private val SAFE_ID = Regex("[A-Za-z0-9_-]{1,64}")
 
-/**
- * The blocks with a new ID wherever theirs is not a short run of letters, digits, dashes and underscores, or an earlier
- * block holds it already. Backups and a library that Android restored were written outside the app.
- */
 fun List<Block>.withSafeIds(): List<Block> {
     val seen = HashSet<String>()
     return map { block ->

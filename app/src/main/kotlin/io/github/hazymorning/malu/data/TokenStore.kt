@@ -15,15 +15,14 @@ import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
- * The login, encrypted with a key that never leaves the Android Keystore. The file lives in the no-backup
- * directory, and even a copy of it is useless without this device's key.
+ * The login, encrypted with a key that never leaves the Android Keystore. It is never backed up, and even a copy of it
+ * is useless without this device's key.
  */
 class TokenStore(file: File, private val alias: String = ALIAS) {
     private val atomic = AtomicFile(file.also { it.parentFile?.mkdirs() })
     private var cached: Tokens? = null
     private var loaded = false
 
-    /** Whether a login is stored, without decrypting it. */
     @Synchronized
     fun exists(): Boolean = cached != null || (!loaded && atomic.baseFile.exists())
 

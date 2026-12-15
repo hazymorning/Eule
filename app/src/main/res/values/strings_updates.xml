@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Settings -->
     <string name="updates_looking">Checking for updates</string>
     <string name="updates_version">Version %1$s</string>
     <string name="updates_version_newest">Version %1$s is up to date</string>
@@ -11,7 +10,6 @@
     <string name="updates_install">Install update</string>
     <string name="updates_at_start">Check at start</string>
 
-    <!-- Messages -->
     <string name="update_out">Malu %1$s is out</string>
     <string name="update_install">Install</string>
     <string name="update_try_again">Try again</string>

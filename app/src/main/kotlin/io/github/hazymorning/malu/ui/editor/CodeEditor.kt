@@ -78,7 +78,6 @@ class EditorState(text: String, selection: TextRange, private val clock: () -> L
         refresh()
     }
 
-    /** Replaces [start]..[end] with [insert] as an undo step of its own, with the cursor [caret] characters into it. */
     fun replace(start: Int, end: Int, insert: String, caret: Int = insert.length) {
         val current = value.text
         val from = start.coerceIn(0, current.length)
@@ -116,7 +115,6 @@ class EditorState(text: String, selection: TextRange, private val clock: () -> L
         canRedo = future.isNotEmpty()
     }
 
-    // Each step is a whole copy of the text, so a long draft keeps fewer of them; the last one always stays.
     private fun keep(step: TextFieldValue) {
         past.addLast(step)
         pastLength += step.text.length
@@ -164,7 +162,6 @@ class EditorState(text: String, selection: TextRange, private val clock: () -> L
     }
 }
 
-// The state-based text field cannot color spans; highlighting needs the value-based one.
 @Suppress("DEPRECATION")
 @Composable
 fun CodeEditor(
@@ -190,7 +187,6 @@ fun CodeEditor(
     val lines = remember(text) { text.count { it == '\n' } + 1 }
     val digits = lines.toString().length.coerceAtLeast(2)
     val gutterStyle = CodeStyle.copy(color = palette.inkFaint)
-    // The numbers stand right-aligned in the gutter, which keeps its room before them and towards the code.
     val numbers = with(density) { measurer.measure("0".repeat(digits), gutterStyle).size.width.toDp() }
     val before = Spacing.gutter
     val gap = Spacing.gutterGap
@@ -229,7 +225,6 @@ fun CodeEditor(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(start = gutterWidth, end = Spacing.codeEnd, top = Spacing.codeTop, bottom = Spacing.codeBottom)
-                // The placeholders' background, drawn before the field draws its selection and text over it.
                 .drawBehind { layout?.placeholderBackgrounds?.forEach { drawPath(it, palette.accentSoft) } }
                 .focusRequester(focusRequester)
                 .testTag("code")
@@ -261,7 +256,6 @@ fun CodeEditor(
     }
 }
 
-/** Line tops and placeholder outlines of a layout, worked out once rather than on every frame of a scroll. */
 private class EditorLayout(layout: TextLayoutResult) {
     val tops: FloatArray
     val placeholderBackgrounds: List<Path>
@@ -278,5 +272,4 @@ private class EditorLayout(layout: TextLayoutResult) {
     }
 }
 
-// The default keeps 8 measured texts, fewer than the line numbers on a screen.
 private const val GUTTER_LABELS = 64

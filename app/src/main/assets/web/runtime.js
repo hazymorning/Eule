@@ -18,21 +18,14 @@
   const READ_ONLY = new Set(["weather.get_forecasts", "calendar.get_events", "todo.get_items"]);
   // The longest history a page may read at once, in hours (one week).
   const HISTORY_HOURS = 168;
-  // Modules of hidden views are bound while the page is idle, as long as IDLE_LEFT ms of the idle period remain, and
-  // at the latest after IDLE_WAIT ms.
   const IDLE_LEFT = 4;
   const IDLE_WAIT = 600;
-  // Live values that arrive this many ms after the page appeared still only replace the last known ones.
   const SETTLING = 1500;
-  // How long the page stays hidden for pictures in sight that are still loading, so that it appears with them.
   const PICTURE_WAIT = 150;
 
   const native = window.maluNative;
-  // A page being replaced may still send messages; the app accepts only those of the page it loaded last.
   const mark = document.querySelector('meta[name="malu-load"]');
   const load = Number(mark?.content) || 0;
-  // The page the app opens with is uncovered by the system's start screen once it is drawn. It appears whole and at
-  // once: a fade of its own would leave that first frame empty.
   const opening = mark?.dataset.opening !== undefined;
   const send = (message) => native && native.postMessage(JSON.stringify({ ...message, load }));
 
@@ -44,16 +37,9 @@
       if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
     }
   } catch (error) {
-    // Without storage the page starts without it.
   }
   // What Home Assistant reports may come from anyone, such as a feed's title or a player's cover, and a script may show
-  // it; so no value ever holds "{{", and none becomes a template that reads other entities into the page or a URL. A
-  // brace is also each form that the URL parser turns into one in a server's name, and two braces are two even with
-  // what a parser drops between them: NUL in HTML; tabs, line breaks and invisible characters in a URL; a backslash
-  // before a line break in CSS. The first of them gets a ZWNJ, which none of these parsers drops: a server's name that
-  // holds it is invalid, and elsewhere in an address it is escaped. So does a brace at the end, so that two values side
-  // by side never meet as "{{", and a backslash that starts a CSS escape of a brace, also one that the value after it
-  // could complete; the backslash then escapes the ZWNJ instead.
+  // it; so no value ever holds "{{", and none becomes a template that reads other entities into the page or a URL.
   const BRACE = /[{\ufe37\ufe5b\uff5b](?=(?:\\(?:[\n\r\f]|$)|(?!\u200c)[\0\t\n\r\p{Default_Ignorable_Code_Point}])*(?:[{\ufe37\ufe5b\uff5b]|$))/gu;
   const ESCAPED_BRACE = /\\(?=\{|0{0,3}7b(?![\da-f])|00007b|0{0,4}7?$)/gi;
   function inert(value) {
@@ -137,12 +123,11 @@
   }
 
   const render = (template) => template.parts.map((part) => (typeof part === "string" ? part : resolve(part))).join("");
-  // In a style a value stays within its declaration: it can neither end it nor open or close a rule.
   const renderStyle = (template) =>
     template.parts.map((part) => (typeof part === "string" ? part : resolve(part).replace(/[;{}\\\n\r\f]/g, ""))).join("");
 
-  // In an action's parameters each value stays one value: escaped inside quotes, written as JSON outside them. So a
-  // name cannot add a key such as entity_id; a number in a state, such as "21.5", is still a number.
+  // In an action's parameters each value stays one value, so a name cannot add a key such as entity_id; a number in a
+  // state, such as "21.5", is still a number.
   const LITERAL = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)$/;
 
   function renderParams(template) {
@@ -198,7 +183,6 @@
     bound.delete(node);
   }
 
-  // A node that leaves the page keeps its templates, so that it is live again when a script puts it back.
   function detach(node) {
     bound.delete(node);
     for (const binding of elementBindings.get(node) || []) {
@@ -221,9 +205,7 @@
     if (template && !namesServer(template)) register({ kind: "text", node, template }, template.ids);
   }
 
-  // A placeholder never names the server of an address, as in "https://{{ … }}", wherever it stands. A script may
-  // reshape an address from elsewhere with new URL, whose parser turns what such a name spells, such as "%7B" or a
-  // full-width brace, into a real brace; the page would then load from a server named after what an entity holds.
+  // A placeholder never names the server of an address, as in "https://{{ … }}", wherever it stands.
   const SERVER = /\/\/[^/?#\s]*$/;
   const namesServer = (template) => template.parts.some((part, index) => typeof part !== "string"
     && SERVER.test(template.parts.slice(0, index).map((before) => (typeof before === "string" ? before : "x")).join("")));
@@ -231,7 +213,6 @@
   // Entity values may come from anyone, such as a feed's link, so they never become script.
   const SCRIPTED = /^(?:on|srcdoc$)/i;
   const URL_ATTRIBUTES = new Set(["href", "xlink:href", "src", "action", "formaction", "data"]);
-  // Read as the URL parser does: tabs and line breaks removed, leading controls and spaces ignored.
   const runsScript = (url) => /^javascript:/i.test(url.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, ""));
   const safe = (name, value) => (URL_ATTRIBUTES.has(name.toLowerCase()) && runsScript(value) ? "" : value);
 
@@ -252,7 +233,6 @@
       if (!binding) bindAttribute(element, attribute.name);
       else if (binding.detached) attach(binding);
     }
-    // An attribute a script removed while the element was away takes its template with it.
     for (const binding of kept) if (binding.kind === "attribute" && binding.detached) drop(binding);
     rebindEntity(element);
     makeOperable(element);
@@ -313,7 +293,6 @@
     }
   }
 
-  // A button that toggles its entity tells screen readers whether it is on.
   function markPressed(element, state) {
     if (isControl(element) || !/\.toggle$/.test(element.getAttribute("data-action") || "")) return;
     if (state === "on" || state === "off") element.setAttribute("aria-pressed", String(state === "on"));
@@ -334,7 +313,6 @@
     return found;
   }
 
-  // Whether the attribute still carries what the template wrote last.
   function holds(binding) {
     const element = binding.node;
     const value = element.getAttribute(binding.name);
@@ -427,8 +405,6 @@
 
   const LIMITS = new Set(["min", "max", "step"]);
 
-  // A value written while min, max or step were missing got clamped to the defaults, so it is written again once they
-  // exist. A select whose options a script adds shows the state once they exist.
   function resyncValue(element) {
     if (!element || !isControl(element)) return;
     for (const binding of elementBindings.get(element) || []) {
@@ -438,7 +414,7 @@
     }
   }
 
-  // A control shows the state, but never while someone is using it; the update waits until the lock ends.
+  // A control shows the state, but never while someone is using it.
   function syncControl(element, property, value) {
     if (!isControl(element)) return;
     if (isLocked(element)) {
@@ -461,7 +437,6 @@
   function lock(element, duration) {
     const until = duration === Infinity ? Infinity : performance.now() + duration;
     const held = locks.get(element);
-    // A shorter grace period never ends a longer one early.
     if (held !== undefined && held !== Infinity && held > until) return;
     locks.set(element, until);
     if (duration !== Infinity) setTimeout(() => release(element), duration + 20);
@@ -496,7 +471,6 @@
   document.addEventListener("focusin", (event) => {
     if (isControl(event.target)) lock(event.target, Infinity);
   });
-  // After Enter in a text field the answer may still be on its way when the user leaves it.
   document.addEventListener("focusout", (event) => {
     if (isControl(event.target) && event.target !== pressed) lock(event.target, ECHO_GRACE);
   });
@@ -550,7 +524,6 @@
     return { params };
   }
 
-  // Only a code goes to the app, which words the problem in the user's language.
   function problem(element, code, detail, message) {
     element.setAttribute("data-error", code);
     clearTimeout(element.maluErrorTimer);
@@ -598,7 +571,6 @@
     };
   }
 
-  // Marks the element as pending at once, but for no longer than PENDING_LIMIT, however long the action runs.
   function busy(element) {
     element.maluBusy = (element.maluBusy || 0) + 1;
     element.setAttribute("data-pending", "");
@@ -649,8 +621,8 @@
     return null;
   }
 
-  // Shows the expected state at once and keeps it until Home Assistant reports it, so that older states still on their
-  // way cannot pull it back. Only a failed action, or a device that stays silent too long, ends it early.
+  // Shows the expected state at once and keeps it until Home Assistant reports it. Only a failed action, or a device
+  // that stays silent too long, ends it early.
   function predict(id, action, params) {
     const entity = current(id);
     const outcome = entity && expect(entity, action, params);
@@ -701,7 +673,6 @@
   }
 
   const call = (action, data, target) => request({ t: "call", action, data: data || {}, target: target || null });
-  // Reads what the states do not hold through the app: the areas, an entity's history, a scene's settings.
   const read = (what, details) => request({ t: "read", what, ...details });
 
   const sliders = new WeakMap();
@@ -772,7 +743,6 @@
   // settings button of its own.
   const SETTINGS = "#malu-settings, .malu-settings";
   let ownSettings = null;
-  // The body is searched again only once the element found last is gone, or when a change may add one.
   let settingsElement = null;
 
   function hasOwnSettings() {
@@ -820,7 +790,6 @@
     }
   }
 
-  // Older WebViews lack the popover attribute; this covers its declarative use.
   if (!("popover" in HTMLElement.prototype)) {
     document.documentElement.classList.add("malu-popover-fallback");
     const shown = new Set();
@@ -860,7 +829,6 @@
     try {
       open.push(...document.querySelectorAll(":popover-open"));
     } catch (error) {
-      // Older WebViews do not know :popover-open.
     }
     return open;
   }
@@ -882,17 +850,14 @@
 
   document.addEventListener("toggle", reportPopups, true);
 
-  // The app's own screens, such as its settings, take the colors and card radius the page declares on :root. The page's
-  // engine resolves them, so any color it knows reaches the app as sRGB.
+  // The app's own screens, such as its settings, take the colors and card radius the page declares on :root.
   const LOOK_COLORS = [
     ["page", "--malu-page"], ["surface", "--malu-surface"], ["raised", "--malu-raised"],
     ["ink", "--malu-ink"], ["inkMuted", "--malu-ink-muted"],
   ];
-  // Inks and the page must be opaque, or text may be unreadable on them. WHOLE is the alpha the app treats as opaque.
+  // Inks and the page must be opaque, or text may be unreadable on them.
   const LOOK_INKS = new Set(["ink", "inkMuted"]);
   const WHOLE = 0.99;
-  // A script that switches the design changes it in bursts: the look is read LOOK_SETTLE ms after the first change, and
-  // at most that often while changes keep coming, as from a clock on the root.
   const LOOK_SETTLE = 200;
   const SHEETS = "style, link";
   const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)$/;
@@ -901,7 +866,6 @@
   try {
     darkScheme = matchMedia("(prefers-color-scheme: dark)");
   } catch (error) {
-    // Without matchMedia the page counts as light.
   }
   let lookSent = null;
   let lookTimer = 0;
@@ -914,7 +878,6 @@
     try {
       look = readLook();
     } catch (error) {
-      // A look that cannot be read counts as none.
     }
     const dark = Boolean(darkScheme && darkScheme.matches);
     const text = JSON.stringify([dark, look]);
@@ -923,13 +886,10 @@
     send({ t: "look", dark, look });
   }
 
-  // Changes while a read is pending are covered by that read.
   function lookLater() {
     if (!lookTimer) lookTimer = setTimeout(reportLook, LOOK_SETTLE);
   }
 
-  // Light and dark switch the look at once; whatever else may restyle :root is read after LOOK_SETTLE. Stylesheets in
-  // the body reach it through the binding observer (restyles); changes made only through the CSSOM go unseen.
   function watchLook() {
     if (darkScheme && darkScheme.addEventListener) darkScheme.addEventListener("change", reportLook);
     new MutationObserver(lookLater).observe(document.documentElement, { attributes: true });
@@ -937,7 +897,6 @@
     if (document.head) {
       new MutationObserver(lookLater).observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true });
     }
-    // The load event does not bubble, but a capturing listener on the document sees it.
     document.addEventListener("load", (event) => {
       if (event.target instanceof Element && event.target.matches(SHEETS)) lookLater();
     }, true);
@@ -956,9 +915,7 @@
     const declared = getComputedStyle(document.documentElement);
     const names = [...LOOK_COLORS, ["radius", "--malu-radius"]];
     const values = new Map(names.map(([key, name]) => [key, declared.getPropertyValue(name).trim()]));
-    // Most pages declare nothing and skip the probe.
     if (![...values.values()].some(Boolean)) return null;
-    // A hidden probe outside the board resolves each value; without transitions it reads final values at once.
     const probe = document.createElement("malu-probe");
     probe.style.cssText = "display:none!important;transition:none!important;animation:none!important";
     document.documentElement.append(probe);
@@ -968,7 +925,6 @@
       for (const [key] of LOOK_COLORS) {
         let color = colorOf(probe, values.get(key));
         if (!color) continue;
-        // A translucent surface shows mixed with the page under it; a translucent page or ink is left out.
         const alpha = color[3];
         if (alpha < WHOLE) {
           if (!page || LOOK_INKS.has(key)) continue;
@@ -986,7 +942,6 @@
     }
   }
 
-  // Red, green and blue from 0 to 255 and alpha from 0 to 1, or null for a color the page's engine does not know.
   function colorOf(probe, text) {
     if (!text) return null;
     try {
@@ -1014,7 +969,6 @@
     return color.map((channel, index) => Math.min(Math.max(channel, 0), index < 3 ? 255 : 1));
   }
 
-  // A color in another color space, such as oklch(), is painted on a 1×1 canvas and read back as sRGB.
   function painted(text) {
     if (canvas === undefined) {
       canvas = null;
@@ -1024,11 +978,9 @@
         element.height = 1;
         canvas = element.getContext("2d", { willReadFrequently: true });
       } catch (error) {
-        // Without a canvas such colors are left out.
       }
     }
     if (!canvas) return null;
-    // An invalid color leaves fillStyle unchanged, which shows when it is set over two different colors.
     canvas.fillStyle = "#000";
     canvas.fillStyle = text;
     const read = canvas.fillStyle;
@@ -1041,8 +993,6 @@
     return [r, g, b, a / 255];
   }
 
-  // A length in CSS pixels, or null where it is none or negative. Chrome writes a million pixels or more in exponent
-  // notation, such as 1e+06px.
   function pixelsOf(probe, text) {
     if (!text) return null;
     try {
@@ -1058,7 +1008,6 @@
 
   let needQueue = null;
 
-  // Every ID in use is reported once per page, so that the app follows exactly what this page needs.
   function need(id) {
     if (requested.has(id) || !ENTITY_ID.test(id)) return;
     requested.add(id);
@@ -1130,7 +1079,6 @@
     return format(actual) === format(expected);
   }
 
-  // Entities are replaced, never changed, so each is stringified once; every script still gets its own copy.
   const texts = new WeakMap();
 
   function copy(entity) {
@@ -1180,8 +1128,6 @@
     }
     if (!editing) {
       closePopups();
-      // Outside the body, so that the page's own rules and observers leave it alone, and positioned on the document, so
-      // that the frames scroll with the page as smoothly as the page itself.
       const layer = document.createElement("div");
       layer.id = "malu-edit";
       layer.addEventListener("click", (event) => {
@@ -1196,7 +1142,6 @@
         }
       });
       document.documentElement.append(layer);
-      // Only while editing: a touch listener that may cancel makes every scroll wait for the page's script.
       document.addEventListener("touchmove", holdScroll, { passive: false });
       editing = { layer, frames: new Map(), frame: 0, selected: null, unpinned: new Set(), checked: new WeakSet() };
       document.documentElement.classList.add("malu-editing");
@@ -1208,8 +1153,6 @@
     editing.selected = selected;
   }
 
-  // The chosen module scrolls into view above the app's sheet, which covers the lower part of the page. A hidden page,
-  // such as one behind the card list, scrolls once it is visible again.
   function bringIntoView(id) {
     if (document.hidden) {
       document.addEventListener("visibilitychange", () => editing && editing.selected === id && bringIntoView(id), { once: true });
@@ -1223,13 +1166,11 @@
     scrollBy({ top: box.top - top, behavior: "smooth" });
   }
 
-  // Frames stand OUTSET px outside their modules, with NAME_ROOM px above for the module's name.
   const OUTSET = 8;
   const NAME_ROOM = 32;
 
   function follow() {
     if (!editing) return;
-    // Read all boxes first: a read after a frame moved would force another layout.
     const boxes = [];
     for (const section of root.children) {
       if (!section.hasAttribute("data-module")) continue;
@@ -1265,7 +1206,6 @@
       }
       seen.add(id);
       frame.hidden = false;
-      // A module fixed to the screen, such as a bar at its bottom, gets a fixed frame.
       frame.classList.toggle("malu-fixed", box.fixed);
       const x = (box.fixed ? box.left : box.left + scrolledX) - OUTSET;
       const y = (box.fixed ? box.top : box.top + scrolledY) - OUTSET;
@@ -1285,7 +1225,7 @@
   const fixedToScreen = (element) => getComputedStyle(element).position === "fixed";
 
   // While editing, a fixed or sticky module or child, such as a bar at the bottom, lies in the page flow so that it
-  // covers no other module. Returns whether anything was unpinned.
+  // covers no other module.
   const PINNED = new Set(["fixed", "sticky"]);
 
   function unpin(section) {
@@ -1299,8 +1239,6 @@
     return any;
   }
 
-  // A module's box on the screen, or the box around its children where it has none itself, and whether it is fixed
-  // to the screen.
   function bounds(section) {
     const own = section.getBoundingClientRect();
     if (own.width && own.height) {
@@ -1327,7 +1265,6 @@
   // While editing, nothing on the page reacts to a finger or a key; a tap in a module chooses it. Links to the page's
   // views are listed by name in the app's module actions, and the page follows one only from there.
   const LEADS = "a[href^='#'], [data-view-link]";
-  // Gesture ends pass through while a card is held, so that the drag can end.
   const ENDS = new Set(["pointerup", "mouseup", "touchend"]);
   let leading = false;
 
@@ -1341,7 +1278,6 @@
     for (const lead of section.querySelectorAll(LEADS)) {
       if (lead.hasAttribute("data-action") || lead.closest(SETTINGS) || !shown(lead)) continue;
       const to = lead.dataset.viewLink ?? lead.getAttribute("href");
-      // The link's label, or else its first line of text, such as the name on a room's card.
       const text = lead.innerText ?? lead.textContent;
       const name = (lead.getAttribute("aria-label") || lead.title || text.split("\n").map((line) => line.trim()).find(Boolean) || "").trim();
       if (!name || seen.has(to)) continue;
@@ -1356,7 +1292,6 @@
     send({ t: "module", id, leads: section ? leadsOf(section).map((each) => each.name) : [] });
   }
 
-  // Follows a link chosen in the app's module actions, as a tap on it would.
   function lead(message) {
     const section = editing && document.getElementById(`module-${message.id}`);
     const chosen = section && leadsOf(section)[message.index];
@@ -1375,7 +1310,6 @@
     if (!target || !document.body.contains(target)) return;
     if (ENDS.has(event.type) && grab) return;
     event.stopImmediatePropagation();
-    // Also keeps the long-press menu away.
     if (event.type === "contextmenu") event.preventDefault();
     if (event.type !== "click") return;
     event.preventDefault();
@@ -1412,7 +1346,6 @@
     if (grab !== held || !editing) return;
     const section = document.getElementById(`module-${held.id}`);
     const box = section && section.getBoundingClientRect();
-    // A module without a box of its own, such as a bar fixed to the screen, keeps its place.
     if (!box || !box.width || !box.height) {
       grab = null;
       return;
@@ -1423,14 +1356,12 @@
     try {
       held.frame.setPointerCapture(held.pointer);
     } catch (error) {
-      // The finger already left; the drop follows at once.
     }
     send({ t: "tap" });
     send({ t: "drag", phase: "start" });
     held.loop = requestAnimationFrame(() => glideCard(held));
   }
 
-  // Where a card lies, without the shift that keeps it under the finger.
   function layoutBox(section) {
     const shift = section.style.translate;
     section.style.translate = "";
@@ -1450,7 +1381,6 @@
     return null;
   }
 
-  // The card moves in the document at once; the others animate from their old positions to their new ones.
   function reorderCards(held, before) {
     const others = Array.from(root.querySelectorAll(":scope > [data-module]:not([hidden])")).filter((section) => section !== held.section);
     const from = new Map(others.map((section) => [section, section.getBoundingClientRect()]));
@@ -1483,7 +1413,6 @@
     }
   }
 
-  // Near the top or the bottom the page scrolls along, faster the closer the finger is to the edge.
   function glideCard(held) {
     if (grab !== held) return;
     const top = inset("top") + EDGE;
@@ -1506,7 +1435,6 @@
     clearTimeout(held.timer);
     if (!held.lifted) return;
     cancelAnimationFrame(held.loop);
-    // The click that ends a drag does not open the card's actions.
     quietUntil = performance.now() + 300;
     const section = held.section;
     section.classList.remove("malu-lifted", "malu-binned");
@@ -1527,7 +1455,6 @@
     const held = grab;
     if (!held || event.pointerId !== held.pointer) return;
     if (!held.lifted) {
-      // A finger that moves before the card lifts scrolls the page.
       if (Math.hypot(event.clientX - held.startX, event.clientY - held.startY) > 10) {
         clearTimeout(held.timer);
         grab = null;
@@ -1540,14 +1467,12 @@
   });
   addEventListener("pointerup", (event) => dropCard(event, false));
   addEventListener("pointercancel", (event) => dropCard(event, true));
-  // A lifted card takes the finger: the page does not scroll under it, and no menu comes up.
   const holdScroll = (event) => {
     if (grab && grab.lifted) event.preventDefault();
   };
   addEventListener("contextmenu", (event) => {
     if (editing) event.preventDefault();
   });
-  // A long press must not start a text selection that the drag would stretch.
   document.addEventListener("selectstart", (event) => {
     if (editing) event.preventDefault();
   });
@@ -1595,7 +1520,6 @@
   });
   window.addEventListener("unhandledrejection", (event) => reportError(event.reason));
 
-  // An error that also carries the problem the app shows, in the user's language, if no script catches it.
   function refused(Type, text, code, detail, message) {
     return Object.assign(new Type(text), { malu: { code, detail: String(detail), message: message || "", reported: false } });
   }
@@ -1623,8 +1547,7 @@
     literal(text) {
       return inert(String(text));
     },
-    // An address for src or href, from ha or from elsewhere, as literal gives it, if it leads to the web: any other,
-    // such as a javascript: address, would run in the page, an iframe's at once and a link's on a tap.
+    // An address for src or href, from ha or from elsewhere, as literal gives it, if it leads to the web.
     address(text) {
       const value = String(text);
       let url;
@@ -1722,7 +1645,6 @@
     });
   }
 
-  // Module scripts run after the page was parsed, where document.write would replace the whole dashboard.
   const write = (text) => {
     const script = document.currentScript;
     if (script && root && root.contains(script)) script.insertAdjacentHTML("beforebegin", text);
@@ -1751,12 +1673,11 @@
       }
     }
     if (ownSettings !== null && touchesSettings(records)) reportSettings();
-    // Once the look has been reported, a module's stylesheet may change it.
     if (lookSent !== null && records.some(restyles)) lookLater();
   });
 
   // A module whose first element has data-view shows only in those views; #name picks the view, else the first link
-  // with data-view-link. Hidden modules stay unbound until shown or until the page is idle, so large pages open fast.
+  // with data-view-link.
   const waiting = new Set();
   const passWaiting = (node) => (waiting.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
 
@@ -1808,7 +1729,6 @@
     }, { timeout: IDLE_WAIT });
   }
 
-  // Binding starts once the document is parsed, ahead of deferred scripts, so that they find the page live.
   function start() {
     if (root) return;
     root = document.querySelector("[data-malu-root]") || document.body;
@@ -1819,26 +1739,20 @@
     observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
   }
 
-  // While the page shows a view of its own (#name), the app's back key returns it to its start before leaving.
   const away = () => location.hash.length > 1;
   addEventListener("hashchange", () => {
     if (root) showView(false);
     send({ t: "view", away: away() });
   });
 
-  // A transition plays a change as it happens. What the first render and the first live values change is no change to
-  // watch: played as the page appears, it would look like a second load. Those transitions end at once; the board's
-  // own fade plays on, except on the page the app opens with.
   function settleTransitions(again = true) {
     if (!document.getAnimations) return;
     for (const animation of document.getAnimations()) {
       if (animation instanceof CSSTransition && (opening || animation.effect?.target !== root)) animation.finish();
     }
-    // A script may draw what it was told in the next frame.
     if (again) requestAnimationFrame(() => settleTransitions(false));
   }
 
-  // The pictures in sight that are still on their way. A page that appeared without them would change a moment later.
   function picturesInSight() {
     return Array.from(document.images).filter((picture) => {
       if (picture.complete) return false;
@@ -1847,8 +1761,6 @@
     });
   }
 
-  // The page appears once the document and its scripts are through, and the pictures in sight with them, should they
-  // come within PICTURE_WAIT.
   function reveal() {
     start();
     const pictures = picturesInSight();

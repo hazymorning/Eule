@@ -22,10 +22,6 @@ import io.github.hazymorning.malu.ui.LocalBesideList
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
-/**
- * What the list of settings does to the page beside it, such as showing another page or closing, goes through [leave]:
- * a page with unsaved changes sets [ask], which holds the move until the person answers.
- */
 class LeaveGuard {
     var ask: ((move: () -> Unit) -> Unit)? = null
 
@@ -34,17 +30,11 @@ class LeaveGuard {
     }
 }
 
-/** The guard of the list a page is shown beside, or null on a page of its own. */
 val LocalLeaveGuard = staticCompositionLocalOf<LeaveGuard?> { null }
 
-/** A page the list of settings shows beside itself when the window has room for both. */
 val Route.besideList: Boolean
     get() = this == Route.Connection || this == Route.Fonts || this == Route.Backup || this is Route.Blocks || this == Route.Licences
 
-/**
- * The page shown beside the list for a [stack] that holds the list on top, or the list and one such page: the list
- * alone shows Home Assistant, so that the window is never half empty. Any deeper stack covers the window.
- */
 fun pageBeside(stack: List<Route>): Route? {
     val top = stack.lastOrNull() ?: return null
     return when {
@@ -54,7 +44,6 @@ fun pageBeside(stack: List<Route>): Route? {
     }
 }
 
-/** The settings in two panes: the list at its own width, a hairline, and the page in the rest, at most as wide as text reads well. */
 @Composable
 fun SettingsPanes(list: @Composable () -> Unit, page: @Composable () -> Unit) {
     Row(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))) {

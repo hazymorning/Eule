@@ -39,7 +39,6 @@ data class Catalog(val entities: List<EntityState> = emptyList(), val actions: L
     fun action(id: String): CatalogAction? = actionsById[id]
     fun hasAction(id: String): Boolean = id in actionsById
 
-    /** This catalog as the phone keeps it on disk: each entity as [EntityState.forCatalog] has it. */
     fun forStorage(): Catalog = copy(entities = entities.map(EntityState::forCatalog))
 }
 
@@ -51,10 +50,8 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
     val catalog: StateFlow<Catalog?> = state.asStateFlow()
 
     private val isLoaded = MutableStateFlow(false)
-    /** The stored catalog has been read, or there was none. */
     val loaded: StateFlow<Boolean> = isLoaded.asStateFlow()
 
-    /** Reads the stored catalog, unless a fresh one arrived in the meantime. */
     fun load() {
         try {
             json.read()?.let { read ->
@@ -63,12 +60,10 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
                 if (state.compareAndSet(null, stored) && stored != read) save()
             }
         } finally {
-            // The entities are followed only after this; whatever happened, that must not wait forever.
             isLoaded.value = true
         }
     }
 
-    /** Asks the server for the current catalog; throws when it cannot be reached. */
     suspend fun refresh(): Catalog {
         val states = connection.request(buildJsonObject { put("type", "get_states") }) as? JsonArray ?: JsonArray(emptyList())
         val services = connection.request(buildJsonObject { put("type", "get_services") }) as? JsonObject ?: JsonObject(emptyMap())
@@ -91,7 +86,6 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
         return catalog
     }
 
-    /** Writes the newest catalog when its turn comes, so that an older one written alongside never ends up on disk. */
     private fun save() {
         json.writeInBackground { state.value?.forStorage() }
     }
@@ -102,7 +96,6 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
             try {
                 refresh()
             } catch (e: Exception) {
-                // The stored catalog stays; the next connection tries again.
             }
         }
     }

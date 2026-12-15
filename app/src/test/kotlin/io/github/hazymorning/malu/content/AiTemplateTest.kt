@@ -59,7 +59,6 @@ class AiTemplateTest {
         }
     }
 
-    // Unit tests have no Android context, so the templates come straight from the resource files.
     private fun template(folder: String) = File("src/main/res/$folder/ai_template.md").readLines()
 
     @Test
@@ -91,7 +90,6 @@ class AiTemplateTest {
     fun whatAScriptMakesOfOutsideTextGoesThroughHaLiteralIntoEveryAttribute() {
         for (folder in listOf("raw", "raw-de")) {
             val line = ruleOnTextFromElsewhere(folder)
-            // Decoding, normalizing or parsing an address can turn what such text holds into braces.
             for (named in listOf("`normalize`", "`new URL`", "`alt`", "`title`", "`aria-label`", "`value`", "`data-params`")) {
                 assertTrue("$folder names $named", named in line)
             }
@@ -110,7 +108,6 @@ class AiTemplateTest {
     fun scriptsWriteNoOutsideTextIntoCss() {
         for (folder in listOf("raw", "raw-de")) {
             val line = ruleOnTextFromElsewhere(folder)
-            // A placeholder in a style attribute puts a value there instead, kept within its declaration.
             for (named in listOf("`element.style`", "`cssText`", "`<style>`", "`insertRule`", "`style`")) {
                 assertTrue("$folder names $named", named in line)
             }

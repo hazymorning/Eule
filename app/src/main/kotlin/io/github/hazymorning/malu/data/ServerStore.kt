@@ -17,7 +17,7 @@ data class Server(
     val name: String? = null,
     /** The address that answered last time, tried first. */
     val lastUrl: String? = null,
-    /** Networks the user named as this server's home, where its http addresses are used; see AddressPolicy. */
+    /** Networks the user named as this server's home, where its http addresses are used. */
     val homeNetworks: List<String> = emptyList(),
     /** The user set the addresses; the server's own idea of them no longer replaces them. */
     val addressesSet: Boolean = false,

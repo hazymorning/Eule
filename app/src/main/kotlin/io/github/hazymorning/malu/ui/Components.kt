@@ -94,10 +94,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-/**
- * A screen of words and switches: on a tablet or a phone on its side it keeps to [ReadingWidth] in the middle, and
- * clear of a navigation bar or a cutout at the side.
- */
 @Composable
 fun ReadingColumn(content: @Composable () -> Unit) {
     Box(
@@ -108,7 +104,6 @@ fun ReadingColumn(content: @Composable () -> Unit) {
     }
 }
 
-/** The one main action of a screen. While [busy] it keeps its full color, shows a spinner and takes no taps. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -140,7 +135,6 @@ fun PrimaryButton(
                 Spacer(Modifier.size(Spacing.inline))
             }
         }
-        // A large font wraps the label: its lines stay centered, as one line is.
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
@@ -185,10 +179,6 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/**
- * A labelled text field: the label above, a helper or the error below, both in line with the text inside it, so that
- * the words of a field share one edge.
- */
 @Composable
 fun Field(
     state: TextFieldState,
@@ -220,7 +210,6 @@ fun Field(
         errorCursorColor = palette.danger,
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
-        // Screen readers hear the label as the field's own name instead of as separate text.
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
@@ -261,7 +250,6 @@ fun Field(
     }
 }
 
-/** A short note in a pill that floats above the page, such as being offline; a tap does what it says. */
 @Composable
 fun FloatingNote(
     text: String,
@@ -317,11 +305,6 @@ fun switchColors(): SwitchColors {
     )
 }
 
-/**
- * A whole screen's message, in the middle of the room [modifier] leaves it: a glyph or a spinner, a title, what it
- * means where the title does not say it all, and what to do about it. It scrolls where the room is short, so that
- * nothing it says is cut off.
- */
 @Composable
 fun StateMessage(
     title: String,
@@ -334,8 +317,6 @@ fun StateMessage(
 ) {
     val palette = MaluTheme.palette
     BoxWithConstraints(modifier.fillMaxSize()) {
-        // On a screen of its own the message scrolls, so that a large font never cuts it off; in a list, which scrolls
-        // already, it takes the room the list gives it.
         val room = if (constraints.hasBoundedHeight) {
             Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
         } else {
@@ -391,7 +372,6 @@ fun Toasts(state: SnackbarHostState, modifier: Modifier = Modifier) {
     LaunchedEffect(current, held) {
         if (current == null || held) return@LaunchedEffect
         val action = current.visuals.actionLabel != null
-        // Material keeps a message with an action until it is answered, which would leave an undo over the screen.
         val wanted = if (action) TOAST_WITH_ACTION else TOAST_SHORT
         delay(accessibility?.calculateRecommendedTimeoutMillis(wanted, containsIcons = false, containsText = true, containsControls = action) ?: wanted)
         current.dismiss()
@@ -426,7 +406,6 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
                 .widthIn(max = Sizes.toast)
                 .fillMaxWidth()
                 .onSizeChanged { width = it.width.coerceAtLeast(1) }
-                // Outside the layer that moves, so that the finger is measured on the screen.
                 .pointerInput(data) {
                     val slop = viewConfiguration.touchSlop
                     awaitEachGesture {

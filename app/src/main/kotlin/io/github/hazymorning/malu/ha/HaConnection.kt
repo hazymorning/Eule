@@ -36,26 +36,20 @@ import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 
 sealed interface ConnectionStatus {
-    /** Not started, or no server set up. */
     data object Idle : ConnectionStatus
     data object Connecting : ConnectionStatus
     data class Connected(val baseUrl: HttpUrl) : ConnectionStatus
-    /** No connection right now; the next attempt follows by itself. */
     data object Offline : ConnectionStatus
-    /** The server no longer accepts the login. */
     data object LoginRequired : ConnectionStatus
 }
 
-/** The addresses under which the server may be reachable, most preferred first. */
 fun interface Endpoints {
     suspend fun candidates(): List<HttpUrl>
 }
 
 fun interface Credentials {
-    /** A valid access token; a fresh one when [refresh]. Throws [AuthRejectedException] when only a login helps. */
     suspend fun accessToken(base: HttpUrl, refresh: Boolean): String
 
-    /** [base] refused the access token: it may not be this server at all. */
     fun refused(base: HttpUrl) {}
 }
 
@@ -63,10 +57,6 @@ class HaError(val code: String, message: String, val translationKey: String? = n
 
 class NotConnectedException : IOException("not connected")
 
-/**
- * The WebSocket connection to Home Assistant. Once started it tries every address of the server, refreshes the access
- * token, follows the entities it is told to and reconnects after any loss.
- */
 class HaConnection(
     client: Lazy<OkHttpClient>,
     private val scope: CoroutineScope,
@@ -78,7 +68,6 @@ class HaConnection(
     private val mutableStatus = MutableStateFlow<ConnectionStatus>(ConnectionStatus.Idle)
     val status: StateFlow<ConnectionStatus> = mutableStatus.asStateFlow()
 
-    /** Null until someone said what to follow; following nothing would drop the last known states. */
     private val followed = MutableStateFlow<Set<String>?>(null)
     private val wake = Channel<Unit>(Channel.CONFLATED)
     private val session = MutableStateFlow<Session?>(null)
@@ -97,13 +86,11 @@ class HaConnection(
         mutableStatus.value = ConnectionStatus.Idle
     }
 
-    /** Cuts a pending wait short, and starts again after a refused login. */
     fun retryNow() {
         if (status.value is ConnectionStatus.LoginRequired) start()
         wake.trySend(Unit)
     }
 
-    /** Drops the current connection and connects again, as after a change of network. */
     fun reconnect() {
         session.value?.close()
         wake.trySend(Unit)
@@ -200,7 +187,6 @@ class HaConnection(
 
     private suspend fun pause(millis: Long) {
         while (wake.tryReceive().isSuccess) {
-            // Wake-ups from before this pause are stale.
         }
         withTimeoutOrNull(millis) { wake.receive() }
     }
@@ -213,8 +199,6 @@ class HaConnection(
         try {
             val hello = withTimeout(HANDSHAKE_TIMEOUT) { opened.messages.receive() }
             if (hello.type != "auth_required") return@coroutineScope End.Failed
-            // The phone may have changed networks while the socket opened: plain http gets the login only where it is
-            // still to be tried.
             if (!opened.base.isHttps && opened.base !in endpoints.candidates()) return@coroutineScope End.Failed
             val token = credentials.accessToken(opened.base, refreshToken)
             opened.socket.send(buildJsonObject { put("type", "auth"); put("access_token", token) }.toString())
@@ -254,7 +238,6 @@ class HaConnection(
         }
     }
 
-    /** Whether Home Assistant has started; one that cannot say counts as running. */
     private suspend fun running(live: Session): Boolean = try {
         val config = live.request(buildJsonObject { put("type", "get_config") }, REQUEST_TIMEOUT) as? JsonObject
         config?.string("state").let { it == null || it == "RUNNING" }
@@ -264,7 +247,6 @@ class HaConnection(
         true
     }
 
-    /** Opens a socket to the first address that answers; each later address starts a little later. */
     private suspend fun open(candidates: List<HttpUrl>): Opened = coroutineScope {
         val winner = CompletableDeferred<Opened>()
         val failures = AtomicInteger(0)
@@ -336,13 +318,10 @@ class HaConnection(
     private sealed interface End {
         data object Rejected : End
         data object TokenRefused : End
-        /** The connection ended after it was up. */
         data object Closed : End
-        /** No connection was made. */
         data object Failed : End
     }
 
-    /** One authenticated connection. */
     private inner class Session(private val socket: WebSocket) {
         private val sending = Any()
         private var lastId = 0
@@ -352,10 +331,7 @@ class HaConnection(
         private var activeIds: Set<String> = emptySet()
         private var requested: Set<String>? = null
 
-        /**
-         * Sends [command] under the next ID. Home Assistant refuses an ID lower than one it already saw, so taking
-         * the ID and sending are one step; [register] runs in it, before an answer can arrive.
-         */
+        /** Sends [command] under the next ID; Home Assistant refuses an ID lower than one it already saw. */
         fun send(command: JsonObject, register: (Int) -> Unit = {}): Int = synchronized(sending) {
             val id = ++lastId
             register(id)
@@ -390,10 +366,6 @@ class HaConnection(
             }
         }
 
-        /**
-         * Follows exactly [entityIds]; a new subscription takes over once its first message arrives. Synchronized with
-         * [dispatch], so that message cannot be handled before the subscription is registered.
-         */
         @Synchronized
         fun follow(entityIds: Set<String>) {
             // Home Assistant refuses the whole subscription for one invalid ID.
@@ -437,7 +409,6 @@ class HaConnection(
             }
             val wanted = subscriptions.remove(id) ?: return
             if ((active ?: 0) > id) {
-                // A newer subscription already took over.
                 unsubscribe(id)
                 return
             }
@@ -452,7 +423,6 @@ class HaConnection(
             try {
                 send(buildJsonObject { put("type", "unsubscribe_events"); put("subscription", subscription) })
             } catch (e: NotConnectedException) {
-                // A closed socket ends every subscription anyway.
             }
         }
 

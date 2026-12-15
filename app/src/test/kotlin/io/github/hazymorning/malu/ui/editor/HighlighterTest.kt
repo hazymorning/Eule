@@ -25,7 +25,6 @@ class HighlighterTest {
     private val module = """<p class="temp">Living room {{ sensor.living_room_temperature }} °C</p><img src="{{ camera.door.entity_picture }}"><!-- door -->"""
     private val script = "const lamp = ha.state('light.desk'); if (lamp) ha.call('light.toggle', { brightness: 80 });"
 
-    // The settings palettes, plain and in a dashboard's look, each with the app palette whose code colors they keep.
     private val palettes = listOf(
         settingsPalette(null, dark = false) to Light,
         settingsPalette(null, dark = true) to Dark,

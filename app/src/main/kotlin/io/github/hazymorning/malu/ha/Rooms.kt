@@ -21,14 +21,8 @@ data class Rooms(
     val leftOut: Set<String> = emptySet(),
 ) {
     companion object {
-        /** A home whose registries could not be read: no areas, and nothing known to leave out. */
         val NONE = Rooms()
 
-        /**
-         * Reads the answers of config/area_registry/list, config/device_registry/list and
-         * config/entity_registry/list_for_display. An area or a device's area that the area registry does not know
-         * counts as none.
-         */
         fun of(areas: JsonElement?, devices: JsonElement?, entities: JsonElement?): Rooms {
             val known = (areas as? JsonArray).orEmpty().mapNotNull { element ->
                 val area = element as? JsonObject ?: return@mapNotNull null

@@ -18,7 +18,6 @@ class RecentRemovalsTest {
         listOf("Lights", "Heating", "Doors", "Weather").forEach { library.add(BlockKind.MODULE, it, "<p></p>") }
         fun id(name: String) = library.library.value.blocks.first { it.name == name }.id
         val removals = RecentRemovals()
-        // A page removes one card after another, one for each touch, also once the Undo before has gone.
         removals.add(library.delete(id("Heating"))!!)
         removals.add(library.delete(id("Lights"))!!)
         val last = removals.add(library.delete(id("Weather"))!!)
@@ -26,7 +25,6 @@ class RecentRemovalsTest {
         library.restore(last)
         removals.restored(last)
         assertEquals(listOf("Lights", "Heating", "Doors", "Weather"), library.library.value.blocks.map { it.name })
-        // Once back, they are not part of the next Undo.
         assertEquals(listOf("Doors"), removals.add(library.delete(id("Doors"))!!).map { it.block.name })
     }
 
@@ -47,7 +45,6 @@ class RecentRemovalsTest {
         listOf("Lights", "Heating").forEach { library.add(BlockKind.MODULE, it, "<p></p>") }
         val removals = RecentRemovals()
         val lights = removals.add(library.delete(library.library.value.blocks[0].id)!!)
-        // Its Undo is answered just as the page removes the next card, whose Undo names it as well.
         val both = removals.add(library.delete(library.library.value.blocks[0].id)!!)
         library.restore(lights)
         removals.restored(lights)

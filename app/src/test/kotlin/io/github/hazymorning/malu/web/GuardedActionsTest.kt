@@ -173,7 +173,6 @@ class GuardedActionsTest {
 
     @Test
     fun aKeyboardOnTheScreenIsNoInputByItself() {
-        // A page raises the keyboard by focusing a field, also an hour after the last touch: only input counts.
         assertFalse(recentInput(lastInput = 0, now = 3_600_000))
         assertFalse(recentInput(lastInput = 1_000, now = 1_000 + 3_600_000))
         assertTrue(recentInput(lastInput = 1_000, now = 1_000 + 4_000))
@@ -181,14 +180,11 @@ class GuardedActionsTest {
 
     @Test
     fun noTouchYetRightAfterTheDeviceStarts() {
-        // The clock counts from the start of the device, so a page opened at once must not pass for touched.
         assertFalse(recentInput(lastInput = 0, now = 2_000))
     }
 
     @Test
     fun aTouchBeforeThePhoneSleptDoesNotCountOnceItWakes() {
-        // Uptime stands still while the phone sleeps: a tap right before the screen went off would still be a moment
-        // ago when it comes back on, hours later. The page's input is timed by the clock that goes on meanwhile.
         val host = File("src/main/kotlin/io/github/hazymorning/malu/web/PageHost.kt").readText()
         assertFalse(host.contains("uptimeMillis"))
         assertTrue(host.contains("SystemClock.elapsedRealtime()"))

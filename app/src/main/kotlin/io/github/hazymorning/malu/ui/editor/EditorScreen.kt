@@ -158,7 +158,6 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
         selectionStart = state.value.selection.start
         selectionEnd = state.value.selection.end
     }
-    // Until saved, a change waits on disk as a draft, so that the end of the process does not lose it.
     LaunchedEffect(text, saved) {
         delay(DRAFT_DELAY)
         withContext(Dispatchers.IO) { if (text != saved) graph.drafts.put(id, text) else graph.drafts.remove(id) }
@@ -232,7 +231,6 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
             }
             IconButton(
                 onClick = {
-                    // From Android 13 on, the system confirms a copy itself.
                     val copied = copyToClipboard(context, name, text)
                     if (!copied || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                         val said = if (copied) R.string.editor_copied else R.string.copy_failed
@@ -285,7 +283,6 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                     if (showPreview) preview(Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
-                // On a phone the keyboard takes half the screen, so the preview steps aside while it is open.
                 val typing = WindowInsets.isImeVisible
                 Column(Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
                     AnimatedVisibility(
@@ -321,7 +318,6 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
             suggestions = suggestions,
             symbols = Completion.symbols(kind),
             onSuggestion = { tapped ->
-                // Worked out away from the main thread, the bar may still show what fit before the last key.
                 val current = state.value
                 if (current.selection.collapsed) {
                     Completion.suggest(kind, current.text, current.selection.start, catalog)
@@ -369,7 +365,6 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
     }
 }
 
-/** The preview's page, kept while the editor is open: on a phone the preview leaves while the keyboard is up. */
 @Composable
 private fun rememberPreviewHost(graph: AppGraph, id: String, onProblem: (Diagnostic) -> Unit): PageHost? {
     val context = LocalContext.current
@@ -399,8 +394,7 @@ private fun rememberPreviewHost(graph: AppGraph, id: String, onProblem: (Diagnos
 
 /**
  * What the editor shows of a [problem] the preview of block [id] reported: a script error in the draft at its line,
- * anything else as [describe] words it. The page names the error's source, line and text itself, so its text stays one
- * short line there too.
+ * anything else as [describe] words it.
  */
 internal fun previewDiagnostic(problem: PageProblem, id: String, describe: (PageProblem) -> String): Diagnostic {
     val line = problem.line
@@ -490,7 +484,6 @@ private fun ProblemBar(
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = Sizes.problems)) {
                 items(problems) { problem ->
                     val line = lineOf(text, problem)
-                    // The message first, where it is read; its line under it, as every row's second line.
                     Column(
                         Modifier
                             .fillMaxWidth()
@@ -570,7 +563,6 @@ private fun SuggestionBar(
     }
 }
 
-/** A problem known only by its line, kept as a negative start, gets that line's range. */
 private fun Diagnostic.located(text: String): Diagnostic {
     if (start >= 0 || start == -1) return this
     val line = -start
@@ -624,7 +616,6 @@ private val BlockKind.placeholder: Int
         BlockKind.SCRIPT -> R.string.editor_placeholder_script
     }
 
-/** When an editor last asked for the server's catalog; one opened soon after another does not ask again. */
 private var catalogAsked: Long? = null
 
 private const val DRAFT = "editor"

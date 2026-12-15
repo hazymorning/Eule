@@ -139,7 +139,6 @@ fun DashboardScreen(
     // The local address refused the login: a new login is what brings it back.
     val loginRequired = status is ConnectionStatus.LoginRequired || skipsLocal && status !is ConnectionStatus.Connected
     val snackbars = remember { SnackbarHostState() }
-    // Under another screen the dashboard stays composed; that screen shows the update's messages then.
     if (!covered) UpdateMessages(snackbars)
     val describe = rememberProblemText()
     val readyCallback by rememberUpdatedState(onReady)
@@ -168,7 +167,6 @@ fun DashboardScreen(
     val view = LocalView.current
     val removals = remember { RecentRemovals() }
     LaunchedEffect(editing) { if (!editing) removals.clear() }
-    // The problem the page reported last, while it shows or waits for an Undo to go.
     var problemShown by remember { mutableStateOf<Job?>(null) }
     fun tell(text: String, action: String? = null, onAction: () -> Unit = {}) {
         uiScope.launch {
@@ -267,7 +265,6 @@ fun DashboardScreen(
     DisposableEffect(host) {
         onDispose {
             hostScope.cancel()
-            // Paused timers apply to every WebView in the process, such as the login's after signing out.
             host?.webView?.resumeTimers()
             host?.destroy()
         }
@@ -277,7 +274,6 @@ fun DashboardScreen(
 
     val density = LocalDensity.current
     val direction = LocalLayoutDirection.current
-    // The keyboard already shrinks the WebView; as page padding it would count twice.
     val safe = WindowInsets.systemBars.union(WindowInsets.displayCutout).exclude(WindowInsets.ime)
     val gestures = WindowInsets.systemGestures
     val composed = Insets(
@@ -289,15 +285,11 @@ fun DashboardScreen(
         edgeLeft = (gestures.getLeft(density, direction) / density.density).roundToInt(),
         edgeRight = (gestures.getRight(density, direction) / density.density).roundToInt(),
     )
-    // Compose learns the insets one frame after its first composition, which may already build the page; until then
-    // they come from the window, so that the first page has them and does not slide into place as it appears.
     val insets = if (composed == Insets()) windowInsets(view) ?: composed else composed
-    // Until the page reports whether it has its own settings element, guess from its blocks.
     val guessedOwn = remember(library) {
         listOf(BlockKind.MODULE, BlockKind.SCRIPT).any { kind -> library.enabled(kind).any { SETTINGS_MARK in it.content } }
     }
     val ownSettings = reportedOwn ?: guessedOwn
-    // The edit bar grows with the font; the page keeps room for all of it, so that it never covers the first card.
     val editRoom = max(EDIT_ROOM, ceil(editBar.value).toInt())
     val pageInsets = when {
         editing -> insets.copy(top = insets.top + editRoom, bottom = insets.bottom + ADD_ROOM)
@@ -314,10 +306,7 @@ fun DashboardScreen(
     var built by remember(host) { mutableStateOf(false) }
     var shownEmpty by remember(host) { mutableStateOf(true) }
     LaunchedEffect(host, library, language, loaded, fonts, font) {
-        // Also built while covered, so that the page is ready when the dashboard shows again.
         if (host != null && loaded) {
-            // While covered, a list sorted by drag changes the library on every step; only the last change is built.
-            // A page without cards has nothing to sort: its first cards are built at once.
             if (built && !shownEmpty) withTimeoutOrNull(COVERED_REBUILD_WAIT) { snapshotFlow { stillCovered }.first { !it } }
             val snapshot = graph.entities.snapshot.value
             val insets = pageInsets
@@ -346,7 +335,6 @@ fun DashboardScreen(
         }
     }
     LaunchedEffect(host, editing, chosen, marked) { host?.setEditing(editing, chosen ?: marked) }
-    // Once the start is chosen, the dashboard says what comes next, once.
     val notice by graph.startNotice.collectAsStateWithLifecycle()
     LaunchedEffect(notice, covered) {
         val shown = notice ?: return@LaunchedEffect
@@ -374,9 +362,7 @@ fun DashboardScreen(
         }
     }
     BackHandler(enabled = editing && !covered) { onEditingChange(false) }
-    // Also while editing: back first leaves a view the page opened from a module's sheet.
     BackHandler(enabled = pageBack && !covered) { host?.back() }
-    // Registered last, so that an open popup closes before the page goes back.
     BackHandler(enabled = popups && !editing && !covered) { host?.closePopups() }
     LaunchedEffect(host == null, empty) { if (host == null || empty) readyCallback() }
 
@@ -387,7 +373,6 @@ fun DashboardScreen(
         showOffline = disconnected
     }
 
-    // The page hides only once a screen opening above it has faded in, so that nothing jumps under the fade.
     var hidden by remember { mutableStateOf(covered) }
     LaunchedEffect(covered) {
         if (covered) delay(COVER_FADE)
@@ -397,7 +382,6 @@ fun DashboardScreen(
     val palette = MaluTheme.palette
     val base = pageColor ?: palette.canvas.toArgb()
     val lightPage = ColorUtils.calculateLuminance(base) > 0.5
-    // The bar lies on the page, so its words follow the page, whatever the system shows.
     val barInk = if (lightPage) Light.ink else Dark.ink
     val barMuted = Color(ColorUtils.blendARGB(base, if (lightPage) android.graphics.Color.BLACK else android.graphics.Color.WHITE, BAR_MUTED))
     val dashboardShown = host != null && !hidden && !empty
@@ -420,7 +404,6 @@ fun DashboardScreen(
                         .semantics { contentDescription = description },
                     update = {
                         it.visibility = if (hidden || empty) View.INVISIBLE else View.VISIBLE
-                        // Until the page has drawn, the WebView is clear; what shows through is the page's own color.
                         it.setBackgroundColor(base)
                     },
                 )
@@ -468,7 +451,6 @@ fun DashboardScreen(
                 }
             }
         }
-        // An empty dashboard has no page to carry its own way into the settings.
         AnimatedVisibility(
             visible = host != null && !hidden && !editing && !popups && if (empty) !unreadable else !ownSettings,
             enter = fadeIn(Motion.enter()),
@@ -642,9 +624,8 @@ fun rememberProblemText(): (PageProblem) -> String {
 }
 
 /**
- * What the app says about a page's [problem], in the words that [string] looks up by their resource and arguments. A
- * page may report anything, also in the app's own wording, so the text is marked as the dashboard's, and what the page
- * wrote is kept to one short line.
+ * What the app says about a page's [problem]. A page may report anything, also in the app's own wording, so the text is
+ * marked as the dashboard's, and what the page wrote is kept to one short line.
  */
 internal fun problemText(problem: PageProblem, string: (Int, Array<out Any>) -> String): String {
     val detail = fromPage(problem.detail)
@@ -671,11 +652,6 @@ internal fun problemText(problem: PageProblem, string: (Int, Array<out Any>) -> 
     return string(R.string.problem_from_page, arrayOf(text))
 }
 
-/**
- * Text that a page wrote, on one line and cut short after [MOST_PAGE_TEXT] characters. Every line break, space and
- * control character becomes a plain space, the same on the phone as in the tests, and the embeddings, overrides and
- * isolates of bidirectional text are dropped, so that what the page wrote cannot turn the app's own words around.
- */
 internal fun fromPage(text: String): String {
     val kept = StringBuilder()
     for (char in text) {
@@ -683,7 +659,6 @@ internal fun fromPage(text: String): String {
         val plain = if (char.isWhitespace() || char.isISOControl()) ' ' else char
         if (plain == ' ' && (kept.isEmpty() || kept.last() == ' ')) continue
         kept.append(plain)
-        // A page may send a long text; what follows once it has to be cut no longer matters.
         if (plain != ' ' && kept.length > MOST_PAGE_TEXT) break
     }
     val line = kept.toString().trimEnd()
@@ -709,21 +684,17 @@ internal suspend fun SnackbarHostState.showProblem(text: String) {
 internal class RecentRemovals {
     private var removed: List<LibraryStore.Removed> = emptyList()
 
-    /** Adds [one] and returns all that its Undo brings back, in the order they were removed. */
     fun add(one: LibraryStore.Removed): List<LibraryStore.Removed> = (removed + one).also { removed = it }
 
-    /** An Undo brought [these] back, so that a later Undo leaves them be. */
     fun restored(these: List<LibraryStore.Removed>) {
         removed = removed - these.toSet()
     }
 
-    /** The session ended: a card removed in the next one has an Undo of its own. */
     fun clear() {
         removed = emptyList()
     }
 }
 
-/** The insets of [view]'s window as [DashboardScreen] computes them from Compose's, or null before it has any. */
 private fun windowInsets(view: View): Insets? {
     val window = ViewCompat.getRootWindowInsets(view) ?: return null
     val density = view.resources.displayMetrics.density
@@ -760,13 +731,11 @@ private const val OFFLINE_HINT_DELAY = 2_000L
 private const val PROBLEM_REPEAT = 4_000L
 // What a page wrote shows up to this long in a problem, in characters.
 private const val MOST_PAGE_TEXT = 100
-// Longer than the fade of a screen that opens above the dashboard.
 private const val COVER_FADE = Motion.ENTER + 120L
 private const val COVERED_REBUILD_WAIT = 750L
 private const val BAR_MUTED = 0.55f
 // The class or id of a page's own element for the settings.
 private const val SETTINGS_MARK = "malu-settings"
-// The rooms the page leaves for what floats over it, in CSS pixels, which are as many dp.
 private val SETTINGS_ROOM = Sizes.settingsRoom.value.roundToInt()
 private val EDIT_ROOM = Sizes.editRoom.value.roundToInt()
 private val ADD_ROOM = Sizes.addRoom.value.roundToInt()

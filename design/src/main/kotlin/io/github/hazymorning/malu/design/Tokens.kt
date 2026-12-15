@@ -177,7 +177,6 @@ object Sizes {
     val settingsRoom = 72.dp
 }
 
-/** Corners. */
 object Radius {
     /** The outer corners of a group of bands, at most: a band row must not turn into a pill. */
     val groupMax = 24.dp
@@ -194,11 +193,9 @@ object Radius {
     /** A text field. */
     val field = 18.dp
 
-    /** A corner the dashboard's look gives in CSS pixels, which Android draws as as many dp. */
     fun fromLook(pixels: Float): Dp = pixels.dp
 }
 
-/** How far things stand above the page. */
 object Elevation {
     val none = 0.dp
 
@@ -244,7 +241,6 @@ object TypeTokens {
     val labelTracking = 0.2.sp
 }
 
-/** How gestures feel. */
 object Gestures {
     /** The speed at which a toast flung aside goes, in dp per second. */
     const val TOAST_FLING = 900f

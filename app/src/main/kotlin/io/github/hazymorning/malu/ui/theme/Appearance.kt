@@ -12,10 +12,6 @@ import io.github.hazymorning.malu.data.Settings
 import io.github.hazymorning.malu.data.ThemeChoice
 import java.util.Locale
 
-/**
- * Android 13 and newer keep the app's language themselves. Before that, and for light or dark, the app overrides the
- * configuration the system gives it, which the dashboard's page follows too.
- */
 object Appearance {
     fun override(base: Configuration, settings: Settings): Configuration = Configuration().apply {
         val night = when (settings.theme) {
@@ -44,7 +40,6 @@ object Appearance {
 
     fun setLanguage(activity: Activity, graph: AppGraph, choice: LanguageChoice) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            // The system keeps the choice and recreates the activity in that language.
             activity.getSystemService(LocaleManager::class.java)?.applicationLocales =
                 choice.tag?.let(LocaleList::forLanguageTags) ?: LocaleList.getEmptyLocaleList()
         } else {

@@ -1,6 +1,5 @@
-// Malu script: music. The player of the media view: the speaker it shows, what plays and how far, its keys, its volume,
-// its sources and the rooms it plays with; and the view that balances the volumes of a group. Everything goes through
-// Home Assistant's own media player actions, and what a player cannot do does not show.
+// Malu script: music. Everything goes through Home Assistant's own media player actions; what a player cannot do does
+// not show.
 (window.maluStyle ??= []).push((style) => {
   const { html, all, editing, valid, exists, friendly, listOf, setText, throughApp, LANG, word, number, percent, esc, svg,
     tile, live, show, value, later, step, on, cover, failed, RETRY, dragAs, opens, leaderOf, runProgress, playtime } = style;

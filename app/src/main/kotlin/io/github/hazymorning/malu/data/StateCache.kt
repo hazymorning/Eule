@@ -18,7 +18,6 @@ import java.io.File
  */
 class StateCache(file: File, private val entities: EntityStore, scope: CoroutineScope) {
     private val json = JsonFile(file, Cached.serializer())
-    /** Until the stored states were read, the empty start must not replace them. */
     @Volatile private var loaded = false
 
     init {
@@ -36,7 +35,6 @@ class StateCache(file: File, private val entities: EntityStore, scope: Coroutine
 
     fun flush() = entities.snapshot.value.let { write(Cached(it.entities, it.missing)) }
 
-    // A cache that cannot be written only costs the instant start; the app goes on.
     private fun write(cached: Cached) {
         if (loaded) json.tryWrite(cached.copy(states = cached.states.mapValues { it.value.forStorage() }))
     }
@@ -47,7 +45,6 @@ class StateCache(file: File, private val entities: EntityStore, scope: Coroutine
     fun clear() = json.delete()
 
     private companion object {
-        // Leaving the app writes the cache as well; this only bounds its age after a crash.
         const val SAVE_INTERVAL = 5 * 60_000L
     }
 }

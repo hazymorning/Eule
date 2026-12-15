@@ -8,7 +8,6 @@ import kotlinx.serialization.json.JsonObject
 
 enum class Severity { ERROR, WARNING }
 
-/** What is wrong, as a key and its arguments; the screen turns it into text in the user's language. */
 enum class Issue {
     PLACEHOLDER_OPEN, PLACEHOLDER_SHAPE, UNKNOWN_ENTITY, UNKNOWN_ATTRIBUTE, ENTITY_SHAPE, ACTION_SHAPE, UNKNOWN_ACTION,
     PARAMS_JSON, PARAMS_OBJECT, TAG_UNCLOSED, TAG_UNEXPECTED, BRACE_UNCLOSED, BRACE_UNEXPECTED, COMMENT_OPEN,
@@ -118,7 +117,6 @@ object Lint {
         }
     }
 
-    /** `$value` and placeholders stand for values only known at runtime; a number stands in for both. */
     private fun params(value: String, start: Int, end: Int, found: MutableList<Diagnostic>) {
         if (value.isBlank()) return
         val probe = placeholder.replace(value.replace("\$value", "0"), "0")
@@ -196,7 +194,6 @@ object Lint {
         return found
     }
 
-    /** Brackets must pair up outside strings, comments, template literals and regular expressions. */
     private fun braces(text: String, found: MutableList<Diagnostic>, lineComments: Boolean) {
         val stack = ArrayDeque<Pair<Char, Int>>()
         var i = 0

@@ -42,7 +42,6 @@ class PageFontsTest {
 
     @Test
     fun cabinComesWithTheAppForAnyDashboard() {
-        // Chosen without a file of the user's, Cabin comes from the app; a family of the user's by that name takes its place.
         val page = PageBuilder.dashboard(Library(emptyList()), EntitySnapshot(), Insets(), "en", PageFonts(emptyList(), PageBuilder.CABIN)).html
         assertTrue(page.contains("@font-face{font-family:\"Cabin\";src:url(\"/_malu/cabin.woff2\") format(\"woff2\");font-weight:400 700;font-display:block}"))
         assertTrue(page.contains(":root{--malu-font:\"Cabin\";font-family:\"Cabin\",system-ui,sans-serif}"))

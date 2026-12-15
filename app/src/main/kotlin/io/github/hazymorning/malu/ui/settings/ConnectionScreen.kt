@@ -57,11 +57,9 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     val external = externalField.text.toString()
     var internalError by remember { mutableStateOf<String?>(null) }
     var externalError by remember { mutableStateOf<String?>(null) }
-    // A changed address is a new question: the old answer goes.
     LaunchedEffect(internalField) { snapshotFlow { internalField.text.toString() }.collect { internalError = null } }
     LaunchedEffect(externalField) { snapshotFlow { externalField.text.toString() }.collect { externalError = null } }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
-    // The network the dialog asks about: confirming goes to that network or to none.
     var confirmHome by rememberSaveable { mutableStateOf<String?>(null) }
     // Home networks matter only to a server with an http address.
     val plain = remember(server) { server?.candidates()?.any { !it.isHttps } == true }
@@ -77,7 +75,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     val leave = { if (changed) confirmDiscard = true else onBack() }
     BackHandler(enabled = changed) { confirmDiscard = true }
-    // Beside the list of settings, the list's own moves away from this page ask too; the one asked for waits here.
     val guard = LocalLeaveGuard.current
     var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     DisposableEffect(guard, changed) {
@@ -113,7 +110,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     url = main,
                     internalUrl = local?.toString(),
                     externalUrl = outside?.toString(),
-                    // The address that answered last may be one that was just taken away.
                     lastUrl = null,
                     addressesSet = true,
                 )
@@ -137,7 +133,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         },
         modifier = Modifier.imePadding(),
     ) {
-        // Once the local address refused the login, only a new login brings it back.
         val refused = skipsLocal && status !is ConnectionStatus.Connected
         SettingsGroup {
             band {
@@ -145,7 +140,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     title = if (refused) stringResource(R.string.connection_local_refused) else statusText(status),
                     glyph = Icons.Home,
                     busy = status == ConnectionStatus.Connecting,
-                    // Reconnecting happens by itself; the button is there for when waiting is not wanted.
                     trailingControl = when {
                         status == ConnectionStatus.LoginRequired || refused -> {
                             { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
@@ -174,7 +168,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         )
         if (plain) {
-            // Each action names the network the band showed, not whichever the phone is on by the time it runs.
             val shown = here
             HomeNetworkGroup(
                 here = shown,
@@ -227,7 +220,6 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
             confirmButton = {
                 QuietButton(stringResource(R.string.home_network_confirm), onClick = {
                     confirmHome = null
-                    // On another network by now, nothing is confirmed; the band shows where the phone is.
                     scope.launch { if (!graph.makeHome(asked)) here = graph.here() }
                 })
             },
