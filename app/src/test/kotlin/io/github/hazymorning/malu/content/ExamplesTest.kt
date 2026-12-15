@@ -115,7 +115,8 @@ class ExamplesTest {
         "toggle", "turn_on", "volume_set", "set_percentage", "set_cover_position", "set_temperature", "oscillate", "get_forecasts",
         "get_events", "trigger", "set_preset_mode", "set_hvac_mode", "media_previous_track", "media_play_pause", "media_next_track",
         "select_source", "open_cover", "stop_cover", "close_cover", "lock", "unlock", "open", "start", "pause", "return_to_base",
-        "decrement", "increment", "reset", "cancel", "get_items", "update_item", "add_item",
+        "decrement", "increment", "reset", "cancel", "get_items", "update_item", "add_item", "shuffle_set", "repeat_set", "volume_mute",
+        "join", "unjoin",
     )
 
     private val registry = Rooms.of(
@@ -346,9 +347,59 @@ class ExamplesTest {
     @Test
     fun theDashboardBringsTheStyleInPartsAndTheUsersOwnStylesheet() {
         val blocks = Examples.create(english, catalog, registry, "Our Home")
-        assertEquals(MaluStyle.blocks(english).map { it.part }, blocks.filter { it.part != null }.map { it.part })
+        assertEquals(MaluStyle.blocks(english, music = true).map { it.part }, blocks.filter { it.part != null }.map { it.part })
         assertEquals("the icons come first among the modules", "icons", blocks.first { it.kind == BlockKind.MODULE }.part)
-        assertEquals(listOf("Malu style · Basics", "Malu style · Parts", "Malu style · Views", "Your style"), blocks.filter { it.kind == BlockKind.STYLE }.map { it.name })
+        assertEquals(
+            listOf("Malu style · Basics", "Malu style · Parts", "Malu style · Views", "Malu style · Music", "Your style"),
+            blocks.filter { it.kind == BlockKind.STYLE }.map { it.name },
+        )
+        val quiet = Examples.create(english, Catalog(catalog.entities.filter { it.domain != "media_player" }), registry, "Our Home")
+        assertEquals("a home without players has no music", MaluStyle.blocks(english).map { it.part }, quiet.filter { it.part != null }.map { it.part })
+        assertFalse(page(quiet).contains("class=\"player\""))
+    }
+
+    @Test
+    fun theMediaViewIsAPlayerForOneSpeakerAtATime() {
+        val html = page(Examples.create(english, catalog, registry, "Our Home"))
+        // Every player in the order of the rooms, named by its room, and by itself where the room has more than one.
+        assertEquals(
+            listOf("media_player.living_room_speaker media_player.living_room_tv media_player.kitchen_speaker"),
+            values(html, "data-speakers"),
+        )
+        assertEquals(listOf("media_player.living_room_speaker", "media_player.living_room_tv", "media_player.kitchen_speaker"), values(html, "data-speaker"))
+        for (name in listOf("Living Room · Speaker", "Living Room · TV", "Kitchen")) assertTrue(name, html.contains("<span class=\"name\">$name</span>"))
+        assertTrue(html.contains("<button class=\"pick\" popovertarget=\"speakers\" data-in=\"media\""))
+        // The keys, each for what the speaker can do; the script gives them their speaker.
+        for (action in listOf("shuffle_set", "media_previous_track", "media_play_pause", "media_next_track", "repeat_set")) {
+            assertTrue(action, html.contains("data-do=\"media_player.$action\""))
+        }
+        // The rooms keep their players to themselves now; the media view has no list of rooms and no heading.
+        assertFalse(html.contains("<section data-view=\"living_room media\""))
+        assertTrue(html.contains("<section data-view=\"living_room\" data-where=\"Living Room\">\n  <div class=\"section-head\"><h2>Media</h2></div>"))
+        assertFalse(html.contains("<header class=\"greeting\" data-view=\"media\">"))
+        // Without speakers that can play together, there is nothing to group.
+        assertFalse(values(html, "data-view").any { Examples.GROUP in it.split(' ') })
+        assertFalse(html.contains("data-party"))
+        assertEquals(listOf("media"), values(html, "data-rest"))
+    }
+
+    @Test
+    fun speakersThatCanPlayTogetherGetTheirGroupView() {
+        fun grouping(id: String) = setOf("media_player.living_room_speaker", "media_player.kitchen_speaker").contains(id)
+        val together = Catalog(home.map { each ->
+            if (!grouping(each.entityId)) return@map each
+            each.copy(attributes = JsonObject(each.attributes + ("supported_features" to JsonPrimitive(152511 or 524288 or 2048))))
+        }.sortedBy { it.entityId })
+        val html = page(Examples.create(english, together, registry, "Our Home"))
+        val top = values(html, "data-view").first { it.startsWith("favorites") }.split(' ')
+        assertEquals("the group view comes right after the media view", top.indexOf(Examples.MEDIA) + 1, top.indexOf(Examples.GROUP))
+        assertTrue(html.contains("<a class=\"round key\" href=\"#group\" data-view-link=\"group\" data-in=\"media\""))
+        assertTrue(html.contains("data-party"))
+        assertTrue(html.contains("data-dissolve"))
+        assertTrue(html.contains("<div class=\"grid\" data-joins></div>"))
+        assertTrue(html.contains("<div class=\"balance\" data-balance>"))
+        assertTrue("a speaker that chooses its source gets the sources", html.contains("<div data-inputs></div>"))
+        assertEquals(listOf("media group"), values(html, "data-rest"))
     }
 
     @Test

@@ -654,6 +654,40 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
   object-fit: cover;
 }
 
+/* Players that play together share one card, with a small link on its cover. */
+.mini .group {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--media);
+  color: var(--on);
+}
+
+.mini .group .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+
+/* The link sits in a cutout of the cover, like a count on its key. */
+.mini .cover:has(> .group:not([hidden])) {
+  background: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, var(--off) 14px);
+}
+
+.mini-card.active .cover:has(> .group:not([hidden])) {
+  background: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, var(--media) 14px);
+}
+
+.mini .cover:has(> .group:not([hidden])) img {
+  -webkit-mask-image: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, #000 14px);
+  mask-image: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, #000 14px);
+}
+
 .mini .text {
   min-width: 0;
 }
@@ -702,9 +736,10 @@ html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
 
 .mini .bar span {
   display: block;
-  width: calc(var(--done, 0) * 100%);
   height: 100%;
   background: var(--media);
+  transform: scaleX(0);
+  transform-origin: left;
 }
 
 .mini-dots {

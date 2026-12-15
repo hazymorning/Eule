@@ -1,0 +1,497 @@
+/*
+ * Malu style: music. A player on the whole screen in the media view and a view to group speakers. At the top in the
+ * middle stands the speaker the player shows; below it the cover, as large as the screen allows, what plays, the keys and
+ * the volume. What follows further down, the group and the sources, is as calm as the rest of the dashboard. The player
+ * itself is plain: the cover brings the color, lightly also into the background at the top.
+ */
+
+:root {
+  --shadow-art: 0 2px 6px rgb(31 29 26 / .06), 0 20px 44px rgb(31 29 26 / .16);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --shadow-art: none;
+    --tint-share: 18%;
+  }
+}
+
+/* The color of the cover at the top of the background: a plain gradient behind everything, outside the modules, that
+   changes softly with the cover. Only in the media view, never while the dashboard is edited. */
+@property --cover-tone {
+  syntax: "<color>";
+  inherits: false;
+  initial-value: transparent;
+}
+
+.tint {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 72vh;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--cover-tone) var(--tint-share, 24%), transparent) 20%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s cubic-bezier(.4, 0, .2, 1), --cover-tone .6s ease-out;
+}
+
+html.music:not(.malu-editing) .tint {
+  opacity: 1;
+}
+
+/* At the top in the middle: the speaker the player shows; a tap opens the choice. */
+.top {
+  position: relative;
+}
+
+.pick {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 2 * (48px + var(--gap)));
+  height: 48px;
+  padding: 0 16px 0 14px;
+  border-radius: 24px;
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+  transition: scale .16s cubic-bezier(.2, 0, 0, 1), filter .16s ease-out;
+}
+
+.pick .name {
+  min-width: 0;
+}
+
+/* A speaker that cannot play in a group has no key to group it. */
+.top .cannot-group {
+  display: none;
+}
+
+.pick .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-muted);
+}
+
+.pick .chevron {
+  width: 18px;
+  height: 18px;
+  margin-left: -2px;
+}
+
+html:not(.malu-editing) .pick:active {
+  scale: .97;
+  transition-duration: .1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.malu-editing) .pick:active {
+    scale: none;
+    filter: var(--press-tone);
+  }
+}
+
+/* The count of speakers playing together sits in a cutout of its key, through which the page and its tint show. */
+.top .round.key:has(> [data-together]:not(:empty)) {
+  background: radial-gradient(circle 13px at calc(100% - 6px) 6px, transparent 12.5px, var(--on) 13px);
+}
+
+.top .round > .badge[data-together] {
+  top: -3px;
+  right: -3px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 9px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+
+/*
+ * The player. The cover is as large as the screen allows without the volume slipping under the menu, and never smaller
+ * than a good hand's width. A television gets a picture in its own format.
+ */
+.player {
+  --art: min(100%, max(200px, calc(100svh - var(--malu-inset-top, 0px) - var(--malu-inset-bottom, 0px) - 508px)));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.player > .art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--art);
+  aspect-ratio: 1;
+  border-radius: 28px;
+  background: var(--off);
+  color: var(--ink-muted);
+  overflow: hidden;
+  box-shadow: var(--shadow-art);
+  transition: box-shadow .4s ease-out, width .3s cubic-bezier(.4, 0, .2, 1), opacity .2s ease-out;
+}
+
+/* Without a picture the surface lies flat, like everything that does nothing at the moment. */
+.player > .art:not(:has(img.shown)) {
+  box-shadow: none;
+}
+
+.player > .art.wide {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+}
+
+.player > .art .icon {
+  width: 56px;
+  height: 56px;
+  stroke-width: 1.2;
+  transition: opacity .2s;
+}
+
+/* While a picture shows or loads, the icon rests: the picture fades in over the calm surface, never over the icon. */
+.player > .art.pictured .icon {
+  opacity: 0;
+}
+
+/* Two layers: a new picture fades in over the old one only once it has loaded. */
+.player > .art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .35s ease-out;
+}
+
+.player > .art img.shown {
+  opacity: 1;
+}
+
+.player .about {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 28px;
+}
+
+.player .words {
+  flex: 1;
+  min-width: 0;
+  transition: opacity .2s ease-out;
+}
+
+/* After a tap on next or previous, the cover and the title step back until the new title is there. */
+.player.skipping > .art,
+.player.skipping .words {
+  opacity: .55;
+}
+
+.player .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.player .artist {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player .artist:empty {
+  display: none;
+}
+
+/*
+ * The keys in five fixed places: where shuffle, previous, next or repeat do not work, their place stays empty and the
+ * middle stays put. Shuffle and repeat are quiet: a gray icon, and while they are on, a dark one with a dot below it.
+ */
+.player .transport {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  gap: 0;
+  width: 100%;
+  margin-top: 32px;
+}
+
+.player .transport .round {
+  width: 52px;
+  height: 52px;
+}
+
+.player .transport :is(.shuffle, .repeat) {
+  width: 44px;
+  height: 44px;
+  color: var(--ink-muted);
+}
+
+.player .transport :is(.shuffle, .repeat)[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.player .transport :is(.shuffle, .repeat)::after {
+  content: "";
+  position: absolute;
+  bottom: 2px;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin-left: -2px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0;
+  transition: opacity .2s;
+}
+
+.player .transport :is(.shuffle, .repeat)[aria-pressed="true"]::after {
+  opacity: 1;
+}
+
+.player .transport .round.main {
+  width: 64px;
+  height: 64px;
+}
+
+.player .transport .main .icon {
+  width: 24px;
+  height: 24px;
+}
+
+/*
+ * The progress of a title as a ring around the large key, with some air to it: a quiet track and on it what has played.
+ * It moves on evenly, without ticking; where a title has no length, as on the radio, there is none. It moves only by
+ * rotations that the browser carries on without the page: each half of the ring is a window into which a half disc
+ * with the ring on it turns, on the right in the first half of the title, on the left in the second. The round ends are
+ * two dots, one at the top where it starts and one that turns along with the end.
+ */
+.player .main .ring {
+  position: absolute;
+  inset: -8px;
+  pointer-events: none;
+}
+
+.player .main .ring svg {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 80px;
+  height: 80px;
+  fill: none;
+  stroke: var(--media);
+  stroke-width: 2.5;
+}
+
+.player .main .ring .track {
+  stroke: var(--track);
+}
+
+.player .main .ring .cap {
+  fill: var(--media);
+  stroke: none;
+}
+
+.player .main .ring .half {
+  position: absolute;
+  inset: 0 0 0 50%;
+  overflow: hidden;
+}
+
+.player .main .ring .half + .half {
+  inset: 0 50% 0 0;
+}
+
+.player .main .ring .sweep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: 100%;
+  width: 100%;
+  overflow: hidden;
+  transform-origin: 100% 50%;
+}
+
+.player .main .ring .half + .half .sweep {
+  right: auto;
+  left: 100%;
+  transform-origin: 0 50%;
+}
+
+.player .main .ring .half + .half .sweep svg {
+  left: -100%;
+}
+
+.player .main .ring .head {
+  position: absolute;
+  inset: 0;
+}
+
+.player .transport .away {
+  visibility: hidden;
+}
+
+.player .transport .round:disabled {
+  opacity: .32;
+}
+
+/* A player that is off gets a key that switches it on, in place of play and pause. */
+.main[data-mode="power"] > :is(.when-paused, .when-playing),
+.main:not([data-mode="power"]) > .when-off {
+  display: none;
+}
+
+.player .main .icon.when-off {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+}
+
+/* The ring stands 8px beyond the large key; the air down to the volume counts from it. The volume keeps to the player's
+   one column, also where wide tiles span two. */
+.player .level {
+  grid-column: 1 / -1;
+  width: 100%;
+  margin-top: 40px;
+}
+
+/* Muted: the key in the volume, filled while the speaker is muted, also in a tile that is on. */
+.tile.level .mute.round.key[aria-pressed="true"] {
+  background: var(--media);
+  box-shadow: none;
+}
+
+.tile.level .mute.round.key[aria-pressed="true"] .icon {
+  color: var(--on);
+}
+
+/* The choice: every speaker, the one shown lifted and with a check. One that plays shows its cover, round. The sheet
+   casts a shadow itself, so the one shown stands out by its tone alone. */
+.sheet .pick-list .tile {
+  box-shadow: none;
+}
+
+.pick-list .tile > .art {
+  display: none;
+}
+
+.pick-list .tile:has(> .art img[src]) > .art {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0 -2px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--off);
+}
+
+.pick-list .tile:has(> .art img[src]) > .icon:not(.check) {
+  display: none;
+}
+
+.pick-list .tile > .art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .3s ease-out;
+}
+
+.pick-list .tile > .art img.ready {
+  opacity: 1;
+}
+
+.pick-list .tile > .check {
+  margin-left: auto;
+  margin-right: 4px;
+  color: var(--media);
+  stroke-width: 2.2;
+}
+
+.pick-list .tile:not(.on) > .check {
+  visibility: hidden;
+}
+
+/* Under the player the group, as a single tile; while it gathers the speakers, it waits. */
+[data-party].busy {
+  opacity: .72;
+}
+
+/*
+ * The group view: the volume of each room. When a room comes or goes, its place opens and closes softly; only then is
+ * anything cut, never at the sides, and at the top and bottom with as much invisible margin as the shadows of the tiles
+ * need. The margin takes no room: it is given back by the same amount outside.
+ */
+.balance {
+  display: flow-root;
+  box-sizing: border-box;
+  margin: -12px 0 -24px;
+  padding: 12px 0 24px;
+}
+
+.balance.moving {
+  overflow-x: visible;
+  overflow-y: clip;
+}
+
+/* A round check in place of the icon; filled and lifted for those that play along. */
+.join .tick {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  margin: 0 -2px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: transparent;
+  stroke-width: 2.4;
+  transition: background-color .2s, color .2s;
+}
+
+.join.on .tick {
+  background: var(--media);
+  color: var(--on);
+}
+
+/* The sources of the speaker, as chips; the one in use lies lifted. Without any, neither they nor their place show. */
+.inputs .scene.on .icon {
+  color: var(--ink);
+}
+
+/* The group and the sources that a speaker does not have take no place either. */
+.board > .module:has(> :is(.inputs, .together)[hidden]) {
+  display: none;
+}
+
+/* On a large screen the player, its group and its sources keep the width of a phone in the middle, like the speaker
+   named above them. */
+@media (min-width: 600px) {
+  :is(.player, .together, .inputs) {
+    max-width: 520px;
+    width: 100%;
+    margin-inline: auto;
+  }
+
+  .together .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

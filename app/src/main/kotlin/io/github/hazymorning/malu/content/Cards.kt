@@ -155,8 +155,15 @@ object Cards {
 
     fun EntityState.deviceClass(): String? = attribute("device_class")
 
-    fun EntityState.hasVolume(): Boolean =
-        ((attributes["supported_features"] as? JsonPrimitive)?.intOrNull ?: 0) and VOLUME_SET != 0
+    fun EntityState.hasVolume(): Boolean = features() and VOLUME_SET != 0
+
+    /** Whether a player can play in a group with others, by media_player.join. */
+    fun EntityState.groups(): Boolean = features() and GROUPING != 0
+
+    /** Whether a player can choose its source. */
+    fun EntityState.choosesSource(): Boolean = features() and SELECT_SOURCE != 0
+
+    private fun EntityState.features(): Int = (attributes["supported_features"] as? JsonPrimitive)?.intOrNull ?: 0
 
     private fun EntityState.colorModes(): List<String> =
         (attributes["supported_color_modes"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
@@ -262,6 +269,8 @@ object Cards {
     private val SWITCHING = setOf("light", "switch", "input_boolean", "automation")
     val OPENINGS = setOf("door", "window", "opening", "garage_door")
     private const val VOLUME_SET = 4
+    private const val SELECT_SOURCE = 2048
+    private const val GROUPING = 524288
     private const val MOST_ITEMS = 8
 
     /** Tones for the dot of a scene until the script knows the colors it sets. */

@@ -38,6 +38,21 @@ class MaluStyleTest {
     }
 
     @Test
+    fun theMusicPartsComeOnlyWithPlayers() {
+        assertEquals(
+            listOf("style-basics", "style-parts", "style-views", "style-music", MaluStyle.OWN, "script-core", "script-views", "script-music", "icons"),
+            MaluStyle.blocks(texts, music = true).map { it.part },
+        )
+        for (block in MaluStyle.blocks(texts, music = true).filter { it.part in setOf("style-music", "script-music") }) {
+            assertTrue(block.part, MaluStyle.isMalu(block))
+            assertEquals(block.part, MaluStyle.partOf(block)?.key)
+        }
+        // A music part the user left as it was is kept current, like the others.
+        val earlier = part(Part.SCRIPT_MUSIC, content = "// Malu script: music. An earlier one.")
+        assertEquals(Part.SCRIPT_MUSIC.content, MaluStyle.renewed(Library(listOf(earlier)), texts).blocks.single().content)
+    }
+
+    @Test
     fun theCurrentStyleStaysAsItIs() {
         val library = Library(MaluStyle.blocks(texts))
         assertSame(library, MaluStyle.renewed(library, texts))
@@ -84,15 +99,17 @@ class MaluStyleTest {
         val mine = Block(kind = BlockKind.MODULE, name = "Card", content = "<div class=\"card\"></div>")
         val style = Block(kind = BlockKind.STYLE, name = "Malu style", content = before("style.css"))
         val script = Block(kind = BlockKind.SCRIPT, name = "Malu script", content = before("script.js"), enabled = false)
-        val icons = Block(kind = BlockKind.MODULE, name = "Malu icons", content = Part.ICONS.content)
+        val icons = Block(kind = BlockKind.MODULE, name = "Malu icons", content = before("icons.html"))
         val renewed = MaluStyle.renewed(Library(listOf(style, mine, script, icons)), texts).blocks
         assertEquals(
             listOf("style-basics", "style-parts", "style-views", MaluStyle.OWN, null, "script-core", "script-views", "icons"),
             renewed.map { it.part },
         )
-        assertEquals(Part.entries.map { it.content }, renewed.filter { it.part != null && it.part != MaluStyle.OWN }.let { list ->
-            listOf(list[0], list[1], list[2], list[3], list[4], list[5]).map { it.content }
-        })
+        assertEquals(
+            "the parts of a dashboard from before them, without those of the music view, which it does not have",
+            Part.entries.filter { !it.music }.map { it.content },
+            renewed.filter { it.part != null && it.part != MaluStyle.OWN }.map { it.content },
+        )
         assertTrue("a script that was off is off in parts too", renewed.filter { it.kind == BlockKind.SCRIPT }.none { it.enabled })
         assertEquals("the icons keep their block", icons.id, renewed.last().id)
         assertSame(mine, renewed[4])

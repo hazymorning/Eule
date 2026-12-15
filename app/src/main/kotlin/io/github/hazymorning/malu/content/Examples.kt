@@ -2,8 +2,10 @@ package io.github.hazymorning.malu.content
 
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.content.Cards.OPENINGS
+import io.github.hazymorning.malu.content.Cards.choosesSource
 import io.github.hazymorning.malu.content.Cards.deviceClass
 import io.github.hazymorning.malu.content.Cards.escape
+import io.github.hazymorning.malu.content.Cards.groups
 import io.github.hazymorning.malu.content.Cards.hasVolume
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
@@ -20,10 +22,11 @@ object Examples {
     fun create(texts: Cards.Texts, catalog: Catalog, rooms: Rooms, home: String?): List<Block> {
         val words = Words(texts)
         val plan = Plan(catalog, rooms, home?.takeIf { it.isNotBlank() } ?: texts.string(R.string.example_home))
-        val modules = start(plan, words) + favorites(plan, words) + heads(plan, words) +
+        val modules = start(plan, words) + favorites(plan, words) + heads(plan, words) + music(plan, words) +
             plan.rooms.flatMap { room(it, words) } + more(plan, words) + fixed(plan, words)
-        // The style's stylesheets, the user's own and its scripts, then the icons first among the modules.
-        return MaluStyle.blocks(texts) + modules.map { Block(kind = BlockKind.MODULE, name = it.name, content = it.content) }
+        // The style's stylesheets, the user's own and its scripts, then the icons first among the modules. The music
+        // parts come only with players.
+        return MaluStyle.blocks(texts, music = plan.hasMedia) + modules.map { Block(kind = BlockKind.MODULE, name = it.name, content = it.content) }
     }
 
     private class Module(val name: String, val content: String)
@@ -31,7 +34,7 @@ object Examples {
     private class Plan(catalog: Catalog, registry: Rooms, val home: String) {
         private val known = catalog.entities.filter { it.entityId !in registry.leftOut }
         val shown = known.filter(::usable).ifEmpty { known }
-        private val views = mutableSetOf(START, FAVORITES, LIGHTS, MEDIA, MORE, PEOPLE, INFO)
+        private val views = mutableSetOf(START, FAVORITES, LIGHTS, MEDIA, GROUP, MORE, PEOPLE, INFO)
 
         // Each area with something to show is a room, else the whole home is one.
         private val inAreas = registry.areas.mapNotNull { area ->
@@ -61,8 +64,20 @@ object Examples {
         val hasMedia = players.isNotEmpty()
         val hasMore = weather.isNotEmpty() || people.isNotEmpty() || calendars.isNotEmpty() || todos.isNotEmpty() || !elsewhere.empty
 
+        /**
+         * Every player the music view can show, in the order of the rooms, with the name its choice gives it: the room's
+         * name where the room has one player, else the room's name and the player's.
+         */
+        val speakers: List<Pair<EntityState, String>> = rooms.flatMap { room ->
+            val media = room.contents.media
+            media.map { it to if (room.area == null) room.contents.name(it) else if (media.size == 1) room.name else "${room.name} · ${room.contents.name(it)}" }
+        } + elsewhere.media.map { it to it.friendlyName }
+
+        /** Whether two players or more can play together, so that the music view groups them. */
+        val grouping = hasMedia && speakers.count { it.first.groups() } >= 2
+
         /** Every view but the start, in the order the page has them. */
-        val subviews = listOfNotNull(FAVORITES, LIGHTS.takeIf { hasLights }, MEDIA.takeIf { hasMedia }) +
+        val subviews = listOfNotNull(FAVORITES, LIGHTS.takeIf { hasLights }, MEDIA.takeIf { hasMedia }, GROUP.takeIf { grouping }) +
             rooms.map { it.view } + listOfNotNull(MORE.takeIf { hasMore }, PEOPLE.takeIf { people.isNotEmpty() }, INFO)
 
         private fun claim(wanted: String): String {
@@ -75,13 +90,28 @@ object Examples {
 
     private fun start(plan: Plan, words: Words): List<Module> {
         val modules = mutableListOf<Module>()
+        // In the music view also the speaker it shows, to choose another, and the key to group speakers.
+        val pick = if (plan.hasMedia && plan.speakers.size > 1) {
+            "  <button class=\"pick\" popovertarget=\"$SPEAKERS\" data-in=\"$MEDIA\" aria-label=\"${escape(words.chooseSpeaker)}\">" +
+                "${icon("speaker")}<span class=\"name\" data-picked></span>${icon("down", "chevron")}</button>\n"
+        } else {
+            ""
+        }
+        val group = if (plan.grouping) {
+            "  <a class=\"round key\" href=\"#$GROUP\" data-view-link=\"$GROUP\" data-in=\"$MEDIA\" aria-label=\"${escape(words.groupSpeakers)}\">" +
+                "${icon("link")}<span class=\"badge\" data-together></span></a>\n"
+        } else {
+            ""
+        }
         // The page's first link names its start view.
         modules += Module(
             words.back,
             "<div class=\"top\" data-view=\"${plan.subviews.joinToString(" ")}\">\n" +
                 "  <a class=\"round key\" href=\"#\" data-view-link=\"$START\" data-back aria-label=\"${escape(words.back)}\">${icon("back")}</a>\n" +
+                pick +
                 "  <button class=\"round key\" popovertarget=\"$SHEET\" data-in=\"$FAVORITES\" " +
                 "aria-label=\"${escape(words.editFavorites)}\">${icon("tune")}</button>\n" +
+                group +
                 "</div>",
         )
         if (plan.hasMore) {
@@ -139,11 +169,97 @@ object Examples {
     private fun heads(plan: Plan, words: Words) = listOfNotNull(
         Module("${words.lights} · ${words.header}", head(LIGHTS, "<p>${count(plan.lights, words.allLightsOff)}</p>", words.lights))
             .takeIf { plan.hasLights },
-        Module("${words.media} · ${words.header}", head(MEDIA, "<p>${count(plan.players, words.nothingPlaying)}</p>", words.media))
-            .takeIf { plan.hasMedia },
     )
 
-    /** A room's view; its media and its lights also show in the views of all media and all lights. */
+    /**
+     * The music view: a player for one speaker at a time, with the choice of speaker, the group it plays in and its
+     * sources; where speakers can play together, also the view that groups them. The script of the music part fills it in
+     * from the players, and only with what a player can do.
+     */
+    private fun music(plan: Plan, words: Words): List<Module> {
+        if (!plan.hasMedia) return emptyList()
+        val modules = mutableListOf(Module("${words.media} · ${words.player}", player(plan, words)))
+        if (plan.grouping) {
+            modules += Module(
+                "${words.media} · ${words.group}",
+                "<section class=\"together\" data-view=\"$MEDIA\">\n" +
+                    "  <div class=\"section-head\"><h2>${escape(words.group)}</h2><a href=\"#$GROUP\" data-together-link>${escape(words.chooseRooms)}</a></div>\n" +
+                    "  <div class=\"grid\">\n" +
+                    "    <button class=\"tile media wide\" data-party>${icon("link")}<span class=\"text\"><span class=\"name\">${escape(words.party)}</span>" +
+                    "<span class=\"status\">${escape(words.partyHint)}</span></span></button>\n" +
+                    "    <div class=\"tile media wide on\" data-group hidden><a class=\"press\" href=\"#$GROUP\">${icon("link")}<span class=\"text\">" +
+                    "<span class=\"name\"></span><span class=\"status\"></span></span></a><span class=\"keys\"><button class=\"round key\" data-dissolve " +
+                    "aria-label=\"${escape(words.dissolve)}\">${icon("unlink")}</button></span></div>\n" +
+                    "  </div>\n" +
+                    "</section>",
+            )
+        }
+        if (plan.speakers.any { it.first.choosesSource() }) {
+            modules += Module(
+                "${words.media} · ${words.source}",
+                "<section class=\"inputs\" data-view=\"$MEDIA\" hidden>\n" +
+                    "  <div class=\"section-head\"><h2>${escape(words.source)}</h2></div>\n" +
+                    "  <div data-inputs></div>\n" +
+                    "</section>",
+            )
+        }
+        if (plan.grouping) {
+            modules += Module("${words.groupSpeakers} · ${words.header}", head(GROUP, "<p data-together-line></p>", words.groupSpeakers))
+            modules += Module(
+                "${words.groupSpeakers} · ${words.together}",
+                "<section data-view=\"$GROUP\">\n" +
+                    "  <div class=\"section-head\"><h2 data-together-title>${escape(words.together)}</h2></div>\n" +
+                    "  <div class=\"grid\" data-joins></div>\n" +
+                    "</section>",
+            )
+            modules += Module(
+                "${words.groupSpeakers} · ${words.volume}",
+                "<section data-view=\"$GROUP\">\n" +
+                    "  <div class=\"section-head\"><h2>${escape(words.volume)}</h2></div>\n" +
+                    "  <div class=\"balance\" data-balance><div class=\"grid\"></div></div>\n" +
+                    "</section>",
+            )
+        }
+        return modules
+    }
+
+    /** The player: the cover, what plays, the keys, the volume and, with more than one speaker, the choice of speaker. */
+    private fun player(plan: Plan, words: Words): String {
+        fun key(classes: String, action: String, label: String, inner: String, pressed: Boolean = false) =
+            "<button class=\"$classes\" data-do=\"$action\" aria-label=\"${escape(label)}\"" + (if (pressed) " aria-pressed=\"false\"" else "") + ">$inner</button>"
+        val choice = if (plan.speakers.size < 2) {
+            ""
+        } else {
+            val rows = plan.speakers.joinToString("\n") { (speaker, name) ->
+                "      <button class=\"tile media\" data-speaker=\"${speaker.entityId}\"><span class=\"art\" aria-hidden=\"true\"><img alt=\"\"></span>" +
+                    "${icon(if (speaker.deviceClass() == "tv") "tv" else "speaker")}<span class=\"text\"><span class=\"name\">${escape(name)}</span>" +
+                    "<span class=\"status\"></span></span>${icon("check", "check")}</button>"
+            }
+            "  <div class=\"sheet\" id=\"$SPEAKERS\" popover>\n" +
+                "    <div class=\"section-head\"><h2>${escape(words.speakers)}</h2><button class=\"round key\" popovertarget=\"$SPEAKERS\" " +
+                "popovertargetaction=\"hide\" aria-label=\"${escape(words.close)}\">${icon("close")}</button></div>\n" +
+                "    <div class=\"grid pick-list\">\n$rows\n    </div>\n" +
+                "  </div>\n"
+        }
+        return "<section class=\"player\" data-view=\"$MEDIA\" data-speakers=\"${plan.speakers.joinToString(" ") { it.first.entityId }}\">\n" +
+            "  <span class=\"art\" aria-hidden=\"true\">${icon("music")}<img alt=\"\"><img alt=\"\"></span>\n" +
+            "  <div class=\"about\"><div class=\"words\"><h2 class=\"title\">${escape(words.nothingPlaying)}</h2><p class=\"artist\"></p></div></div>\n" +
+            "  <div class=\"transport\">\n" +
+            "    ${key("round shuffle", "media_player.shuffle_set", words.shuffle, icon("shuffle"), pressed = true)}\n" +
+            "    ${key("round", "media_player.media_previous_track", words.previous, icon("prev"))}\n" +
+            "    ${key("round main", "media_player.media_play_pause", words.play, RING + icon("play", "when-paused") + icon("pause", "when-playing") + icon("power", "when-off"))}\n" +
+            "    ${key("round", "media_player.media_next_track", words.next, icon("next"))}\n" +
+            "    ${key("round repeat", "media_player.repeat_set", words.repeat, icon("repeat"), pressed = true)}\n" +
+            "  </div>\n" +
+            "  <div class=\"tile meter media wide level\" data-drag=\"volume\" role=\"slider\" aria-label=\"${escape(words.volume)}\">" +
+            "<span class=\"fill\" style=\"--max: 1\"></span>${icon("volume")}<span class=\"text\"><span class=\"name\">${escape(words.volume)}</span>" +
+            "<span class=\"status\"></span></span><span class=\"keys\"><button class=\"round key mute\" aria-label=\"${escape(words.mute)}\" " +
+            "aria-pressed=\"false\">${icon("mute")}</button></span></div>\n" +
+            choice +
+            "</section>"
+    }
+
+    /** A room's view; its lights also show in the view of all lights. */
     private fun room(room: Room, words: Words): List<Module> {
         val contents = room.contents
         val status = room.status()
@@ -155,7 +271,7 @@ object Examples {
             val heading = if (also == null) escape(title) else titles(also to room.name, room.view to title)
             modules += Module("${room.name} · $title", section(views, heading, body, room.name))
         }
-        if (contents.media.isNotEmpty()) part(words.media, MEDIA, contents.mediaParts(words))
+        if (contents.media.isNotEmpty()) part(words.media, null, contents.mediaParts(words))
         if (contents.lights.isNotEmpty() || contents.scenes.isNotEmpty()) {
             part(if (contents.lights.isEmpty()) words.scenes else words.lights, LIGHTS, contents.lightParts(words))
         }
@@ -225,7 +341,8 @@ object Examples {
             ),
             Module(
                 words.miniPlayer,
-                "<aside class=\"mini\" aria-label=\"${escape(words.playback)}\" data-players=\"${ids(plan.players)}\" data-open=\"#$MEDIA\" hidden>\n" +
+                "<aside class=\"mini\" aria-label=\"${escape(words.playback)}\" data-players=\"${ids(plan.players)}\" data-open=\"#$MEDIA\" " +
+                    "data-rest=\"${listOfNotNull(MEDIA, GROUP.takeIf { plan.grouping }).joinToString(" ")}\" hidden>\n" +
                     "  <div class=\"mini-track\"></div>\n" +
                     "  <div class=\"mini-dots\" hidden></div>\n" +
                     "</aside>",
@@ -275,6 +392,23 @@ object Examples {
         val atHome = texts.string(R.string.example_at_home)
         val nobodyHome = texts.string(R.string.example_nobody_home)
         val todoList = texts.string(R.string.example_todo_list)
+        val player = texts.string(R.string.example_player)
+        val group = texts.string(R.string.example_group)
+        val source = texts.string(R.string.example_source)
+        val groupSpeakers = texts.string(R.string.example_group_speakers)
+        val together = texts.string(R.string.example_together)
+        val speakers = texts.string(R.string.example_speakers)
+        val chooseSpeaker = texts.string(R.string.example_choose_speaker)
+        val chooseRooms = texts.string(R.string.example_choose_rooms)
+        val party = texts.string(R.string.example_party)
+        val partyHint = texts.string(R.string.example_party_hint)
+        val dissolve = texts.string(R.string.example_dissolve)
+        val shuffle = texts.string(R.string.example_shuffle)
+        val previous = texts.string(R.string.example_previous)
+        val play = texts.string(R.string.example_play)
+        val next = texts.string(R.string.example_next)
+        val repeat = texts.string(R.string.example_repeat)
+        val mute = texts.string(R.string.example_mute)
     }
 
     /** An area of the home, or the whole home where it has none. */
@@ -449,7 +583,7 @@ object Examples {
     private fun count(entities: List<EntityState>, none: String, unit: String? = null) =
         "<span data-count=\"${ids(entities)}\" data-none=\"${escape(none)}\"" + unit?.let { " data-unit=\"${escape(it)}\"" }.orEmpty() + "></span>"
 
-    private fun icon(name: String) = "<svg class=\"icon\"><use href=\"#$name\"/></svg>"
+    private fun icon(name: String, extra: String = "") = "<svg class=\"icon${if (extra.isEmpty()) "" else " $extra"}\"><use href=\"#$name\"/></svg>"
 
     private fun ids(entities: List<EntityState>) = entities.joinToString(" ") { it.entityId }
 
@@ -468,11 +602,20 @@ object Examples {
     const val FAVORITES = "favorites"
     const val LIGHTS = "lights"
     const val MEDIA = "media"
+    const val GROUP = "group"
     const val MORE = "more"
     const val PEOPLE = "people"
     const val INFO = "info"
     private const val HOME = "home"
     private const val SHEET = "favorites-edit"
+    private const val SPEAKERS = "speakers"
+
+    /** The progress of a title around the large key of the player: a track, two halves that turn in and a round end. */
+    private const val RING = "<span class=\"ring\" aria-hidden=\"true\" hidden><svg viewBox=\"0 0 80 80\"><circle class=\"track\" cx=\"40\" cy=\"40\" " +
+        "r=\"38.75\"/><circle class=\"cap\" cx=\"40\" cy=\"1.25\" r=\"1.25\"/></svg><span class=\"half\"><span class=\"sweep\"><svg viewBox=\"0 0 80 80\">" +
+        "<circle cx=\"40\" cy=\"40\" r=\"38.75\"/></svg></span></span><span class=\"half\"><span class=\"sweep\"><svg viewBox=\"0 0 80 80\"><circle cx=\"40\" " +
+        "cy=\"40\" r=\"38.75\"/></svg></span></span><span class=\"head\"><svg viewBox=\"0 0 80 80\"><circle class=\"cap\" cx=\"40\" cy=\"1.25\" " +
+        "r=\"1.25\"/></svg></span></span>"
     private const val START_FAVORITES = 6
     private const val START_TODOS = 2
     private const val MOST_FACES = 5

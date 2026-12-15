@@ -14,13 +14,18 @@ import java.security.MessageDigest
  * the app only says that a newer one is there.
  */
 object MaluStyle {
-    /** The parts, in the order the library holds them within their kind. */
-    enum class Part(val key: String, val kind: BlockKind, private val file: String, @StringRes val title: Int) {
+    /**
+     * The parts, in the order the library holds them within their kind. The music parts come only with a dashboard that
+     * has players ([music]).
+     */
+    enum class Part(val key: String, val kind: BlockKind, private val file: String, @StringRes val title: Int, val music: Boolean = false) {
         BASICS("style-basics", BlockKind.STYLE, "style-basics.css", R.string.style_part_basics),
         PARTS("style-parts", BlockKind.STYLE, "style-parts.css", R.string.style_part_parts),
         VIEWS("style-views", BlockKind.STYLE, "style-views.css", R.string.style_part_views),
+        MUSIC("style-music", BlockKind.STYLE, "style-music.css", R.string.style_part_music, music = true),
         CORE("script-core", BlockKind.SCRIPT, "script-core.js", R.string.script_part_core),
         SCRIPT_VIEWS("script-views", BlockKind.SCRIPT, "script-views.js", R.string.script_part_views),
+        SCRIPT_MUSIC("script-music", BlockKind.SCRIPT, "script-music.js", R.string.script_part_music, music = true),
         ICONS("icons", BlockKind.MODULE, "icons.html", R.string.example_icons),
         ;
 
@@ -48,12 +53,15 @@ object MaluStyle {
     /** Tells the Malu script apart from the user's own. */
     const val SCRIPT_MARK = "Malu script:"
 
-    /** The Malu style as blocks of a library: its stylesheets and the user's own after them, its scripts and its icons. */
-    fun blocks(texts: Cards.Texts): List<Block> = parts(BlockKind.STYLE, texts) + own(texts) + parts(BlockKind.SCRIPT, texts) +
-        Part.ICONS.block(texts)
+    /**
+     * The Malu style as blocks of a library: its stylesheets and the user's own after them, its scripts and its icons; with
+     * [music] also the parts for the music view.
+     */
+    fun blocks(texts: Cards.Texts, music: Boolean = false): List<Block> = parts(BlockKind.STYLE, texts, music = music) + own(texts) +
+        parts(BlockKind.SCRIPT, texts, music = music) + Part.ICONS.block(texts)
 
-    private fun parts(kind: BlockKind, texts: Cards.Texts, enabled: Boolean = true) =
-        Part.entries.filter { it.kind == kind }.map { it.block(texts, enabled) }
+    private fun parts(kind: BlockKind, texts: Cards.Texts, enabled: Boolean = true, music: Boolean = false) =
+        Part.entries.filter { it.kind == kind && (music || !it.music) }.map { it.block(texts, enabled) }
 
     /** Whether [block] is a part of the Malu style, as [blocks] makes them, or the style from before it came in parts. */
     fun isMalu(block: Block): Boolean = when (block.kind) {
@@ -110,7 +118,7 @@ object MaluStyle {
         "09b8d829fe36da0dcfab274a716109d4298a9899e1f1b0befb7c40f8717167e6", // the last single script
     )
     private val EARLIER_ICONS = setOf(
-        "9429957bc0bb7407c5bfe1e1c610ddbfa7c25f361a31794e437920c0d0f03d9c", // the icons before they were a part
+        "9429957bc0bb7407c5bfe1e1c610ddbfa7c25f361a31794e437920c0d0f03d9c", // the icons before they were a part, without those of the music
     )
 
     /**

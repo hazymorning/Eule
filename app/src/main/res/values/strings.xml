@@ -315,10 +315,12 @@
     <string name="style_part_basics">Malu style · Basics</string>
     <string name="style_part_parts">Malu style · Parts</string>
     <string name="style_part_views">Malu style · Views</string>
+    <string name="style_part_music">Malu style · Music</string>
     <string name="style_own">Your style</string>
     <string name="style_own_hint">Your own rules. They come after the Malu style and win over it. App updates never change this stylesheet. For example, a white page:</string>
     <string name="script_part_core">Malu script · Core</string>
     <string name="script_part_views">Malu script · Views</string>
+    <string name="script_part_music">Malu script · Music</string>
     <string name="block_part_current">Kept current by the app</string>
     <string name="block_part_changed">Changed by you</string>
     <string name="block_update_available">New version available</string>
@@ -367,4 +369,21 @@
     <string name="example_at_home">at home</string>
     <string name="example_nobody_home">Nobody at home</string>
     <string name="example_todo_list">To-do list</string>
+    <string name="example_player">Player</string>
+    <string name="example_group">Group</string>
+    <string name="example_source">Source</string>
+    <string name="example_group_speakers">Group speakers</string>
+    <string name="example_together">Together</string>
+    <string name="example_speakers">Speakers</string>
+    <string name="example_choose_speaker">Choose speaker</string>
+    <string name="example_choose_rooms">Choose rooms</string>
+    <string name="example_party">Party mode</string>
+    <string name="example_party_hint">All speakers together</string>
+    <string name="example_dissolve">Dissolve group</string>
+    <string name="example_shuffle">Shuffle</string>
+    <string name="example_previous">Previous</string>
+    <string name="example_play">Play</string>
+    <string name="example_next">Next</string>
+    <string name="example_repeat">Repeat</string>
+    <string name="example_mute">Mute</string>
 </resources>

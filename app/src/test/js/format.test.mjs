@@ -719,6 +719,79 @@ test("a player's cover loads from Home Assistant, never from an address the play
     "no cover comes through the app");
 });
 
+test("the music player shows only what its speaker can do, and its keys go to the leader of its group", async () => {
+  const speaker = (id, state, features, more = {}) => ({ entity_id: id, state, attributes: { friendly_name: id, supported_features: features, ...more } });
+  // Pause, volume, previous and next; the second also shuffle, repeat and grouping.
+  const plain = 1 | 4 | 16 | 32;
+  const rich = plain | 32768 | 262144 | 524288;
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a><a href="#media" data-view-link="media">Media</a>
+      <section class="player" data-view="media" data-speakers="media_player.hall media_player.den">
+        <span class="art"><svg class="icon"><use href="#music"/></svg><img alt=""><img alt=""></span>
+        <div class="about"><div class="words"><h2 class="title">Nothing playing</h2><p class="artist"></p></div></div>
+        <div class="transport">
+          <button class="round shuffle" data-do="media_player.shuffle_set"></button>
+          <button class="round" data-do="media_player.media_previous_track"></button>
+          <button class="round main" data-do="media_player.media_play_pause"></button>
+          <button class="round" data-do="media_player.media_next_track"></button>
+          <button class="round repeat" data-do="media_player.repeat_set"><svg><use href="#repeat"/></svg></button>
+        </div>
+        <div class="tile meter media wide level" data-drag="volume" role="slider"><span class="fill"></span>
+          <span class="text"><span class="name">Volume</span><span class="status"></span></span>
+          <span class="keys"><button class="round key mute"></button></span></div>
+        <div class="sheet" id="speakers" popover><div class="grid pick-list">
+          <button class="tile media" data-speaker="media_player.hall"><span class="text"><span class="name">Hall</span><span class="status"></span></span></button>
+          <button class="tile media" data-speaker="media_player.den"><span class="text"><span class="name">Den</span><span class="status"></span></span></button>
+        </div></div>
+      </section>`,
+    `<aside class="mini" data-players="media_player.hall media_player.den" data-open="#media" data-rest="media" hidden>
+        <div class="mini-track"></div><div class="mini-dots" hidden></div></aside>`],
+    {
+      states: {
+        "media_player.hall": speaker("media_player.hall", "playing", plain, { media_title: "Song", media_artist: "Band", volume_level: 0.4 }),
+        "media_player.den": speaker("media_player.den", "idle", rich, { volume_level: 0.2 }),
+      },
+    },
+  );
+  const { window } = page;
+  window.location.hash = "#media";
+  await settle();
+  window.eval(style + "\n" + scriptPart("script-music.js"));
+  await wait(60);
+  const key = (action) => page.$(`.player [data-do="media_player.${action}"]`);
+  assert.equal(page.$(".player .title").textContent, "Song", "the speaker that plays shows");
+  assert.equal(page.$(".player .artist").textContent, "Band");
+  assert.ok(key("shuffle_set").classList.contains("away") && key("repeat_set").classList.contains("away"), "no shuffle and no repeat for it");
+  assert.ok(!key("media_next_track").classList.contains("away"));
+  assert.equal(key("media_play_pause").dataset.action, "media_player.media_play_pause");
+  assert.deepEqual(JSON.parse(key("media_play_pause").dataset.params), { entity_id: "media_player.hall" });
+  assert.equal(page.$(".player .level .status").textContent, "40 %");
+  assert.ok(page.$(".mini").hidden, "the mini player rests in the player's own view");
+
+  // The den joins the hall: both name the group, the hall first. The den shows the hall's music, and its keys go there.
+  const both = { group_members: ["media_player.hall", "media_player.den"] };
+  page.push({
+    changed: {
+      "media_player.hall": speaker("media_player.hall", "playing", rich, { media_title: "Song", volume_level: 0.4, shuffle: true, repeat: "one", ...both }),
+      "media_player.den": speaker("media_player.den", "playing", rich, { media_title: "Song", volume_level: 0.2, ...both }),
+    },
+  });
+  page.$('[data-speaker="media_player.den"]').click();
+  await wait(60);
+  assert.deepEqual(JSON.parse(key("media_next_track").dataset.params), { entity_id: "media_player.hall" }, "the leader skips for the group");
+  assert.deepEqual(JSON.parse(key("shuffle_set").dataset.params), { entity_id: "media_player.hall", shuffle: false }, "shuffle turns off what is on");
+  assert.deepEqual(JSON.parse(key("repeat_set").dataset.params), { entity_id: "media_player.hall", repeat: "off" }, "repeat goes on to the next");
+  assert.equal(page.$(".player .repeat use").getAttribute("href"), "#repeat-one");
+  assert.equal(page.$(".player .level .name").textContent, "All", "the volume is that of all");
+  assert.equal(page.$(".player .level .status").textContent, "30 %");
+
+  // Elsewhere, the two share one card in the mini player: the leader's.
+  window.location.hash = "#home";
+  await wait(60);
+  assert.deepEqual([...page.document.querySelectorAll(".mini-card")].map((card) => card.dataset.hold), ["media_player.hall"]);
+  assert.ok(!page.$(".mini-card .group").hidden, "with a link that says they play together");
+});
+
 test("a value in a style stays within its declaration: it adds no property and no rule", async () => {
   const sneaky = "1; position: fixed; inset: 0 } body { background: url(//x.example/b)";
   const page = await dashboard(

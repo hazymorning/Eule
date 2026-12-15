@@ -482,7 +482,8 @@
 
   // The status's text joins all its parts, which may each come from somewhere else.
   function value(element) {
-    element.setAttribute("aria-valuetext", quiet(element.querySelector(".status")?.textContent ?? ""));
+    const text = quiet(element.querySelector(".status")?.textContent ?? "");
+    if (element.getAttribute("aria-valuetext") !== text) element.setAttribute("aria-valuetext", text);
   }
 
   let pending = false;
@@ -579,6 +580,11 @@
     return Math.min(1, fill.offsetWidth / tile.offsetWidth);
   };
 
+  // Other parts of the style add kinds of their own: what they set may be more than one entity (set), or none.
+  const dragAs = (kind, how) => {
+    DRAG[kind] = how;
+  };
+
   function slide(event, last) {
     const share = Math.min(1, Math.max(0, drag.from + (event.clientX - drag.x) / drag.tile.offsetWidth));
     const how = DRAG[drag.tile.dataset.drag];
@@ -589,13 +595,14 @@
     const now = performance.now();
     if (last || now - drag.sent > 250) {
       drag.sent = now;
-      ha.call(how.action, how.data(share), { entity_id: drag.tile.dataset.entity }).catch(() => {});
+      if (how.set) how.set(share, drag.tile, last);
+      else ha.call(how.action, how.data(share), { entity_id: drag.tile.dataset.entity }).catch(() => {});
     }
   }
 
   addEventListener("pointerdown", (event) => {
     const tile = event.target.closest?.("[data-drag]");
-    drag = tile && DRAG[tile.dataset.drag] && valid(tile.dataset.entity) && !editing() && event.isPrimary
+    drag = tile && DRAG[tile.dataset.drag] && (valid(tile.dataset.entity) || DRAG[tile.dataset.drag].set) && !editing() && event.isPrimary
       && !atEdge(event) ? { tile, x: event.clientX, y: event.clientY, from: 0, moving: false, sent: 0 } : null;
   });
   addEventListener("pointermove", (event) => {
@@ -968,11 +975,16 @@
     leaveInfo();
   });
 
+  // Another part of the style may open a card in a view of its own, such as a player in the music view; the first that
+  // takes the card opens it, else the more-info view does.
+  const openers = [];
+  const opens = (act) => openers.push(act);
   document.addEventListener("click", (event) => {
     const source = event.target.closest?.("[data-info]");
     if (!source || editing() || event.defaultPrevented) return;
     event.preventDefault();
-    openInfo(source.closest(".tile, .scene") || source);
+    const card = source.closest(".tile, .scene") || source;
+    if (!openers.some((act) => act(card))) openInfo(card);
   });
 
   // A long press opens the more-info view; the click after it is swallowed.
@@ -1803,6 +1815,7 @@
     }
   }
 
+  const PLAYING = new Set(["playing", "paused"]);
   function progress() {
     for (const bar of all("[data-playback]")) {
       const entity = valid(bar.dataset.playback) ? ha.entity(bar.dataset.playback) : null;
@@ -1827,8 +1840,58 @@
     if (document.querySelector("[data-playback]")) progress();
   }, 1000);
 
-  // A card for each player in data-players that plays or is paused; a tap opens the view in data-open.
-  const PLAYING = new Set(["playing", "paused"]);
+  // The progress of a title as movement rather than ticking: the page works out once where the title stands and how long
+  // it still runs, and the browser carries it on evenly (Web Animations). It is set again only when something really
+  // changes: another title, a pause, a skip or a jump. When Home Assistant only reports in between where the title stands,
+  // and that fits within a second and a half, it simply runs on and does not hop.
+  function timeline(id) {
+    if (!valid(id)) return null;
+    const state = ha.state(id);
+    const duration = number(ha.attr(id, "media_duration"));
+    let position = number(ha.attr(id, "media_position"));
+    if (!(duration > 0) || position === null || !PLAYING.has(state)) return null;
+    const since = Date.parse(ha.attr(id, "media_position_updated_at"));
+    if (state === "playing" && since) position += (Date.now() - since) / 1000;
+    position = Math.min(duration, Math.max(0, position));
+    return { id, duration, done: position / duration, running: state === "playing" };
+  }
+  // holder is what shows or rests (a bar, a ring); moves says what moves how, from one share of the title to another. Only
+  // what is in sight moves (live): a hidden view leaves the phone alone.
+  const runs = new WeakMap();
+  function runProgress(holder, id, moves, live = true) {
+    const line = timeline(id);
+    const run = runs.get(holder);
+    if (holder.hidden !== !line) holder.hidden = !line;
+    if (!line || !live) {
+      run?.animations.forEach((animation) => animation.cancel());
+      runs.delete(holder);
+      return;
+    }
+    if (run && run.id === line.id && run.duration === line.duration && run.running === line.running) {
+      const now = run.running ? run.from + (performance.now() - run.start) / 1000 / run.duration : run.from;
+      if (Math.abs(now - line.done) * line.duration < 1.5) return;
+    }
+    run?.animations.forEach((animation) => animation.cancel());
+    const to = line.running ? 1 : line.done;
+    const timing = { duration: line.running ? (1 - line.done) * line.duration * 1000 : 1, easing: "linear", fill: "forwards" };
+    // Without Web Animations, as in a page that only reads the dashboard, nothing moves.
+    const animations = moves(line.done, to).filter(([element]) => element.animate).map(([element, frames]) => element.animate(frames, timing));
+    runs.set(holder, { id: line.id, duration: line.duration, running: line.running, from: line.done, start: performance.now(), animations });
+  }
+  // The bar of the mini player grows from the left.
+  const barMoves = (bar) => (from, to) => [[bar.firstElementChild, [{ transform: `scaleX(${from})` }, { transform: `scaleX(${to})` }]]];
+
+  // A card for each player in data-players that plays or is paused; a tap opens the view in data-open. Players that play
+  // together in a group share one card, the one of the player that leads them: the first in group_members. In the views
+  // named in data-rest, such as one that shows the player itself, the mini player stays away.
+  const leaderOf = (id) => {
+    const members = ha.attr(id, "group_members");
+    return Array.isArray(members) && members.length > 1 && members.includes(id) && exists(members[0]) ? members[0] : id;
+  };
+  const together = (id) => {
+    const members = ha.attr(leaderOf(id), "group_members");
+    return Array.isArray(members) ? members.filter(exists).length : 1;
+  };
   const whereOf = (id) => all(`[data-entity="${CSS.escape(id)}"]`).map((element) => element.closest("[data-where]")?.dataset.where).find(Boolean) || "";
 
   function lines(id, entity) {
@@ -1846,12 +1909,12 @@
     card.dataset.hold = id;
     const tv = entity?.attributes.device_class === "tv";
     card.innerHTML = `<a class="mini-open" href="${esc(open)}" aria-label="${esc(T.openMedia)}">`
-      + `<span class="cover">${svg(tv ? "tv" : "music")}<img alt=""></span>`
+      + `<span class="cover">${svg(tv ? "tv" : "music")}<img alt=""><span class="group" hidden>${svg("link")}</span></span>`
       + `<span class="text"><span class="name"></span><span class="status"></span></span></a>`
       + (supports(entity, 1) || supports(entity, 16384)
         ? `<button class="main" data-entity="${esc(id)}" data-action="media_player.media_play_pause" aria-label="${esc(T.playPause)}">${svg("play", "when-paused")}${svg("pause", "when-playing")}</button>` : "")
       + (supports(entity, 32) ? `<button class="skip" data-entity="${esc(id)}" data-action="media_player.media_next_track" aria-label="${esc(T.next)}">${svg("next")}</button>` : "")
-      + `<span class="bar" data-playback="${esc(id)}" hidden><span></span></span>`;
+      + `<span class="bar" hidden><span></span></span>`;
     return card;
   }
 
@@ -1864,7 +1927,11 @@
     setText(card.querySelector(".name"), title);
     setText(card.querySelector(".status"), second);
     setPicture(card.querySelector(".cover img"), cover(entity.attributes));
+    const group = card.querySelector(".group");
+    if (group && group.hidden !== together(id) < 2) group.hidden = together(id) < 2;
     card.classList.toggle("active", entity.state === "playing");
+    const bar = card.querySelector(".bar");
+    if (bar) runProgress(bar, id, barMoves(bar));
   }
 
   function players(only) {
@@ -1872,7 +1939,13 @@
     const track = aside?.querySelector(".mini-track");
     const dots = aside?.querySelector(".mini-dots");
     if (!track || !dots) return;
-    const list = listOf(aside.dataset.players).filter((id) => exists(id) && PLAYING.has(ha.state(id)));
+    const resting = String(aside.dataset.rest ?? "").split(/\s+/).includes(html.dataset.view);
+    const leaders = new Map();
+    for (const id of resting ? [] : listOf(aside.dataset.players).filter((each) => exists(each) && PLAYING.has(ha.state(each)))) {
+      const lead = leaderOf(id);
+      if (!leaders.has(lead) || id === lead) leaders.set(lead, id);
+    }
+    const list = [...leaders.values()];
     const keys = list.join(" ");
     // Which dot is lit depends on the cards and the scroll; measured only when they may have changed, since measuring
     // makes the browser lay the page out first.
@@ -1974,7 +2047,7 @@
 
   // The other parts of the style, such as its views, use what this part offers. A part that comes before it waits in
   // window.maluStyle; each one runs as soon as this part is there.
-  const style = Object.freeze({ html, all, editing, valid, exists, domainOf, friendly, listOf, setText, throughApp, onServer, setPicture, LANG, LOCALE, T, decimal, whole, today, day, date, clock, WEATHER, ACTIVE, OPENINGS, PRESENCE, number, temp, percent, word, named, degrees, moment, dayOf, when, ago, left, stamp, lasting, playtime, FORMATS, show, quiet, esc, svg, attributes, live, block, grid, supports, tile, chip, chips, TINTS, clamp, kelvinColor, hsColor, xyColor, colorOf, mix, rgb, SAND, gradient, views, startView, openInfo, later, step, on, names });
+  const style = Object.freeze({ html, all, editing, valid, exists, domainOf, friendly, listOf, setText, throughApp, onServer, setPicture, LANG, LOCALE, T, decimal, whole, today, day, date, clock, WEATHER, ACTIVE, OPENINGS, PRESENCE, number, temp, percent, word, named, degrees, moment, dayOf, when, ago, left, stamp, lasting, playtime, FORMATS, show, quiet, esc, svg, attributes, live, block, grid, supports, tile, chip, chips, TINTS, clamp, kelvinColor, hsColor, xyColor, colorOf, mix, rgb, SAND, gradient, views, startView, openInfo, later, step, on, names, cover, failed, RETRY, dragAs, opens, value, leaderOf, runProgress, PLAYING });
   const waiting = Array.isArray(window.maluStyle) ? window.maluStyle : [];
   window.maluStyle = Object.freeze({ push: (part) => attempt(() => part(style)) });
   waiting.forEach(window.maluStyle.push);
