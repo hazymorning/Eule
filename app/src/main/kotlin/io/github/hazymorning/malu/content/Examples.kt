@@ -194,15 +194,6 @@ object Examples {
                     "</section>",
             )
         }
-        if (plan.speakers.any { it.first.choosesSource() }) {
-            modules += Module(
-                "${words.media} · ${words.source}",
-                "<section class=\"inputs\" data-view=\"$MEDIA\" hidden>\n" +
-                    "  <div class=\"section-head\"><h2>${escape(words.source)}</h2></div>\n" +
-                    "  <div data-inputs></div>\n" +
-                    "</section>",
-            )
-        }
         if (plan.grouping) {
             modules += Module("${words.groupSpeakers} · ${words.header}", head(GROUP, "<p data-together-line></p>", words.groupSpeakers))
             modules += Module(
@@ -225,6 +216,14 @@ object Examples {
 
     /** The player: the cover, what plays, the keys, the volume and, with more than one speaker, the choice of speaker. */
     private fun player(plan: Plan, words: Words): String {
+        // A speaker that chooses its source gets a key beside mute that opens its sources as a small menu above it.
+        val choosing = plan.speakers.any { it.first.choosesSource() }
+        val sourceKey = if (choosing) {
+            "<button class=\"round key source\" popovertarget=\"$SOURCES\" aria-label=\"${escape(words.source)}\" hidden>${icon("source")}</button>"
+        } else {
+            ""
+        }
+        val sources = if (choosing) "  <div class=\"sources\" id=\"$SOURCES\" popover><div data-inputs></div></div>\n" else ""
         fun key(classes: String, action: String, label: String, inner: String, pressed: Boolean = false) =
             "<button class=\"$classes\" data-do=\"$action\" aria-label=\"${escape(label)}\"" + (if (pressed) " aria-pressed=\"false\"" else "") + ">$inner</button>"
         val choice = if (plan.speakers.size < 2) {
@@ -253,8 +252,9 @@ object Examples {
             "  </div>\n" +
             "  <div class=\"tile meter media wide level\" data-drag=\"volume\" role=\"slider\" aria-label=\"${escape(words.volume)}\">" +
             "<span class=\"fill\" style=\"--max: 1\"></span>${icon("volume")}<span class=\"text\"><span class=\"name\">${escape(words.volume)}</span>" +
-            "<span class=\"status\"></span></span><span class=\"keys\"><button class=\"round key mute\" aria-label=\"${escape(words.mute)}\" " +
+            "<span class=\"status\"></span></span><span class=\"keys\">$sourceKey<button class=\"round key mute\" aria-label=\"${escape(words.mute)}\" " +
             "aria-pressed=\"false\">${icon("mute")}</button></span></div>\n" +
+            sources +
             choice +
             "</section>"
     }
@@ -609,6 +609,7 @@ object Examples {
     private const val HOME = "home"
     private const val SHEET = "favorites-edit"
     private const val SPEAKERS = "speakers"
+    private const val SOURCES = "sources"
 
     /** The progress of a title around the large key of the player: a track, two halves that turn in and a round end. */
     private const val RING = "<span class=\"ring\" aria-hidden=\"true\" hidden><svg viewBox=\"0 0 80 80\"><circle class=\"track\" cx=\"40\" cy=\"40\" " +

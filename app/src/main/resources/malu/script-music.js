@@ -5,7 +5,7 @@
 // choice of speaker their names.
 (window.maluStyle ??= []).push((style) => {
   const { html, all, editing, valid, exists, friendly, listOf, setText, throughApp, LANG, word, number, percent, esc, svg,
-    tile, live, show, value, chip, chips, later, step, on, cover, failed, RETRY, dragAs, opens, leaderOf, runProgress } = style;
+    tile, live, show, value, later, step, on, cover, failed, RETRY, dragAs, opens, leaderOf, runProgress } = style;
   const player = document.querySelector(".player[data-speakers]");
   if (!player) return;
 
@@ -22,6 +22,7 @@
       chooseRooms: "Räume wählen", editGroup: (name, n) => `${name}, ${n} Lautsprecher: Gruppe bearbeiten`,
       only: (name) => `Nur ${name}`, togetherWith: (name) => `Zusammen mit ${name}`, joining: "Kommt dazu …",
       leaving: "Geht …", leads: "Gibt den Ton an", along: "Spielt mit", with: (names) => `Mit ${names}`, and: "und",
+      source: "Quelle wählen", sourceNow: (name) => `Quelle wählen, gerade ${name}`,
     },
     en: {
       nothing: "Nothing playing", music: "Music", play: "Play", pause: "Pause", turnOn: "Turn on",
@@ -34,6 +35,7 @@
       edit: "Edit", chooseRooms: "Choose rooms", editGroup: (name, n) => `${name}, ${n} speakers: edit group`,
       only: (name) => `Only ${name}`, togetherWith: (name) => `Together with ${name}`, joining: "Joining …",
       leaving: "Leaving …", leads: "Leads the group", along: "Plays along", with: (names) => `With ${names}`, and: "and",
+      source: "Choose source", sourceNow: (name) => `Choose source, now ${name}`,
     },
   };
   const T = TEXTS[LANG];
@@ -666,28 +668,35 @@
     });
   }
 
-  // The sources of the leader, as chips: the one in use lies lifted. Only for a speaker that can choose one.
+  // The sources of the leader: a key beside the volume opens them as a small menu above it, the one in use with a
+  // check. Only a speaker that can choose one has the key. A choice goes through the runtime, which shows that it waits
+  // and shakes if Home Assistant refuses; the menu closes at once.
   function feeds(now) {
-    const section = document.querySelector(".inputs");
-    const holder = section?.querySelector("[data-inputs]");
+    const key = player.querySelector(".level .source");
+    const menu = key && document.getElementById(key.getAttribute("popovertarget") || "");
+    const holder = menu?.querySelector("[data-inputs]");
     if (!holder) return;
     const list = ha.attr(now.lead, "source_list");
     const found = now.kind === "gone" || !can(now.lead, "source") || !Array.isArray(list)
       ? [] : [...new Set(list.map((source) => String(source ?? "").trim()).filter(Boolean))].slice(0, MOST_SOURCES);
-    const hide = !found.length;
-    if (section.hidden !== hide) section.hidden = hide;
-    const key = `${now.lead}\n${found.join("\n")}`;
-    if (holder.dataset.shown !== key) {
-      holder.dataset.shown = key;
-      holder.innerHTML = chips(found.map((source) => chip({ action: "media_player.select_source", params: { source, entity_id: now.lead }, label: source })));
+    if (key.hidden !== !found.length) key.hidden = !found.length;
+    const shown = `${now.lead}\n${found.join("\n")}`;
+    if (holder.dataset.shown !== shown) {
+      holder.dataset.shown = shown;
+      holder.innerHTML = found.map((source) => `<button class="option"${style.attributes({ "data-action": "media_player.select_source", "data-params": { source, entity_id: now.lead } })}`
+        + ` aria-pressed="false"><span class="label">${esc(source)}</span>${svg("check", "check")}</button>`).join("");
     }
     const current = String(ha.attr(now.lead, "source") ?? "");
-    for (const source of all(".scene", holder)) {
-      const used = source.querySelector(".label")?.textContent === current;
-      source.classList.toggle("on", used);
-      if (source.getAttribute("aria-pressed") !== String(used)) source.setAttribute("aria-pressed", String(used));
-    }
+    for (const option of all(".option", holder)) put(option, "aria-pressed", String(option.querySelector(".label")?.textContent === current));
+    put(key, "aria-label", current && found.includes(current) ? T.sourceNow(current) : T.source);
   }
+  document.addEventListener("click", (event) => {
+    const option = event.target.closest?.(".sources .option");
+    if (!option || editing()) return;
+    const menu = option.closest("[popover]");
+    if (menu?.classList.contains("malu-popover-open")) menu.classList.remove("malu-popover-open");
+    else menu?.hidePopover?.();
+  });
 
   // What a row says about a speaker, in the choice and in the group view: with whom it plays, and what.
   function sayOf(now, id) {

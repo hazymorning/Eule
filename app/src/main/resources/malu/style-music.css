@@ -472,20 +472,85 @@ html:not(.malu-editing) .pick:active {
   color: var(--on);
 }
 
-/* The sources of the speaker, as chips; the one in use lies lifted. Without any, neither they nor their place show. */
-.inputs .scene.on .icon {
-  color: var(--ink);
+/* The group that a speaker does not have takes no place either. */
+.board > .module:has(> .together[hidden]) {
+  display: none;
 }
 
-/* The group and the sources that a speaker does not have take no place either. */
-.board > .module:has(> :is(.inputs, .together)[hidden]) {
-  display: none;
+/*
+ * The sources: a key beside mute opens them as a small menu right above the volume, flush with its right edge, the one
+ * in use with a check. The menu lies on its own surface over the page, so what is in it casts no shadow. Where the page
+ * cannot place it by the volume, it opens in the middle.
+ */
+.sources[popover] {
+  box-sizing: border-box;
+  min-width: 208px;
+  max-width: calc(100vw - 2 * var(--edge));
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--float);
+  color: var(--ink);
+  box-shadow: var(--shadow-float);
+}
+
+.sources[popover]::backdrop {
+  background: transparent;
+}
+
+@supports (position-area: top) {
+  .player .level {
+    anchor-name: --sources;
+  }
+
+  .sources[popover] {
+    position-anchor: --sources;
+    position-area: block-start span-inline-start;
+    inset: auto;
+    margin: 0 0 8px;
+  }
+}
+
+.sources .option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.sources .option .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.sources .option[aria-pressed="true"] {
+  background: var(--off);
+}
+
+.sources .option > .check {
+  color: var(--media);
+  stroke-width: 2.2;
+  visibility: hidden;
+}
+
+.sources .option[aria-pressed="true"] > .check {
+  visibility: visible;
 }
 
 /* On a large screen the player, its group and its sources keep the width of a phone in the middle, like the speaker
    named above them. */
 @media (min-width: 600px) {
-  :is(.player, .together, .inputs) {
+  :is(.player, .together) {
     max-width: 520px;
     width: 100%;
     margin-inline: auto;
