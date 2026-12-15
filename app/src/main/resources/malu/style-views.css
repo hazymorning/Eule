@@ -1,0 +1,608 @@
+/*
+ * Malu style: views. What belongs to one view or one kind of content: the people and the greeting at the top, the rows
+ * of rooms, cameras, the forecast, to-do lists and the more-info view with its player and charts.
+ */
+
+.people {
+  display: flex;
+  align-items: center;
+}
+
+.face {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--avatar);
+  color: var(--avatar-figure);
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  overflow: hidden;
+  transition: filter .3s, opacity .3s;
+}
+
+.face + .face {
+  margin-left: -18px;
+}
+
+/* An overlapped face gets a cutout instead of a ring, and its initial moves into what stays in sight. */
+.face:not(:last-child) {
+  box-sizing: border-box;
+  padding-right: 8px;
+  -webkit-mask-image: radial-gradient(circle at 54px 50%, transparent 27px, #000 27.5px);
+  mask-image: radial-gradient(circle at 54px 50%, transparent 27px, #000 27.5px);
+}
+
+.face.away {
+  filter: grayscale(1);
+  opacity: .5;
+}
+
+.face img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.face img:not([src]) {
+  display: none;
+}
+
+.greeting p {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.greeting h1 {
+  margin-top: 8px;
+  font-size: 34px;
+  line-height: 40px;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+/* Both lines of the climate sentence fit any width; the script shrinks them further where needed. */
+.greeting h1.climate {
+  font-size: min(34px, calc((100vw - 2 * var(--edge)) / 10));
+  line-height: 1.2;
+}
+
+.greeting h1.climate > span {
+  display: block;
+  white-space: nowrap;
+}
+
+.warmth {
+  color: var(--warmth, var(--ink));
+  transition: color .6s;
+}
+
+/* Rows to swipe run across the whole width, with room above and below for the shadow of a card that is on. */
+.rooms, .scenes[data-scenes], .days {
+  display: flex;
+  gap: var(--gap);
+  margin: -4px calc(var(--edge) * -1) -20px;
+  padding: 4px var(--edge) 20px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-left: var(--edge);
+  scrollbar-width: none;
+}
+
+:is(.rooms, .scenes[data-scenes], .days)::-webkit-scrollbar {
+  display: none;
+}
+
+/* The script sets .on while the room's count is above zero. */
+.room {
+  display: block;
+  flex: none;
+  width: 156px;
+  border-radius: var(--radius);
+  background: var(--off);
+  overflow: hidden;
+  scroll-snap-align: start;
+}
+
+.room.on {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.room .picture {
+  display: block;
+  position: relative;
+  height: 104px;
+  background: var(--tone, var(--room-1));
+  overflow: hidden;
+}
+
+.room .picture img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.room .picture img:not([src]) {
+  display: none;
+}
+
+@media (prefers-color-scheme: dark) {
+  .room .picture img {
+    filter: brightness(.6) saturate(.85);
+  }
+}
+
+@media (prefers-color-scheme: light) {
+  .room .picture img {
+    filter: brightness(.84) saturate(.9);
+  }
+}
+
+.room .text {
+  display: block;
+  padding: 12px 14px 14px;
+}
+
+.camera {
+  display: block;
+  border-radius: var(--radius);
+  background: var(--off);
+  overflow: hidden;
+}
+
+.camera img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+
+.camera img:not([src]) {
+  visibility: hidden;
+}
+
+.camera figcaption {
+  padding: 12px 16px 14px;
+}
+
+.camera + .camera {
+  margin-top: var(--gap);
+}
+
+/* Until the forecast is known, and where the weather has none, neither the row nor its title shows. */
+h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
+  display: none;
+}
+
+/* Part of the next card always shows at the edge, so that the row asks to be swiped. */
+.day {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  width: max(104px, calc((100vw - var(--edge)) / 3.4 - var(--gap)));
+  padding: 16px 16px 18px;
+  border-radius: var(--radius);
+  background: var(--off);
+  scroll-snap-align: start;
+}
+
+@media (max-width: 389px) {
+  .day {
+    width: max(104px, calc((100vw - var(--edge)) / 2.75 - var(--gap)));
+  }
+}
+
+.day .label {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.day > .icon {
+  width: 28px;
+  height: 28px;
+  margin: 14px 0 12px;
+  color: var(--ink-muted);
+}
+
+.day .temps {
+  display: flex;
+  gap: 8px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 600;
+}
+
+.day .temps span + span {
+  color: var(--ink-muted);
+  font-weight: 500;
+}
+
+.day .facts {
+  display: grid;
+  gap: 8px;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.day .facts > span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.day .facts .icon {
+  width: 16px;
+  height: 16px;
+  stroke-width: 2;
+}
+
+.todo {
+  display: grid;
+  gap: var(--gap);
+}
+
+/* Flex rather than grid, so that a row folding away takes its gap along */
+.todo-open, .todo-done {
+  display: flex;
+  flex-direction: column;
+  gap: var(--gap);
+}
+
+.todo-done:empty {
+  display: none;
+}
+
+.todo-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  box-sizing: border-box;
+  min-height: 56px;
+  padding: 4px 20px 4px 4px;
+  border-radius: var(--radius);
+  background: var(--off);
+}
+
+.todo-item .name {
+  padding: 14px 0;
+  font-weight: 500;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  transition: color .2s;
+}
+
+.todo-item .check {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.todo-item .check .icon {
+  box-sizing: border-box;
+  width: 28px;
+  height: 28px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--raised);
+  color: transparent;
+  stroke-width: 2.4;
+  transition: background-color .2s, color .2s;
+}
+
+.todo-item.done .check .icon {
+  background: var(--life);
+  color: var(--on);
+}
+
+.todo-item.done .name {
+  color: var(--ink-muted);
+  text-decoration: line-through;
+}
+
+.todo-done .todo-item.done {
+  opacity: .6;
+}
+
+.todo-done h3 {
+  margin: 16px 0 0;
+}
+
+.todo-more {
+  min-height: 56px;
+  padding: 0 20px 0 64px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  text-align: left;
+}
+
+/* The add field's icon lines up with the checks, its text with the items. */
+.todo .search {
+  gap: 24px;
+  margin: 0;
+  padding-left: 16px;
+}
+
+.info, .info-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 32px;
+  min-width: 0;
+}
+
+.info .hint, .todo .hint {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Keys or a hint below a tile follow with some air. */
+.info .block > :not(.section-head) + :is(.scenes, .hint) {
+  margin-top: 16px;
+}
+
+.now {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  min-width: 0;
+}
+
+.now .cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 104px;
+  height: 104px;
+  border-radius: 20px;
+  background: var(--off);
+  color: var(--ink-muted);
+  overflow: hidden;
+}
+
+.now .cover .icon {
+  width: 32px;
+  height: 32px;
+}
+
+.now .cover img, .portrait img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+:is(.now .cover, .portrait, .mini .cover) img:not([src]) {
+  display: none;
+}
+
+.now .text {
+  min-width: 0;
+}
+
+.now .title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+
+.now .status {
+  margin-top: 6px;
+  white-space: normal;
+}
+
+.transport {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 28px;
+  margin-top: 28px;
+}
+
+.transport .round {
+  width: 56px;
+  height: 56px;
+  color: var(--ink);
+}
+
+.transport .round.main {
+  width: 72px;
+  height: 72px;
+  background: var(--media);
+  color: var(--on);
+}
+
+
+.transport .main .icon {
+  fill: currentColor;
+  stroke: none;
+}
+
+.transport .main .icon {
+  width: 28px;
+  height: 28px;
+}
+
+.progress {
+  height: 4px;
+  margin-top: 28px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.progress span {
+  display: block;
+  width: calc(var(--done, 0) * 100%);
+  height: 100%;
+  background: var(--media);
+}
+
+.times {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 8px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.portrait {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  background: var(--avatar);
+  color: var(--avatar-figure);
+  font-size: 40px;
+  font-weight: 600;
+  overflow: hidden;
+}
+
+.chart {
+  padding: 18px 18px 14px;
+  border-radius: var(--radius);
+  background: var(--off);
+}
+
+/* A long value gets the whole width and the span moves below it. */
+.chart .head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+}
+
+.chart .value {
+  min-width: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  overflow-wrap: break-word;
+}
+
+.chart .range {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.chart svg {
+  display: block;
+  width: 100%;
+  height: 96px;
+  margin-top: 16px;
+  overflow: visible;
+}
+
+.chart .line {
+  fill: none;
+  stroke: var(--tint, var(--media));
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.chart .area {
+  fill: var(--tint, var(--media));
+  opacity: .12;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Under the light neutral line the area stays fainter, so that the mini player still stands out above it */
+  .chart.media .area {
+    opacity: .07;
+  }
+}
+
+.chart .band {
+  height: 14px;
+  margin-top: 16px;
+  border-radius: 7px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.chart .band svg {
+  height: 14px;
+  margin: 0;
+}
+
+.chart .band rect {
+  fill: var(--tint, var(--media));
+}
+
+.chart .axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 10px;
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.chart .changes {
+  margin-top: 14px;
+  font-size: 13px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Large screens */
+@media (min-width: 600px) {
+
+  .day {
+    width: 120px;
+  }
+
+  /* Lists, pictures, charts and the more-info view keep a readable width, where tiles and rows fill the screen. */
+  :is(.todo, .camera, .chart),
+  .info {
+    max-width: 720px;
+  }
+
+  /* In that width the more-info view lays its tiles out as on a phone. */
+  .info .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

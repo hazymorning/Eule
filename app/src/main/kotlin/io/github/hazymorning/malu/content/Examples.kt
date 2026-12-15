@@ -22,10 +22,8 @@ object Examples {
         val plan = Plan(catalog, rooms, home?.takeIf { it.isNotBlank() } ?: texts.string(R.string.example_home))
         val modules = start(plan, words) + favorites(plan, words) + heads(plan, words) +
             plan.rooms.flatMap { room(it, words) } + more(plan, words) + fixed(plan, words)
-        return listOf(
-            Block(kind = BlockKind.STYLE, name = texts.string(R.string.example_style), content = MaluStyle.STYLESHEET),
-            Block(kind = BlockKind.SCRIPT, name = texts.string(R.string.example_script), content = MaluStyle.SCRIPT),
-        ) + modules.map { Block(kind = BlockKind.MODULE, name = it.name, content = it.content) }
+        // The style's stylesheets, the user's own and its scripts, then the icons first among the modules.
+        return MaluStyle.blocks(texts) + modules.map { Block(kind = BlockKind.MODULE, name = it.name, content = it.content) }
     }
 
     private class Module(val name: String, val content: String)
@@ -76,7 +74,7 @@ object Examples {
     }
 
     private fun start(plan: Plan, words: Words): List<Module> {
-        val modules = mutableListOf(Module(words.icons, MaluStyle.ICONS))
+        val modules = mutableListOf<Module>()
         // The page's first link names its start view.
         modules += Module(
             words.back,
@@ -237,7 +235,6 @@ object Examples {
     }
 
     private class Words(texts: Cards.Texts) {
-        val icons = texts.string(R.string.example_icons)
         val back = texts.string(R.string.example_back)
         val top = texts.string(R.string.example_top)
         val greeting = texts.string(R.string.example_greeting)

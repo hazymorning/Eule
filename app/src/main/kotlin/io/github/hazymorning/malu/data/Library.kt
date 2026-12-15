@@ -23,6 +23,10 @@ data class Block(
     val name: String,
     val content: String,
     val enabled: Boolean = true,
+    /** The part of the Malu style the app made this block as, such as "style-parts"; null for one of the user's own. */
+    val part: String? = null,
+    /** The SHA-256 of the text the app last gave the part: while the block still holds that text, the user left it as it is. */
+    val base: String? = null,
 )
 
 /** Everything the user built; the order within each kind is the order on the dashboard. */

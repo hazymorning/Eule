@@ -90,7 +90,8 @@ class SettingsThemeTest {
 
     @Test
     fun theMaluTonesAreTheOnesItsStylesheetGivesTheApp() {
-        val css = MaluStyle.STYLESHEET
+        // The tones live in the style's basics, light first, then the dark ones.
+        val css = MaluStyle.Part.BASICS.content
         val night = css.substring(css.indexOf("@media (prefers-color-scheme: dark)"))
         val day = css.substring(0, css.indexOf("@media"))
         // The app reads the --malu- properties; each names one of the stylesheet's own.

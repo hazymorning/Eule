@@ -308,7 +308,10 @@ class ExamplesTest {
     fun aHomeWithFewEntitiesStillHasAllItNeeds() {
         val lamp = entity("light.lamp", "off", "friendly_name" to "Lamp", "supported_color_modes" to listOf("brightness"))
         val blocks = Examples.create(english, Catalog(listOf(lamp)), Rooms.NONE, null)
-        assertEquals(listOf("Malu style", "Malu script"), blocks.filter { it.kind != BlockKind.MODULE }.map { it.name })
+        assertEquals(
+            listOf("Malu style · Basics", "Malu style · Parts", "Malu style · Views", "Your style", "Malu script · Core", "Malu script · Views"),
+            blocks.filter { it.kind != BlockKind.MODULE }.map { it.name },
+        )
         assertEquals(
             listOf("Malu icons", "Back", "Greeting", "Rooms", "Favorites · Header", "Favorites", "Lights · Header", "Home · Header", "Home · Lights", "More info", "Menu"),
             modules(blocks).map { it.name },
@@ -326,12 +329,26 @@ class ExamplesTest {
     @Test
     fun theStyleAndItsScriptNameNoEntityOfTheirOwn() {
         // Only actions and the script's own malu.* storage keys may look like entity IDs.
-        val named = Regex(""""([a-z_]+)\.([a-z0-9_]+)"""").findAll(MaluStyle.SCRIPT + MaluStyle.STYLESHEET).map { it.groupValues }.toList()
+        val text = MaluStyle.Part.entries.joinToString("\n") { it.content }
+        val named = Regex(""""([a-z_]+)\.([a-z0-9_]+)"""").findAll(text).map { it.groupValues }.toList()
         assertTrue(named.isNotEmpty())
         val strays = named.filter { (_, domain, name) -> domain != "malu" && name !in actions }.map { it[0] }
         assertTrue("entities named by the style itself: $strays", strays.isEmpty())
-        assertTrue(MaluStyle.STYLESHEET.startsWith("/*\n * ${MaluStyle.MARK}"))
-        assertTrue(MaluStyle.SCRIPT.startsWith("// Malu script:"))
+        for (part in MaluStyle.Part.entries) {
+            when (part.kind) {
+                BlockKind.STYLE -> assertTrue(part.key, part.content.startsWith("/*\n * ${MaluStyle.MARK}"))
+                BlockKind.SCRIPT -> assertTrue(part.key, part.content.startsWith("// ${MaluStyle.SCRIPT_MARK}"))
+                BlockKind.MODULE -> assertTrue(part.key, MaluStyle.isSprite(part.content))
+            }
+        }
+    }
+
+    @Test
+    fun theDashboardBringsTheStyleInPartsAndTheUsersOwnStylesheet() {
+        val blocks = Examples.create(english, catalog, registry, "Our Home")
+        assertEquals(MaluStyle.blocks(english).map { it.part }, blocks.filter { it.part != null }.map { it.part })
+        assertEquals("the icons come first among the modules", "icons", blocks.first { it.kind == BlockKind.MODULE }.part)
+        assertEquals(listOf("Malu style · Basics", "Malu style · Parts", "Malu style · Views", "Your style"), blocks.filter { it.kind == BlockKind.STYLE }.map { it.name })
     }
 
     @Test

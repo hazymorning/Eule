@@ -1,0 +1,127 @@
+/*
+ * Malu style: basics. The colors, the type, the spacing, the corners and the shadows of the default dashboard, in
+ * light and in dark, as variables that the other parts of the style read: the place to change how it looks.
+ */
+
+/* Cabin © The Cabin Project Authors, under the SIL Open Font License 1.1; Latin, 400 to 700, served by the app. */
+@font-face {
+  font-family: Cabin;
+  font-weight: 400 700;
+  src: url("/_malu/cabin.woff2") format("woff2");
+}
+
+:root {
+  --page: #F7F5F1;
+  --ink: #1F1D1A;
+  --ink-muted: #66615A;
+  --accent: #94701F;
+  --on-accent: #FFFFFF;
+  --on: #FFFFFF;
+  --off: #EFEAE2;
+  /* The surface of the mini player */
+  --float: #FFFFFF;
+  /* Keys on an active tile; at night lighter than the mini player */
+  --raised: #FFFFFF;
+  --lamp: var(--accent);
+  --media: #47433D;
+  --air: #4B7B96;
+  --heat: #A5563F;
+  --life: #5E7E54;
+  --menu: #ECE7DE;
+  --avatar: #E4DCCD;
+  --avatar-figure: #9C8C72;
+  --track: rgb(31 29 26 / .1);
+  --scrim: rgb(31 29 26 / .32);
+  --shadow-on: 0 1px 2px rgb(31 29 26 / .05), 0 6px 16px rgb(31 29 26 / .07);
+  --shadow-float: 0 2px 6px rgb(31 29 26 / .05), 0 12px 28px rgb(31 29 26 / .1);
+  --shadow-menu: 0 -1px 2px rgb(90 74 50 / .045), 0 -8px 16px -8px rgb(90 74 50 / .1);
+  --shadow-rail: 1px 0 2px rgb(90 74 50 / .045), 8px 0 16px -8px rgb(90 74 50 / .1);
+  --shadow-dot: 0 1px 3px rgb(31 29 26 / .16);
+  /* Press feedback where reduced motion is preferred */
+  --press-tone: brightness(.96);
+  /* Temperature colors of the greeting, picked by name in the script */
+  --temp-cold: #4B7897;
+  --temp-mild: #5B8250;
+  --temp-warm: #A0782A;
+  --temp-hot: #AE5A3A;
+  /* Tones for rooms without a picture, picked by number in the markup */
+  --room-1: #E7E0D3;
+  --room-2: #E8DDD6;
+  --room-3: #DFE2D8;
+  --room-4: #DADFE0;
+  --room-5: #E9E1C9;
+  --room-6: #E0DBE2;
+  --radius: 24px;
+  --edge: 24px;
+  --gap: 12px;
+}
+
+/* Read by the app to give its own screens the dashboard's colors and corners */
+:root {
+  --malu-page: var(--page);
+  --malu-surface: var(--off);
+  --malu-raised: var(--on);
+  --malu-ink: var(--ink);
+  --malu-ink-muted: var(--ink-muted);
+  --malu-radius: var(--radius);
+}
+
+/* Narrow phones: less edge, so that the names in the tiles fit */
+@media (max-width: 389px) {
+  :root {
+    --edge: 20px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1A1918;
+    --ink: #E4DFD8;
+    --ink-muted: #9C968D;
+    --accent: #CDAE6E;
+    --on-accent: #1A1918;
+    --on: #312E2A;
+    --off: #252422;
+    --float: #3D3934;
+    --raised: #47433D;
+    --media: #E6E0D7;
+    --air: #93B6C9;
+    --heat: #D9967F;
+    --life: #A5C099;
+    --menu: #201F1D;
+    --avatar: #3A3631;
+    --avatar-figure: #9C9282;
+    --track: rgb(255 255 255 / .12);
+    --scrim: rgb(0 0 0 / .5);
+    --shadow-on: none;
+    --shadow-float: none;
+    --shadow-menu: none;
+    --shadow-rail: none;
+    --shadow-dot: none;
+    --press-tone: brightness(1.12);
+    --temp-cold: #8FB2CA;
+    --temp-mild: #A8C59A;
+    --temp-warm: #D5B46E;
+    --temp-hot: #DE9877;
+    --room-1: #38332C;
+    --room-2: #3A322E;
+    --room-3: #31352F;
+    --room-4: #2F3436;
+    --room-5: #3A3629;
+    --room-6: #35313A;
+  }
+}
+
+/* Large screens: a rail for the menu, and more room between the tiles and at the edges */
+@media (min-width: 600px) {
+  :root {
+    --rail: 96px;
+    --gap: 16px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --edge: 32px;
+  }
+}

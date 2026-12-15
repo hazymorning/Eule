@@ -305,9 +305,14 @@
     <string name="examples_confirm">Laden</string>
     <string name="examples_done">Malu-Dashboard geladen</string>
     <string name="examples_failed">Dafür muss Malu verbunden sein</string>
-    <string name="example_style">Malu-Stil</string>
-    <string name="example_script">Malu-Skript</string>
     <string name="example_icons">Malu-Icons</string>
+    <string name="style_part_basics">Malu-Stil · Grundlagen</string>
+    <string name="style_part_parts">Malu-Stil · Bausteine</string>
+    <string name="style_part_views">Malu-Stil · Ansichten</string>
+    <string name="style_own">Eigener Stil</string>
+    <string name="style_own_hint">Eigene Regeln. Sie kommen nach dem Malu-Stil und haben Vorrang. App-Updates ändern dieses Stylesheet nie. Zum Beispiel eine weiße Seite:</string>
+    <string name="script_part_core">Malu-Skript · Kern</string>
+    <string name="script_part_views">Malu-Skript · Ansichten</string>
     <string name="example_home">Zuhause</string>
     <string name="example_back">Zurück</string>
     <string name="example_top">Kopfzeile</string>

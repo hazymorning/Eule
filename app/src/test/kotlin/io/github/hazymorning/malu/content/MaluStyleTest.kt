@@ -1,35 +1,110 @@
 package io.github.hazymorning.malu.content
 
+import io.github.hazymorning.malu.content.MaluStyle.Part
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.Library
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class MaluStyleTest {
     private val texts = Cards.Texts { "name $it" }
 
+    // The single stylesheet and script as the last release before the parts wrote them into libraries.
+    private fun before(name: String) = checkNotNull(javaClass.classLoader?.getResourceAsStream("malu-before-parts/$name")).use { it.readBytes().decodeToString() }
+
+    private fun part(part: Part, content: String = part.content, base: String? = MaluStyle.sha256(content)) =
+        Block(kind = part.kind, name = "mine", content = content, part = part.key, base = base)
+
+    @Test
+    fun theStyleComesInPartsWithTheUsersOwnStylesheetAfterThem() {
+        val blocks = MaluStyle.blocks(texts)
+        assertEquals(
+            listOf("style-basics", "style-parts", "style-views", MaluStyle.OWN, "script-core", "script-views", "icons"),
+            blocks.map { it.part },
+        )
+        for (block in blocks.filter { it.part != MaluStyle.OWN }) {
+            assertTrue(block.part, MaluStyle.isMalu(block))
+            assertEquals(MaluStyle.sha256(block.content), block.base)
+            assertFalse(MaluStyle.changed(block))
+        }
+        val own = blocks.single { it.part == MaluStyle.OWN }
+        assertFalse("the user's own stylesheet is not the Malu style", MaluStyle.isMalu(own))
+        assertNull("nor is it ever updated", own.base)
+    }
+
     @Test
     fun theCurrentStyleStaysAsItIs() {
-        assertNull(MaluStyle.renewal(MaluStyle.STYLESHEET))
-        assertNull(MaluStyle.renewal(MaluStyle.SCRIPT))
+        val library = Library(MaluStyle.blocks(texts))
+        assertSame(library, MaluStyle.renewed(library, texts))
     }
 
     @Test
-    fun aChangedCopyIsTheUsersOwn() {
-        assertNull(MaluStyle.renewal(MaluStyle.SCRIPT + "\n// mine"))
-        assertNull(MaluStyle.renewal(MaluStyle.STYLESHEET.replace("#F7F5F1", "#FFFFFF")))
+    fun aPartTheUserLeftAsItWasGetsTheCurrentRelease() {
+        val earlier = part(Part.PARTS, content = ".tile { color: red }")
+        val renewed = MaluStyle.renewed(Library(listOf(earlier)), texts).blocks.single()
+        assertEquals(earlier.id, renewed.id)
+        assertEquals(Part.PARTS.content, renewed.content)
+        assertEquals(Part.PARTS.hash, renewed.base)
+        assertEquals("mine", renewed.name)
     }
 
     @Test
-    fun theStyleComesAsItsStylesheetScriptAndIcons() {
-        val blocks = MaluStyle.blocks(texts)
-        assertEquals(listOf(BlockKind.STYLE, BlockKind.SCRIPT, BlockKind.MODULE), blocks.map { it.kind })
-        assertEquals(listOf(MaluStyle.STYLESHEET, MaluStyle.SCRIPT, MaluStyle.ICONS), blocks.map { it.content })
-        assertTrue(blocks.all(MaluStyle::isMalu))
+    fun aPartTheUserChangedStaysTheirsAndSaysThatANewerOneIsThere() {
+        val changed = part(Part.BASICS, content = ":root { --page: #FFFFFF; }", base = MaluStyle.sha256(":root { --page: #F7F5F1; }"))
+        val library = Library(listOf(changed))
+        assertSame(library, MaluStyle.renewed(library, texts))
+        assertTrue(MaluStyle.changed(changed))
+        assertEquals(Part.BASICS.content, MaluStyle.update(changed))
+
+        val taken = MaluStyle.taken(changed)
+        assertEquals(Part.BASICS.content, taken.content)
+        assertFalse(MaluStyle.changed(taken))
+        assertNull(MaluStyle.update(taken))
+
+        val kept = MaluStyle.kept(changed)
+        assertEquals(changed.content, kept.content)
+        assertNull("kept, the notice goes until the next release", MaluStyle.update(kept))
+        assertSame(Library(listOf(kept)).let { MaluStyle.renewed(it, texts) }.blocks.single().content, kept.content)
+    }
+
+    @Test
+    fun aChangeOnTopOfTheCurrentReleaseAsksNothing() {
+        val changed = part(Part.CORE, content = Part.CORE.content + "\n// mine", base = Part.CORE.hash)
+        assertTrue(MaluStyle.changed(changed))
+        assertNull(MaluStyle.update(changed))
+    }
+
+    @Test
+    fun theStyleFromBeforeThePartsBecomesThemInItsPlace() {
+        val mine = Block(kind = BlockKind.MODULE, name = "Card", content = "<div class=\"card\"></div>")
+        val style = Block(kind = BlockKind.STYLE, name = "Malu style", content = before("style.css"))
+        val script = Block(kind = BlockKind.SCRIPT, name = "Malu script", content = before("script.js"), enabled = false)
+        val icons = Block(kind = BlockKind.MODULE, name = "Malu icons", content = Part.ICONS.content)
+        val renewed = MaluStyle.renewed(Library(listOf(style, mine, script, icons)), texts).blocks
+        assertEquals(
+            listOf("style-basics", "style-parts", "style-views", MaluStyle.OWN, null, "script-core", "script-views", "icons"),
+            renewed.map { it.part },
+        )
+        assertEquals(Part.entries.map { it.content }, renewed.filter { it.part != null && it.part != MaluStyle.OWN }.let { list ->
+            listOf(list[0], list[1], list[2], list[3], list[4], list[5]).map { it.content }
+        })
+        assertTrue("a script that was off is off in parts too", renewed.filter { it.kind == BlockKind.SCRIPT }.none { it.enabled })
+        assertEquals("the icons keep their block", icons.id, renewed.last().id)
+        assertSame(mine, renewed[4])
+    }
+
+    @Test
+    fun aChangedStyleFromBeforeThePartsIsTheUsersOwn() {
+        val style = Block(kind = BlockKind.STYLE, name = "Malu style", content = before("style.css").replace("#F7F5F1", "#FFFFFF"))
+        val script = Block(kind = BlockKind.SCRIPT, name = "Malu script", content = before("script.js") + "\n// mine")
+        val library = Library(listOf(style, script))
+        assertSame(library, MaluStyle.renewed(library, texts))
+        assertTrue(MaluStyle.isMalu(style) && MaluStyle.isMalu(script))
     }
 
     @Test
@@ -37,39 +112,46 @@ class MaluStyleTest {
         assertFalse(MaluStyle.isMalu(Block(kind = BlockKind.STYLE, name = "Mine", content = "body { margin: 0 }")))
         assertFalse(MaluStyle.isMalu(Block(kind = BlockKind.SCRIPT, name = "Mine", content = "console.log(1)")))
         assertFalse(MaluStyle.isMalu(Block(kind = BlockKind.MODULE, name = "Card", content = "<div class=\"card\"></div>")))
+        assertNull(MaluStyle.update(Block(kind = BlockKind.STYLE, name = "Mine", content = "body { margin: 0 }")))
     }
 
     @Test
     fun theStyleComesWholeIntoAnEmptyLibrary() {
         val library = Library().withMaluStyle(MaluStyle.blocks(texts))
-        assertEquals(listOf(BlockKind.STYLE, BlockKind.SCRIPT, BlockKind.MODULE), library.blocks.map { it.kind })
+        assertEquals(MaluStyle.blocks(texts).map { it.part }, library.blocks.map { it.part })
         assertTrue(library.blocks.all { it.enabled })
     }
 
     @Test
     fun aPartThatIsThereIsNeverAddedTwice() {
-        val (_, script, icons) = MaluStyle.blocks(texts)
-        val library = Library(listOf(script, icons)).withMaluStyle(MaluStyle.blocks(texts))
-        assertEquals(1, library.of(BlockKind.SCRIPT).size)
-        assertEquals(1, library.of(BlockKind.MODULE).size)
-        assertEquals(script.id, library.of(BlockKind.SCRIPT).single().id)
-        assertEquals(MaluStyle.STYLESHEET, library.of(BlockKind.STYLE).single().content)
+        val parts = MaluStyle.blocks(texts)
+        val core = parts.single { it.part == "script-core" }
+        val library = Library(listOf(core)).withMaluStyle(MaluStyle.blocks(texts))
+        assertEquals(listOf(core.id), library.blocks.filter { it.part == "script-core" }.map { it.id })
+        assertEquals(parts.size, library.blocks.size)
     }
 
     @Test
     fun aPartThatIsOffGoesOnInsteadOfAgain() {
-        val (style, script, icons) = MaluStyle.blocks(texts)
-        val off = Library(listOf(style.copy(enabled = false), script.copy(enabled = false), icons))
+        val off = Library(MaluStyle.blocks(texts).map { it.copy(enabled = false) })
         val library = off.withMaluStyle(MaluStyle.blocks(texts))
         assertEquals(off.blocks.map { it.id }, library.blocks.map { it.id })
         assertTrue(library.blocks.all { it.enabled })
     }
 
     @Test
+    fun theStyleFromBeforeThePartsStandsInForThem() {
+        val style = Block(kind = BlockKind.STYLE, name = "Malu style", content = before("style.css").replace("#F7F5F1", "#FFFFFF"))
+        val library = Library(listOf(style)).withMaluStyle(MaluStyle.blocks(texts))
+        assertEquals("no parts and no own stylesheet beside it", listOf(style.id), library.of(BlockKind.STYLE).map { it.id })
+        assertEquals(2, library.of(BlockKind.SCRIPT).size)
+    }
+
+    @Test
     fun theUsersOwnScriptDoesNotStandInForTheStyles() {
         val mine = Block(kind = BlockKind.SCRIPT, name = "Mine", content = "console.log(1)")
         val library = Library(listOf(mine)).withMaluStyle(MaluStyle.blocks(texts))
-        assertEquals(2, library.of(BlockKind.SCRIPT).size)
+        assertEquals(3, library.of(BlockKind.SCRIPT).size)
         assertTrue(library.of(BlockKind.SCRIPT).any(MaluStyle::isMalu))
     }
 
@@ -78,7 +160,7 @@ class MaluStyleTest {
         val card = Block(kind = BlockKind.MODULE, name = "Card", content = "<div class=\"card\"></div>")
         val hidden = Block(kind = BlockKind.MODULE, name = "Hidden", content = "<p>off</p>", enabled = false)
         val library = Library(MaluStyle.blocks(texts) + hidden)
-        assertTrue(MaluStyle.isSprite(MaluStyle.ICONS))
+        assertTrue(MaluStyle.isSprite(Part.ICONS.content))
         assertFalse(MaluStyle.isSprite(card.content))
         assertEquals(emptyList<Block>(), library.cards())
         assertEquals(listOf(card), Library(library.blocks + card).cards())

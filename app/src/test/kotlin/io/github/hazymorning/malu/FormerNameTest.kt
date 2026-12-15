@@ -51,7 +51,7 @@ class FormerNameTest {
     fun entitiesAndOtherWordsStayAsTheyAre() {
         val text = "sensor.${old}_room light.${old}oral ${old}y \"${old}\" ${title}oral"
         assertSame(text, FormerName.rename(text))
-        assertSame(MaluStyle.STYLESHEET, FormerName.rename(MaluStyle.STYLESHEET))
+        for (part in MaluStyle.Part.entries) assertSame(part.content, FormerName.rename(part.content))
     }
 
     @Test

@@ -4,7 +4,9 @@ import { readFileSync } from "node:fs";
 import { JSDOM, requestInterceptor } from "jsdom";
 
 const runtime = readFileSync(new URL("../../main/assets/web/runtime.js", import.meta.url), "utf8");
-const style = readFileSync(new URL("../../main/resources/malu/script.js", import.meta.url), "utf8");
+// The Malu script comes in parts, in the order the library has them; together they behave as one.
+const scriptPart = (part) => readFileSync(new URL(`../../main/resources/malu/${part}`, import.meta.url), "utf8");
+const style = ["script-core.js", "script-views.js"].map(scriptPart).join("\n");
 
 function light(state, brightness) {
   return { entity_id: "light.kitchen", state, attributes: { brightness, friendly_name: "Kitchen" } };
@@ -509,6 +511,56 @@ test("what the more-info view puts together from a card never becomes a placehol
     }
     assert.ok(!page.needed().includes("lock.door"), "no other entity is read");
   }
+});
+
+test("the parts of the Malu script work in either order: a part that comes before the core waits for it", async () => {
+  for (const order of [["script-core.js", "script-views.js"], ["script-views.js", "script-core.js"]]) {
+    const page = await dashboard(
+      [`<header class="greeting"><p data-today="calendar.none"></p></header>
+        <div class="grid"><button class="tile" id="lamp" data-entity="light.desk"><span class="status"><span data-show="light.desk light"></span></span></button></div>`],
+      { states: { "light.desk": { entity_id: "light.desk", state: "on", attributes: { brightness: 255 } } } },
+    );
+    for (const part of order) page.window.eval(scriptPart(part));
+    await wait(60);
+    assert.equal(page.$("#lamp .status").textContent, "100 %", `the core draws the values, ${order.join(" then ")}`);
+    assert.ok(page.$("[data-today]").textContent.length > 0, `the views write the day, ${order.join(" then ")}`);
+  }
+});
+
+test("a change from Home Assistant draws again what shows that entity, and what was never drawn", async () => {
+  const page = await dashboard(
+    [`<div class="grid">
+      <button class="tile" data-entity="light.desk"><span class="status" id="desk"><span data-show="light.desk light"></span></span></button>
+      <button class="tile" data-entity="light.hall"><span class="status" id="hall"><span data-show="light.hall light"></span></span></button>
+      <p id="lit" data-count="light.desk light.hall"></p>
+    </div>`],
+    {
+      states: {
+        "light.desk": { entity_id: "light.desk", state: "on", attributes: { brightness: 255 } },
+        "light.hall": { entity_id: "light.hall", state: "off", attributes: {} },
+      },
+    },
+  );
+  page.window.eval(style);
+  await wait(60);
+  assert.equal(page.$("#desk").textContent, "100 %");
+  assert.equal(page.$("#hall").textContent, "Off");
+  assert.equal(page.$("#lit").textContent, "1 on");
+  // Text written into the other card stays until its own entity changes: the pass for the desk leaves it alone.
+  page.$("#hall span").textContent = "untouched";
+  page.push({ changed: { "light.desk": { entity_id: "light.desk", state: "on", attributes: { brightness: 128 } } } });
+  await wait(60);
+  assert.equal(page.$("#desk").textContent, "50 %", "the changed entity's value is drawn again");
+  assert.equal(page.$("#hall").textContent, "untouched", "another entity's value is left alone");
+  page.push({ changed: { "light.hall": { entity_id: "light.hall", state: "on", attributes: { brightness: 255 } } } });
+  await wait(60);
+  assert.equal(page.$("#hall").textContent, "100 %");
+  assert.equal(page.$("#lit").textContent, "2 on", "a count is drawn again when an entity it counts changes");
+  // A card made later is drawn on the next pass, whichever entity changed.
+  page.$(".grid").insertAdjacentHTML("beforeend", `<span id="late" data-show="light.desk light"></span>`);
+  page.push({ changed: { "light.hall": { entity_id: "light.hall", state: "off", attributes: {} } } });
+  await wait(60);
+  assert.equal(page.$("#late").textContent, "50 %");
 });
 
 test("a slider's spoken value never becomes a placeholder where it joins the parts of its status", async () => {

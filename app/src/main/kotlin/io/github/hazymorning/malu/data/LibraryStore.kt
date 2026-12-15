@@ -79,17 +79,18 @@ class LibraryStore(file: File, private val scope: CoroutineScope) {
 
     fun setContent(id: String, content: String) = edit(id) { it.copy(content = content) }
 
-    /** Gives every block what [renewal] makes of it, and saves only when one changed. */
-    fun renew(renewal: (Block) -> Block) {
-        if (state.value.blocks.all { renewal(it) == it }) return
-        change { library -> library.copy(blocks = library.blocks.map(renewal)) }
+    /** Gives the library what [renewal] makes of it, and saves only when that changed it. */
+    fun renew(renewal: (Library) -> Library) {
+        if (renewal(state.value) == state.value) return
+        change(renewal)
     }
 
     fun setEnabled(id: String, enabled: Boolean) = edit(id) { it.copy(enabled = enabled) }
 
     fun duplicate(id: String, name: String): Block? {
         val original = state.value[id] ?: return null
-        val copy = original.copy(id = UUID.randomUUID().toString(), name = name)
+        // A copy is the user's own, also of a part of the Malu style: updates go to the original only.
+        val copy = original.copy(id = UUID.randomUUID().toString(), name = name, part = null, base = null)
         change { library ->
             val at = library.blocks.indexOfFirst { it.id == id }
             library.copy(blocks = library.blocks.toMutableList().apply { add(at + 1, copy) })

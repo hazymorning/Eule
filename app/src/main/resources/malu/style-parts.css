@@ -1,0 +1,943 @@
+/*
+ * Malu style: parts. The building blocks of every view: the page, round keys, headings, tiles, chips, sheets, the mini
+ * player and the menu. Surfaces stand out by their tone alone, never by a border; what is on lies lifted, with its icon
+ * in the color of its kind.
+ */
+
+body {
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--malu-font, Cabin), system-ui, sans-serif;
+}
+
+h1, h2, h3, p, figure {
+  margin: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  border: 0;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.icon {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.sprite {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.name, .status {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.name {
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.status {
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+
+/* As in an app: no text selection, callout or dragging, except in fields */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+a, img {
+  -webkit-user-drag: none;
+}
+
+:is(input, textarea, [contenteditable]:not([contenteditable="false"])) {
+  -webkit-user-select: text;
+  user-select: text;
+  -webkit-touch-callout: default;
+}
+
+/*
+ * Nested corners keep the proportion of their surface: --corner × --size / (--size + 2 × --inset), from the surface's
+ * radius and inset and the element's height (unitless, 48 by default).
+ */
+:is(.tile .keys button, .scene .dot, .mini .cover, .mini .main, .mini .skip, .menu-bar :is(a, button), .search .clear,
+  .sheet > .section-head .round) {
+  border-radius: calc(var(--corner) * var(--size, 48) / (var(--size, 48) + 2 * var(--inset)));
+}
+
+:is(.tile, .scene, .room, .mini-card, .round, .people, .section-head button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear,
+  .todo .check, .todo-done .todo-item, .todo-more) {
+  transition: background-color .2s, box-shadow .2s, color .2s, scale .16s cubic-bezier(.2, 0, 0, 1), filter .16s ease-out,
+    opacity var(--pending-fade, 0s);
+}
+
+/* What waits for Home Assistant fades only after a delay, so that nothing flickers. */
+[data-pending] {
+  --pending-fade: .16s ease-out .6s;
+}
+
+/* Pressed cards and keys shrink a little, never while a slider is dragged or the dashboard is edited. */
+html:not(.malu-editing) :is(button.tile, a.tile, .tile[data-info], .tile[data-drag], .tile:has(> .press), button.scene, .room, .mini-card, .todo-done .todo-item):active:not(.sliding, :has(:is(.keys button, .main, .skip, .check):active)),
+html:not(.malu-editing) :is(.round, .people, .section-head button, .tile .keys button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear, .todo .check, .todo-more):active {
+  scale: .97;
+  transition-duration: .2s, .2s, .2s, .1s, .1s, .16s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.malu-editing) :is(button.tile, a.tile, .tile[data-info], .tile[data-drag], .tile:has(> .press), button.scene, .room, .mini-card, .todo-done .todo-item):active:not(.sliding, :has(:is(.keys button, .main, .skip, .check):active)),
+  html:not(.malu-editing) :is(.round, .people, .section-head button, .tile .keys button, .menu-bar :is(a, button), .mini .main, .mini .skip, .search .clear, .todo .check, .todo-more):active {
+    scale: none;
+    filter: var(--press-tone);
+  }
+}
+
+.board {
+  display: grid;
+  gap: 32px;
+  padding: 24px var(--edge) 131px;
+}
+
+/* Room for the mini player above the menu */
+html.mini-on .board {
+  padding-bottom: 227px;
+}
+
+html.mini-two .board {
+  padding-bottom: 241px;
+}
+
+.board > .module {
+  min-width: 0;
+}
+
+/* The icons, the mini player and the menu take no room in the grid. */
+.board > .module:has(> .sprite, > .menu-bar, > .mini) {
+  display: contents;
+}
+
+/* A heading module lies as close to the cards below it as a heading within a section. */
+.board > .module > .section-head:only-child {
+  margin-bottom: -18px;
+}
+
+/*
+ * Modules that newly show on a view change fade in. Only after the first change (.navigated), since the app fades the
+ * page in as it opens, and not while the dashboard is edited.
+ */
+html.navigated:not(.malu-editing) [data-malu-root] > [data-module]:has(> [data-view]) {
+  transition: opacity .3s cubic-bezier(.4, 0, .2, 1);
+}
+
+@starting-style {
+  html.navigated:not(.malu-editing) [data-malu-root] > [data-module]:has(> [data-view]) {
+    opacity: 0;
+  }
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.round {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+}
+
+.round.key {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.section-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 24px;
+  margin-bottom: 14px;
+}
+
+.section-head h2 {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.section-head :is(a, button) {
+  padding: 12px 0 12px 12px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.section-head .round {
+  padding: 0;
+}
+
+[data-state="playing"] > .when-paused,
+:not([data-state="playing"]) > .when-playing {
+  display: none;
+}
+
+h3 {
+  margin: 28px 0 12px;
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--gap);
+}
+
+.tile {
+  --tint: var(--media);
+  --share: 20%;
+  --corner: var(--radius);
+  --inset: 12;
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 72px;
+  padding: 0 12px 0 16px;
+  border-radius: var(--corner);
+  background: var(--off);
+  overflow: hidden;
+  text-align: left;
+  touch-action: pan-y;
+}
+
+.tile > :not(.fill) {
+  position: relative;
+}
+
+.tile .icon {
+  color: var(--ink-muted);
+  transition: color .2s;
+}
+
+.tile .text {
+  min-width: 0;
+}
+
+.tile.wide {
+  grid-column: 1 / -1;
+}
+
+/* The part of a tile that is tapped, where keys stand beside it */
+.tile .press {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  gap: 12px;
+  min-width: 0;
+  text-align: left;
+}
+
+/* The states that count as on, as in the script's ACTIVE set */
+:is(.tile, .scene).on,
+.tile:is([data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
+  [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
+  [data-state="home"], [data-state="open"]) {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.tile:is(.on, [data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
+  [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
+  [data-state="home"], [data-state="open"]) .icon {
+  color: var(--tint);
+}
+
+/* Keys on an active tile lie brighter, so that they do not vanish into it at night. */
+.tile:is(.on, [data-state="on"], [data-state="playing"], [data-state="heat"], [data-state="cool"], [data-state="heat_cool"],
+  [data-state="auto"], [data-state="dry"], [data-state="fan_only"], [data-state="cleaning"], [data-state="returning"],
+  [data-state="home"], [data-state="open"]) .round.key {
+  background: var(--raised);
+}
+
+/* A fill from the left: the brightness of a light, a volume or a position; --drag while a finger sets it */
+.tile .fill {
+  display: none;
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: calc(var(--drag, calc(var(--level, 0) / var(--max, 255))) * 100%);
+  background: color-mix(in srgb, var(--tint) var(--share), var(--on));
+}
+
+.tile:is(.on, .meter, [data-state="on"], [data-state="playing"]) > .fill {
+  display: block;
+}
+
+.tile .keys {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.tile .round .icon {
+  color: var(--ink);
+}
+
+.lamp {
+  --tint: var(--lamp);
+}
+
+.media {
+  --tint: var(--media);
+  --share: 12%;
+}
+
+.air {
+  --tint: var(--air);
+}
+
+.heat {
+  --tint: var(--heat);
+}
+
+.tile.heat[data-state="cool"] {
+  --tint: var(--air);
+}
+
+.life {
+  --tint: var(--life);
+}
+
+/* .scene also makes the chips of the more-info view; [data-scenes] rows hold scene cards. */
+.scenes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.scenes.three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.scenes.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.scene {
+  --corner: 20px;
+  --inset: 14;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 14px 4px 12px;
+  border-radius: var(--corner);
+  background: var(--off);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+}
+
+.scene .label {
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The script sets --dot from the colors the scene sets; until then a gradient of its tone */
+.scene .dot {
+  --size: 28;
+  --tone: #E3B866;
+  width: 28px;
+  height: 28px;
+  background: var(--dot, linear-gradient(135deg, color-mix(in srgb, var(--tone) 55%, #FFFFFF), var(--tone)));
+  box-shadow: var(--shadow-dot);
+}
+
+.scene .icon {
+  width: 28px;
+  height: 28px;
+  color: var(--ink-muted);
+}
+
+.scenes[data-scenes] > .scene {
+  --corner: var(--radius);
+  --inset: 16;
+  flex: none;
+  align-items: stretch;
+  justify-content: space-between;
+  width: 112px;
+  height: 104px;
+  padding: 18px 16px 16px;
+  font-size: 15px;
+  line-height: 20px;
+  text-align: left;
+  scroll-snap-align: start;
+  touch-action: pan-x pan-y;
+}
+
+.scenes[data-scenes] > .scene .dot {
+  border-radius: 50%;
+}
+
+.sheet {
+  --corner: 32px;
+  --inset: 24;
+  position: fixed;
+  inset: auto 0 0 0;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: none;
+  max-height: 85vh;
+  margin: 0;
+  padding: 24px var(--edge) calc(24px + var(--malu-inset-bottom, 0px));
+  border: 0;
+  border-radius: var(--corner) var(--corner) 0 0;
+  background: var(--page);
+  color: var(--ink);
+  box-shadow: var(--shadow-menu);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.sheet::backdrop {
+  background: var(--scrim);
+}
+
+/* A sheet with a search keeps its height, so that the field stays put while the list gets shorter. */
+.sheet:has(.search) {
+  height: 85vh;
+}
+
+.sheet .section-head {
+  height: 48px;
+}
+
+.sheet > .section-head .round.key {
+  margin-right: -12px;
+  background: none;
+  box-shadow: none;
+  color: var(--ink-muted);
+}
+
+.sheet .hint {
+  margin-bottom: 24px;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+.sheet .grid {
+  grid-template-columns: 1fr;
+}
+
+.search {
+  --corner: var(--radius);
+  --inset: 4;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  margin-bottom: 28px;
+  padding: 0 4px 0 18px;
+  border-radius: var(--corner);
+  background: var(--off);
+  color: var(--ink-muted);
+  transition: background-color .2s, box-shadow .2s;
+}
+
+.search:focus-within {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search input::placeholder {
+  color: var(--ink-muted);
+  opacity: 1;
+}
+
+.search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.search .clear {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  color: var(--ink-muted);
+}
+
+.sheet .found {
+  margin: 0;
+  padding: 4px 0 12px;
+}
+
+.sheet .grid h3 {
+  margin: 12px 0 0;
+}
+
+.sheet .grid h3:first-child {
+  margin-top: 0;
+}
+
+.sheet .keys {
+  gap: 0;
+}
+
+.sheet .keys button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 48px;
+}
+
+.sheet .keys .icon {
+  color: var(--ink-muted);
+}
+
+.sheet .keys button:disabled {
+  opacity: .3;
+}
+
+/* While the keyboard is up for a field, neither the mini player nor the menu floats above it. */
+html.keyboard:has(:is(input, textarea):focus) :is(.mini, .menu-bar) {
+  display: none;
+}
+
+/* Only the cards take taps; the empty edge around them lets them through to what lies below. */
+.mini {
+  position: fixed;
+  z-index: 9;
+  inset: auto 0 calc(92px + var(--malu-inset-bottom, 0px)) 0;
+  pointer-events: none;
+}
+
+/* The gap is wide enough that the shadow of the next card does not reach into sight. */
+.mini-track {
+  display: flex;
+  gap: 56px;
+  padding: 16px var(--edge) 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.mini-track::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-card {
+  --corner: var(--radius);
+  --inset: 14;
+  position: relative;
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  padding: 0 14px;
+  border-radius: var(--corner);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  scroll-snap-align: center;
+  touch-action: pan-x;
+  pointer-events: auto;
+}
+
+@media (prefers-color-scheme: dark) {
+  /* Keeps the muted ink readable on the lighter mini player */
+  .mini-card {
+    --ink-muted: #A8A298;
+  }
+}
+
+.mini-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 100%;
+  text-align: left;
+}
+
+.mini .cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--off);
+  color: var(--ink-muted);
+  transition: background-color .2s, color .2s;
+}
+
+.mini-card.active .cover {
+  background: var(--media);
+  color: var(--on);
+}
+
+.mini .cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.mini .text {
+  min-width: 0;
+}
+
+.mini .main {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--media);
+  color: var(--on);
+}
+
+
+.mini .main .icon {
+  fill: currentColor;
+  stroke: none;
+}
+
+.mini .main .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.mini .skip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 48px;
+  color: var(--ink);
+}
+
+.mini .skip .icon {
+  fill: currentColor;
+}
+
+/* The progress runs along the straight part of the lower edge, between the card's corners. */
+.mini .bar {
+  position: absolute;
+  inset: auto var(--corner) 0 var(--corner);
+  height: 2px;
+  background: var(--track);
+}
+
+.mini .bar span {
+  display: block;
+  width: calc(var(--done, 0) * 100%);
+  height: 100%;
+  background: var(--media);
+}
+
+.mini-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: -2px 0 10px;
+}
+
+.mini-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--track);
+  transition: background-color .2s;
+}
+
+.mini-dots span.on {
+  background: var(--ink-muted);
+}
+
+.menu-bar {
+  --corner: 32px;
+  --inset: 16;
+  --cutout: var(--menu);
+  position: fixed;
+  z-index: 10;
+  inset: auto 0 0 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 28px calc(28px + var(--malu-inset-bottom, 0px));
+  border-radius: var(--corner) var(--corner) 0 0;
+  background: var(--menu);
+  box-shadow: var(--shadow-menu);
+}
+
+/* While the dashboard is edited, the menu lies in the page: rounded all round, without room for the gesture bar. */
+html.malu-editing .menu-bar {
+  padding-bottom: 16px;
+  border-radius: var(--corner);
+}
+
+/* Few keys keep together around the middle instead of standing at the edges. */
+.menu-bar:not(:has(> :nth-child(4))) {
+  justify-content: space-evenly;
+}
+
+/* On narrow phones the keys get narrower; the room between them stays. */
+.menu-bar :is(a, button) {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: 0 1 58px;
+  height: 48px;
+  color: var(--ink-muted);
+}
+
+.menu-bar :is(a, button).on {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+  color: var(--tint, var(--media));
+}
+
+/* The ring of a count has the tone of the surface behind it (--cutout, else the page), so it reads as a cutout. */
+.badge {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 4px;
+  border: 4px solid var(--cutout, var(--page));
+  border-radius: 13px;
+  background: var(--tint, var(--media));
+  color: var(--on-accent);
+  font-size: 11px;
+  line-height: 18px;
+  font-weight: 700;
+  text-align: center;
+}
+
+.badge:empty {
+  display: none;
+}
+
+/* In half-width tiles and rooms a long name may take a second line instead of being cut. */
+.tile:not(.wide) {
+  height: auto;
+  min-height: 72px;
+  padding-top: 14px;
+  padding-bottom: 14px;
+}
+
+:is(.tile:not(.wide), .room) .name {
+  display: -webkit-box;
+  overflow: hidden;
+  white-space: normal;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
+  hyphens: auto;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+/*
+ * Large screens and phones on their side. The board stays one column of modules on every width; from 600px the menu
+ * becomes a rail along the left edge, as Android's large-screen apps hold it, and the tiles fill the width in as many
+ * columns as fit, each as wide as on a phone at least.
+ */
+.board {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+@media (min-width: 600px) {
+  html:not(.malu-editing) .board {
+    padding-left: calc(var(--rail) + var(--edge));
+    padding-bottom: var(--edge);
+  }
+
+  /* Room for the mini player at the bottom: its card, the air around it and its dots */
+  html.mini-on:not(.malu-editing) .board {
+    padding-bottom: 128px;
+  }
+
+  html.mini-two:not(.malu-editing) .board {
+    padding-bottom: 142px;
+  }
+
+  html:not(.malu-editing) .menu-bar {
+    inset: 0 auto 0 0;
+    flex-direction: column;
+    justify-content: safe center;
+    align-items: center;
+    gap: 16px;
+    width: calc(var(--rail) + var(--malu-inset-left, 0px));
+    box-sizing: border-box;
+    padding: calc(16px + var(--malu-inset-top, 0px)) 0 calc(16px + var(--malu-inset-bottom, 0px)) var(--malu-inset-left, 0px);
+    border-radius: 0 var(--corner) var(--corner) 0;
+    box-shadow: var(--shadow-rail);
+    overflow-y: auto;
+    scrollbar-width: none;
+  }
+
+  html:not(.malu-editing) .menu-bar :is(a, button) {
+    flex: none;
+    width: 58px;
+  }
+
+  /* The mini player floats at the bottom right of the content, never over the rail, and leaves the rest in sight. */
+  .mini {
+    inset: auto var(--malu-inset-right, 0px) calc(12px + var(--malu-inset-bottom, 0px)) calc(var(--malu-inset-left, 0px) + var(--rail));
+  }
+
+  :is(.mini-track, .mini-dots) {
+    max-width: calc(480px + 2 * var(--edge));
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  .tile.wide {
+    grid-column: span 2;
+  }
+
+  /* Sheets rise from the bottom in the middle, as wide as a phone and a half at most. */
+  .sheet {
+    left: 0;
+    right: 0;
+    width: min(640px, 100%);
+    margin-inline: auto;
+  }
+}
+
+/*
+ * Tiles in as many columns as the content beside the rail holds at about 210 to 280px each: three on a phone on its
+ * side, an unfolded phone or a tablet upright, four on a tablet on its side, five and six on wider screens.
+ */
+@media (min-width: 600px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 624px) {
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 944px) {
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1360px) {
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1660px) {
+  .grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+}
+
+/* Where the screen is tall enough, the rail names its keys below them, the current view's in full ink. */
+@media (min-width: 600px) and (min-height: 600px) {
+  html:not(.malu-editing) .menu-bar {
+    gap: 40px;
+  }
+
+  html:not(.malu-editing) .menu-bar :is(a, button)[data-label]::after {
+    content: attr(data-label);
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 50%;
+    width: calc(var(--rail) - 8px);
+    translate: -50% 0;
+    font-size: 12px;
+    line-height: 16px;
+    font-weight: 500;
+    color: var(--ink-muted);
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  html:not(.malu-editing) .menu-bar [aria-current]::after {
+    font-weight: 600;
+    color: var(--ink);
+  }
+}

@@ -225,8 +225,10 @@ class AppGraph(private val app: Application) {
             // Separate files, read side by side; the editor needs the drafts as soon as the dashboard needs the rest.
             listOf(launch { library.load() }, launch { fonts.load() }, launch { stateCache.load() }, launch { drafts.load() }).joinAll()
             following.resume(entities.snapshot.value.let { it.entities.keys + it.missing })
-            // Unchanged copies of the style get its current release; dashboards from before the rename, its names.
-            library.renew { block -> FormerName.rename(MaluStyle.renewal(block.content)?.let { block.copy(content = it) } ?: block) }
+            // Parts of the style the user left as they were get its current release, the style from before it came in
+            // parts becomes them; dashboards from before the rename get its names.
+            val texts = Cards.Texts(texts())
+            library.renew { library -> MaluStyle.renewed(library, texts).let { it.copy(blocks = it.blocks.map(FormerName::rename)) } }
             if (FormerName.storagePending(app)) carryStorage()
             // The app may have ended between the login and the choice; the question comes before the dashboard.
             askStart()
