@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.hazymorning.zuhause"
         minSdk = 29
         targetSdk = 36
-        versionCode = 112
-        versionName = "0.1.1"
+        versionCode = 200
+        versionName = "0.2.0"
     }
 
     buildTypes {
