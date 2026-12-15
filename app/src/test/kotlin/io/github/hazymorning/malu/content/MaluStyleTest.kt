@@ -53,6 +53,23 @@ class MaluStyleTest {
     }
 
     @Test
+    fun theMusicPartsAreOfferedForAPlayerAndGoInBeforeTheUsersOwn() {
+        val player = Block(kind = BlockKind.MODULE, name = "Player", content = "<section class=\"player\" data-speakers=\"media_player.den\"></section>")
+        val without = Library(MaluStyle.blocks(texts))
+        assertTrue("nothing to offer without a player", MaluStyle.missing(without).isEmpty())
+        val library = Library(without.blocks + player)
+        assertEquals(listOf(Part.MUSIC, Part.SCRIPT_MUSIC), MaluStyle.missing(library))
+        assertSame("nothing comes unasked", library, MaluStyle.renewed(library, texts))
+        val added = MaluStyle.added(library, MaluStyle.missing(library), texts)
+        assertEquals(
+            listOf("style-basics", "style-parts", "style-views", "style-music", MaluStyle.OWN, "script-core", "script-views", "script-music", "icons", null),
+            added.blocks.map { it.part },
+        )
+        assertTrue(MaluStyle.missing(added).isEmpty())
+        assertSame(added, MaluStyle.added(added, listOf(Part.MUSIC), texts))
+    }
+
+    @Test
     fun theCurrentStyleStaysAsItIs() {
         val library = Library(MaluStyle.blocks(texts))
         assertSame(library, MaluStyle.renewed(library, texts))

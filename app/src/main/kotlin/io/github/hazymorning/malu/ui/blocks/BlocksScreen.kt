@@ -134,8 +134,17 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
 
     fun addMaluStyle() {
         val done = if (maluStyleThere) R.string.card_style_enabled else R.string.card_style_added
-        graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context))) }
+        graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context), music = MaluStyle.needsMusic(it))) }
         say(resources.getString(done))
+    }
+
+    // A part the modules need but the library lacks, such as the music for a player module: offered, never added unasked.
+    val offerParts = ready && !offerMaluStyle && MaluStyle.missing(library).any { it.kind == kind }
+
+    fun addParts() {
+        val texts = Cards.Texts(context)
+        graph.library.update { MaluStyle.added(it, MaluStyle.missing(it), texts) }
+        say(resources.getString(R.string.card_music_added))
     }
 
     // A part of the Malu style the user changed, of which the app has a newer release: the release replaces the changes,
@@ -188,6 +197,16 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                                     glyph = Icons.Palette,
                                     onClick = ::addMaluStyle,
                                     modifier = Modifier.testTag("card-style"),
+                                )
+                            }
+                        }
+                        if (offerParts) {
+                            band {
+                                BandRow(
+                                    title = stringResource(R.string.card_music_add),
+                                    glyph = Icons.Palette,
+                                    onClick = ::addParts,
+                                    modifier = Modifier.testTag("music-parts"),
                                 )
                             }
                         }

@@ -246,6 +246,8 @@
     <string name="card_style_missing">Ohne ihn sehen diese Karten schlicht aus.</string>
     <string name="card_style_add">Malu-Stil hinzufügen</string>
     <string name="card_style_added">Malu-Stil hinzugefügt</string>
+    <string name="card_music_add">Musik-Teil hinzufügen</string>
+    <string name="card_music_added">Musik-Teil hinzugefügt</string>
     <string name="block_export">Als Datei speichern</string>
     <string name="block_share">Teilen</string>
     <string name="block_more">Mehr zu %1$s</string>

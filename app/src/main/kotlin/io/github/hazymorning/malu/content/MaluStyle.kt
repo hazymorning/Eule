@@ -53,6 +53,9 @@ object MaluStyle {
     /** Tells the Malu script apart from the user's own. */
     const val SCRIPT_MARK = "Malu script:"
 
+    /** What a module that shows the player holds: the speakers it shows. */
+    private const val PLAYER = "data-speakers="
+
     /**
      * The Malu style as blocks of a library: its stylesheets and the user's own after them, its scripts and its icons; with
      * [music] also the parts for the music view.
@@ -72,6 +75,28 @@ object MaluStyle {
 
     /** Whether a module holds only the icons, which the page draws nowhere of their own. */
     fun isSprite(content: String): Boolean = content.trimStart().startsWith("<svg class=\"sprite\"")
+
+    /** Whether [library] has a module that shows the player, which needs the music parts. */
+    fun needsMusic(library: Library): Boolean = library.blocks.any { it.kind == BlockKind.MODULE && it.enabled && PLAYER in it.content }
+
+    /**
+     * The parts [library] lacks although its modules need them, such as the music parts for a player that a module
+     * brings: the app offers them and adds them only when asked, with [added].
+     */
+    fun missing(library: Library): List<Part> =
+        if (!needsMusic(library) || library.blocks.none { partOf(it) != null }) emptyList() else Part.entries.filter { part -> part.music && library.blocks.none { it.part == part.key } }
+
+    /** [library] with [parts] added, each right after the part before it, so that the user's own stylesheet stays last. */
+    fun added(library: Library, parts: List<Part>, texts: Cards.Texts): Library {
+        var blocks = library.blocks
+        for (part in parts) {
+            if (blocks.any { it.part == part.key }) continue
+            val earlier = Part.entries.takeWhile { it != part }.filter { it.kind == part.kind }.map { it.key }
+            val at = blocks.indexOfLast { it.part in earlier }
+            blocks = if (at < 0) blocks + part.block(texts) else blocks.take(at + 1) + part.block(texts) + blocks.drop(at + 1)
+        }
+        return if (blocks == library.blocks) library else library.copy(blocks = blocks)
+    }
 
     /** The part [block] is, when the app made it as one this release still has. */
     fun partOf(block: Block): Part? = Part.entries.firstOrNull { it.key == block.part && it.kind == block.kind }

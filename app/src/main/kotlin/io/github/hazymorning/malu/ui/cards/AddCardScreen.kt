@@ -92,7 +92,7 @@ fun AddCardScreen(graph: AppGraph, after: String?, onBack: () -> Unit, onAdded: 
     // Cards are made for the Malu style: on a dashboard without any stylesheet the first one brings it along.
     fun add(name: String, content: String) {
         if (graph.library.library.value.of(BlockKind.STYLE).isEmpty()) {
-            graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context))) }
+            graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context), music = MaluStyle.needsMusic(it))) }
         }
         onAdded(graph.library.add(BlockKind.MODULE, name, inPlace(content), after))
     }
@@ -128,7 +128,7 @@ fun AddCardScreen(graph: AppGraph, after: String?, onBack: () -> Unit, onAdded: 
                                 state = stringResource(R.string.card_style_missing),
                                 glyph = Icons.Palette,
                                 onClick = {
-                                    graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context))) }
+                                    graph.library.update { it.withMaluStyle(MaluStyle.blocks(Cards.Texts(context), music = MaluStyle.needsMusic(it))) }
                                     val done = if (switchedOff) R.string.card_style_enabled else R.string.card_style_added
                                     scope.launch { snackbars.showSnackbar(resources.getString(done)) }
                                 },

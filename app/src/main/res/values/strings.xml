@@ -252,6 +252,8 @@
     <string name="card_style_missing">Without it, these cards look plain.</string>
     <string name="card_style_add">Add the Malu style</string>
     <string name="card_style_added">Malu style added</string>
+    <string name="card_music_add">Add the music part</string>
+    <string name="card_music_added">Music part added</string>
     <string name="block_export">Save as file</string>
     <string name="block_share">Share</string>
     <string name="block_more">More for %1$s</string>
