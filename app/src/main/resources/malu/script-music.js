@@ -16,8 +16,7 @@
       repeats: { off: "aus", all: "alle", one: "einen Titel" }, gathering: "Gruppiert …", dissolving: "Wird aufgelöst …",
       only: (name) => `Nur ${name}`, togetherWith: (name) => `Zusammen mit ${name}`, joining: "Kommt dazu …",
       leaving: "Geht …", leads: "Gibt den Ton an", along: "Spielt mit", with: (names) => `Mit ${names}`, and: "und",
-      rooms: "Räume", allRooms: "Alle Räume", withRooms: (n) => `Mit ${n} Räumen`, chooseRooms: "Räume wählen",
-      source: "Quelle", chooseSource: "Quelle wählen",
+      on: (n) => `An · ${n} Lautsprecher`, off: "Aus", source: "Quelle", chooseSource: "Quelle wählen",
     },
     en: {
       nothing: "Nothing playing", music: "Music", play: "Play", pause: "Pause", turnOn: "Turn on",
@@ -27,9 +26,8 @@
       mute: "Mute", unmute: "Unmute", repeat: (how) => `Repeat: ${how}`, repeats: { off: "off", all: "all", one: "one title" },
       gathering: "Grouping …", dissolving: "Ungrouping …", only: (name) => `Only ${name}`,
       togetherWith: (name) => `Together with ${name}`, joining: "Joining …", leaving: "Leaving …", leads: "Leads the group",
-      along: "Plays along", with: (names) => `With ${names}`, and: "and", rooms: "Rooms", allRooms: "All rooms",
-      withRooms: (n) => `With ${n} rooms`, chooseRooms: "Choose rooms", source: "Source",
-      chooseSource: "Choose source",
+      along: "Plays along", with: (names) => `With ${names}`, and: "and", on: (n) => `On · ${n} speakers`, off: "Off",
+      source: "Source", chooseSource: "Choose source",
     },
   };
   const T = TEXTS[LANG];
@@ -527,53 +525,25 @@
     });
   });
 
-  // Under the volume a pill names the rooms the speaker plays with and opens them as a small menu: all rooms together at
-  // the top, which brings every speaker in or, once all are in, dissolves the group; then each other room with a check to
-  // bring it in or let it go; in a group also the way to the volume of each room. While speakers gather or part, the pill
-  // says so. Only a speaker that can play in a group, with another one that can, has the pill.
+  // In the group view, party mode as a switch: on while every speaker that can plays in one group, where a tap dissolves
+  // the group; off, a tap brings every speaker in. While speakers gather or part, the switch says so.
   const gatheringUntil = new Map();
   const dissolving = new Map();
   const canGroup = (id) => can(id, "group") && SPEAKERS.some((other) => other !== id && can(other, "group"));
-  function rooms(now) {
-    const pill = player.querySelector(".pill.along");
-    const menu = pill && document.getElementById(pill.getAttribute("popovertarget") || "");
-    const holder = menu?.querySelector("[data-rooms]");
-    if (!holder) return;
-    const able = canGroup(now.id);
-    flag(pill, "hidden", !able);
-    if (!able) return;
-    if (!holder.dataset.made) {
-      holder.dataset.made = "1";
-      holder.innerHTML = `<button class="option party" data-party aria-pressed="false">${svg("link")}<span class="text">`
-        + `<span class="label">${esc(T.allRooms)}</span><span class="status"></span></span>${svg("check", "check")}</button>`
-        + `<div class="joins"></div>`;
-    }
+  function partyMode(now) {
+    const tile = document.querySelector(".tile:is([data-party], [data-dissolve])");
+    if (!tile) return;
     const busy = (gatheringUntil.get(now.lead) ?? 0) > performance.now();
     const leaving = (dissolving.get(now.lead) ?? 0) > performance.now();
-    const others = now.group.filter((id) => id !== now.id);
     const everyone = now.group.length > 1 && !SPEAKERS.some((id) => !now.group.includes(id) && groupable(id));
-    const said = busy ? T.gathering : leaving ? T.dissolving : everyone ? T.allRooms : !others.length ? T.rooms
-      : others.length === 1 ? T.with(nameOf(others[0])) : T.withRooms(others.length);
-    setText(pill.querySelector(".label"), said);
-    put(pill, "aria-label", others.length || busy || leaving ? `${T.chooseRooms}: ${said}` : T.chooseRooms);
-    const party = holder.querySelector(".party");
-    flag(party, "data-party", !everyone);
-    flag(party, "data-dissolve", everyone);
-    put(party, "aria-pressed", String(everyone && !leaving));
-    party.classList.toggle("busy", busy || leaving);
-    put(party, "aria-disabled", String(busy || leaving));
-    setText(party.querySelector(".status"), busy ? T.gathering : leaving ? T.dissolving : "");
-    joins(holder.querySelector(".joins"), now, (id) => `<button class="option join" data-join="${esc(id)}" aria-pressed="false">`
-      + `${svg("speaker")}<span class="text"><span class="label">${esc(nameOf(id))}</span><span class="status"></span></span>`
-      + `${svg("check", "check")}</button>`, (id, inside, move) => (move ? (move.join ? T.joining : T.leaving) : inside && id === now.lead ? T.leads : ""));
-    const volumes = menu.querySelector(".volumes");
-    if (volumes) flag(volumes, "hidden", now.group.length < 2);
+    flag(tile, "data-party", !everyone);
+    flag(tile, "data-dissolve", everyone);
+    tile.classList.toggle("on", everyone && !leaving);
+    put(tile, "aria-pressed", String(everyone && !leaving));
+    tile.classList.toggle("busy", busy || leaving);
+    put(tile, "aria-disabled", String(busy || leaving));
+    setText(tile.querySelector(".status"), busy ? T.gathering : leaving ? T.dissolving : everyone ? T.on(now.group.length) : T.off);
   }
-  document.addEventListener("click", (event) => {
-    const link = event.target.closest?.(".popup .volumes");
-    if (!link || editing()) return;
-    closePopup(link);
-  });
   // Party mode: every speaker that can comes to the music. Where the speaker shown is quiet and another one plays, all
   // come to that one, and the player shows it.
   document.addEventListener("click", async (event) => {
@@ -899,15 +869,13 @@
     const arrived = seen !== html.dataset.view;
     seen = html.dataset.view;
     if (html.dataset.view === VIEW) {
-      rooms(now);
       feeds(now);
-      const extras = player.querySelector(".extras");
-      if (extras) flag(extras, "hidden", all(".pill", extras).every((each) => each.hidden));
       warm();
       if (sheetOpen()) chooser();
     } else if (GROUP_VIEW && html.dataset.view === GROUP_VIEW) {
       gathering(now);
       balance(now, arrived);
+      partyMode(now);
     }
   }
   step(listening, 145);

@@ -172,8 +172,8 @@ object Examples {
     )
 
     /**
-     * The music view: a player for one speaker at a time, with the choice of speaker, its sources and the rooms it plays
-     * with; where speakers can play together, also the view that balances their volumes.
+     * The music view: a player for one speaker at a time, with the choice of speaker and its sources; where speakers can
+     * play together, also the view that groups them, balances their volumes and brings all of them together.
      */
     private fun music(plan: Plan, words: Words): List<Module> {
         if (!plan.hasMedia) return emptyList()
@@ -194,32 +194,35 @@ object Examples {
                     "  <div class=\"balance\" data-balance><div class=\"grid\"></div></div>\n" +
                     "</section>",
             )
+            modules += Module(
+                "${words.groupSpeakers} · ${words.party}",
+                "<section data-view=\"$GROUP\">\n" +
+                    "  <div class=\"section-head\"><h2>${escape(words.allSpeakers)}</h2></div>\n" +
+                    "  <div class=\"grid\">\n" +
+                    "    <button class=\"tile media wide\" data-party>${icon("link")}<span class=\"text\"><span class=\"name\">${escape(words.party)}</span>" +
+                    "<span class=\"status\"></span></span></button>\n" +
+                    "  </div>\n" +
+                    "</section>",
+            )
         }
         return modules
     }
 
     /**
-     * The player: the cover, what plays and how far, the keys and the volume. Below them a pill for the sources and one for
-     * the rooms that play along, each opening a small menu; the name of the speaker at the top opens the choice of speaker.
+     * The player: the cover, what plays and how far, the keys and the volume. Under them, in the middle, a pill names the
+     * source in use and opens the sources as a small menu; the name of the speaker at the top opens the choice of speaker.
      */
     private fun player(plan: Plan, words: Words): String {
         val choosing = plan.speakers.any { it.first.choosesSource() }
         fun key(classes: String, action: String, label: String, inner: String, pressed: Boolean = false) =
             "<button class=\"$classes\" data-do=\"$action\" aria-label=\"${escape(label)}\"" + (if (pressed) " aria-pressed=\"false\"" else "") + ">$inner</button>"
-        fun pill(kind: String, menu: String, symbol: String, label: String) =
-            "<button class=\"pill $kind\" popovertarget=\"$menu\" aria-label=\"${escape(label)}\" hidden>${icon(symbol)}<span class=\"label\">" +
-                "${escape(label)}</span>${icon("down", "chevron")}</button>"
-        val pills = listOfNotNull(
-            pill("source", SOURCES, "source", words.source).takeIf { choosing },
-            pill("along", ROOMS, "link", words.rooms).takeIf { plan.grouping },
-        )
-        val extras = if (pills.isEmpty()) "" else "  <div class=\"extras\" hidden>${pills.joinToString("")}</div>\n"
-        val menus = listOfNotNull(
-            "  <div class=\"popup sources\" id=\"$SOURCES\" popover><div data-inputs></div></div>\n".takeIf { choosing },
-            ("  <div class=\"popup along\" id=\"$ROOMS\" popover><div data-rooms></div><a class=\"option volumes\" href=\"#$GROUP\" " +
-                "data-view-link=\"$GROUP\" hidden>${icon("volume")}<span class=\"label\">${escape(words.volumeEachRoom)}</span>${icon("go", "go")}</a></div>\n")
-                .takeIf { plan.grouping },
-        ).joinToString("")
+        val source = if (choosing) {
+            "  <button class=\"pill source\" popovertarget=\"$SOURCES\" aria-label=\"${escape(words.source)}\" hidden>${icon("source")}" +
+                "<span class=\"label\">${escape(words.source)}</span>${icon("down", "chevron")}</button>\n" +
+                "  <div class=\"popup sources\" id=\"$SOURCES\" popover><div data-inputs></div></div>\n"
+        } else {
+            ""
+        }
         val choice = if (plan.speakers.size < 2) {
             ""
         } else {
@@ -245,8 +248,7 @@ object Examples {
             "<span class=\"fill\" style=\"--max: 1\"></span>${icon("volume")}<span class=\"text\"><span class=\"name\">${escape(words.volume)}</span>" +
             "<span class=\"status\"></span></span><span class=\"keys\"><button class=\"round key mute\" aria-label=\"${escape(words.mute)}\" " +
             "aria-pressed=\"false\">${icon("mute")}</button></span></div>\n" +
-            extras +
-            menus +
+            source +
             choice +
             "</section>"
     }
@@ -389,7 +391,8 @@ object Examples {
         val groupSpeakers = texts.string(R.string.example_group_speakers)
         val together = texts.string(R.string.example_together)
         val chooseSpeaker = texts.string(R.string.example_choose_speaker)
-        val volumeEachRoom = texts.string(R.string.example_volume_each_room)
+        val party = texts.string(R.string.example_party)
+        val allSpeakers = texts.string(R.string.example_all_speakers)
         val shuffle = texts.string(R.string.example_shuffle)
         val previous = texts.string(R.string.example_previous)
         val play = texts.string(R.string.example_play)
@@ -596,7 +599,6 @@ object Examples {
     private const val SHEET = "favorites-edit"
     private const val SPEAKERS = "speakers"
     private const val SOURCES = "sources"
-    private const val ROOMS = "rooms"
 
     private const val START_FAVORITES = 6
     private const val START_TODOS = 2

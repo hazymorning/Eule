@@ -78,16 +78,10 @@ html.music:not(.malu-editing) .tint {
   margin-left: -2px;
 }
 
-html:not(.malu-editing) .pick:active {
-  scale: .97;
+/* Pressed, the name at the top and the pill under the volume only darken: the menu opening from them stays put. */
+html:not(.malu-editing) :is(.pick, .player .pill):active {
+  filter: var(--press-tone);
   transition-duration: .1s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not(.malu-editing) .pick:active {
-    scale: none;
-    filter: var(--press-tone);
-  }
 }
 
 /* The count of speakers playing together sits in a cutout of its key. */
@@ -107,12 +101,9 @@ html:not(.malu-editing) .pick:active {
   font-variant-numeric: tabular-nums;
 }
 
-/*
- * The player. The cover is as large as the screen allows while everything below it stays above the menu, and never
- * smaller than a good hand's width. A television gets a picture in its own format.
- */
+/* The player. The cover is a square as wide as the player, the same in every state; a television's picture shows
+   whole in it. */
 .player {
-  --art: min(100%, max(200px, calc(100svh - var(--malu-inset-top, 0px) - var(--malu-inset-bottom, 0px) - 584px)));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -122,14 +113,14 @@ html:not(.malu-editing) .pick:active {
   position: relative;
   display: grid;
   place-items: center;
-  width: var(--art);
+  width: 100%;
   aspect-ratio: 1;
   border-radius: 28px;
   background: var(--off);
   color: var(--ink-muted);
   overflow: hidden;
   box-shadow: var(--shadow-art);
-  transition: box-shadow .4s ease-out, width .3s cubic-bezier(.4, 0, .2, 1), opacity .2s ease-out;
+  transition: box-shadow .4s ease-out, opacity .2s ease-out;
 }
 
 /* Without a picture the surface lies flat, like everything that does nothing at the moment. */
@@ -137,10 +128,6 @@ html:not(.malu-editing) .pick:active {
   box-shadow: none;
 }
 
-.player > .art.wide {
-  width: 100%;
-  aspect-ratio: 16 / 9;
-}
 
 .player > .art .icon {
   width: 56px;
@@ -165,6 +152,10 @@ html:not(.malu-editing) .pick:active {
 
 .player > .art img.shown {
   opacity: 1;
+}
+
+.player > .art.wide img {
+  object-fit: contain;
 }
 
 .player .about {
@@ -354,35 +345,26 @@ html:not(.malu-editing) .pick:active {
   color: var(--on);
 }
 
-/* Under the volume: a pill for the sources and one for the rooms, each naming what is in use; one alone takes the whole
-   width. */
-.player .extras {
-  display: flex;
-  gap: var(--gap);
-  width: 100%;
-  margin-top: var(--gap);
-}
-
-.player :is(.extras, .pill)[hidden] {
-  display: none;
-}
-
+/* Under the volume, in the middle, a pill names the source in use. */
 .player .pill {
-  flex: 1 1 0;
   display: flex;
   align-items: center;
-  gap: 10px;
-  min-width: 0;
-  height: 48px;
-  padding: 0 12px 0 16px;
-  border-radius: 24px;
+  gap: 8px;
+  max-width: 100%;
+  height: 44px;
+  margin-top: 24px;
+  padding: 0 14px 0 16px;
+  border-radius: 22px;
   background: var(--off);
   color: var(--ink);
   font-size: 15px;
   line-height: 20px;
   font-weight: 600;
-  text-align: left;
-  transition: scale .16s cubic-bezier(.2, 0, 0, 1), filter .16s ease-out;
+  transition: filter .16s ease-out;
+}
+
+.player .pill[hidden] {
+  display: none;
 }
 
 .player .pill > .icon {
@@ -393,7 +375,6 @@ html:not(.malu-editing) .pick:active {
 }
 
 .player .pill > .label {
-  flex: 1;
   min-width: 0;
   overflow: hidden;
   white-space: nowrap;
@@ -403,18 +384,7 @@ html:not(.malu-editing) .pick:active {
 .player .pill > .chevron {
   width: 18px;
   height: 18px;
-}
-
-html:not(.malu-editing) .player .pill:active {
-  scale: .97;
-  transition-duration: .1s;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  html:not(.malu-editing) .player .pill:active {
-    scale: none;
-    filter: var(--press-tone);
-  }
+  margin-left: -2px;
 }
 
 /* The group view: the volume of each room; when a room comes or goes, its place opens and closes softly. */
@@ -449,10 +419,13 @@ html:not(.malu-editing) .player .pill:active {
   color: var(--on);
 }
 
-/*
- * The small menus: the sources and the rooms above their pill, the speakers under the name at the top, the one in use
- * with a check. In the menu of rooms, all rooms together, each room and the volume of each room are set apart.
- */
+/* While the speakers gather or part, party mode waits. */
+.tile:is([data-party], [data-dissolve]).busy {
+  opacity: .72;
+}
+
+/* The small menus: the sources above their pill and the speakers under the name at the top, the one in use with a
+   check. */
 .popup[popover] {
   box-sizing: border-box;
   min-width: 224px;
@@ -533,28 +506,6 @@ html:not(.malu-editing) .player .pill:active {
   background: var(--off);
 }
 
-/* Checked rows next to each other form one surface, set apart by a quiet line. */
-.popup .option[aria-pressed="true"]:has(+ .option[aria-pressed="true"]) {
-  border-bottom-left-radius: 0;
-  border-bottom-right-radius: 0;
-}
-
-.popup .option[aria-pressed="true"] + .option[aria-pressed="true"] {
-  position: relative;
-  border-top-left-radius: 0;
-  border-top-right-radius: 0;
-}
-
-.popup .option[aria-pressed="true"] + .option[aria-pressed="true"]::before {
-  content: "";
-  position: absolute;
-  top: 0;
-  right: 12px;
-  left: 12px;
-  height: 1px;
-  background: var(--track);
-}
-
 .popup .option > .check {
   color: var(--media);
   stroke-width: 2.2;
@@ -565,24 +516,8 @@ html:not(.malu-editing) .player .pill:active {
   visibility: visible;
 }
 
-.popup .option:is(.busy, [data-pending]) {
-  opacity: .6;
-}
-
 .popup .option[data-state="unavailable"] {
   opacity: .45;
-}
-
-.popup .joins:not(:empty) {
-  margin-top: 4px;
-  padding-top: 4px;
-  border-top: 1px solid var(--track);
-}
-
-.popup [data-rooms]:has(+ .volumes:not([hidden])) {
-  margin-bottom: 4px;
-  padding-bottom: 4px;
-  border-bottom: 1px solid var(--track);
 }
 
 .popup.speakers {
@@ -635,23 +570,13 @@ html:not(.malu-editing) .player .pill:active {
     anchor-name: --source;
   }
 
-  .player .pill.along {
-    anchor-name: --rooms;
-  }
-
   .popup[popover] {
     inset: auto;
   }
 
   .popup.sources {
     position-anchor: --source;
-    position-area: block-start span-inline-end;
-    margin: 0 0 8px;
-  }
-
-  .popup.along {
-    position-anchor: --rooms;
-    position-area: block-start span-inline-start;
+    position-area: block-start;
     margin: 0 0 8px;
   }
 

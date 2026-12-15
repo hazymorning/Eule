@@ -369,7 +369,8 @@
     <string name="example_group_speakers">Gruppieren</string>
     <string name="example_together">Zusammen</string>
     <string name="example_choose_speaker">Lautsprecher wählen</string>
-    <string name="example_volume_each_room">Lautstärke je Raum</string>
+    <string name="example_party">Partymodus</string>
+    <string name="example_all_speakers">Alle Lautsprecher</string>
     <string name="example_shuffle">Zufällige Wiedergabe</string>
     <string name="example_previous">Vorheriger Titel</string>
     <string name="example_play">Wiedergabe</string>
