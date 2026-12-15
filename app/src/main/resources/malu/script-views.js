@@ -2,7 +2,7 @@
 // weather, the cameras, the rooms' pictures, the scenes' colors and the favorites. Runs with the Malu script's core,
 // whichever of the two comes first on the page.
 (window.maluStyle ??= []).push((style) => {
-  const { ACTIVE, SAND, T, TINTS, WEATHER, all, clamp, clock, colorOf, degrees, domainOf, esc, exists, friendly, gradient, html, later, listOf, mix, moment, number, onServer, percent, quiet, setPicture, setText, startView, today, valid, word, names } = style;
+  const { ACTIVE, SAND, T, TINTS, WEATHER, all, clamp, clock, colorOf, degrees, domainOf, esc, exists, friendly, gradient, html, later, listOf, mix, moment, number, onServer, percent, quiet, setPicture, setText, startView, today, valid, word, names, offer } = style;
 
 
   // A scene's state is when it last ran; the one started last today shows as on.
@@ -19,16 +19,23 @@
   // Line 2 of the greeting is the first entry that holds; it never judges the temperature, so that it suits any line 1.
   // Missing readings are NaN, and every comparison with NaN is false.
   const AROUND = [
-    { when: (s) => s.window, say: () => T.window },
-    { when: (s) => s.humidity >= 70, say: () => T.air },
-    { when: (s) => s.vacuum, say: (s) => T.cleaning(s.vacuum) },
-    { when: (s) => s.away, say: () => T.away },
-    { when: (s) => s.humidity < 40, say: (s) => T.dry(percent(s.humidity)) },
-    { when: (s) => s.humidity > 60, say: (s) => T.humid(percent(s.humidity)) },
-    { when: (s) => s.outside <= 0 || s.outside >= 30, say: (s) => T.outside(degrees(s.outsideShown)) },
-    { when: (s) => !isNaN(s.humidity), say: (s) => T.humidity(percent(s.humidity)) },
-    { when: () => true, say: (s) => T.home(s.home) },
+    { key: "window", when: (s) => s.window, say: () => T.window },
+    { key: "air", when: (s) => s.humidity >= 70, say: () => T.air },
+    { key: "vacuum", when: (s) => s.vacuum, say: (s) => T.cleaning(s.vacuum) },
+    { key: "away", when: (s) => s.away, say: () => T.away },
+    { key: "dry", when: (s) => s.humidity < 40, say: (s) => T.dry(percent(s.humidity)) },
+    { key: "humid", when: (s) => s.humidity > 60, say: (s) => T.humid(percent(s.humidity)) },
+    { key: "outside", when: (s) => s.outside <= 0 || s.outside >= 30, say: (s) => T.outside(degrees(s.outsideShown)) },
+    { key: "humidity", when: (s) => !isNaN(s.humidity), say: (s) => T.humidity(percent(s.humidity)) },
+    { key: "home", when: () => true, say: (s) => T.home(s.home) },
   ];
+  // Another part, such as one of the person's own, adds an entry before the one named, or before the last.
+  const around = (entry, before = "home") => {
+    const at = AROUND.findIndex((each) => each.key === before);
+    AROUND.splice(at < 0 ? AROUND.length - 1 : at, 0, entry);
+    later();
+  };
+  offer("greeting", { around });
 
   const celsius = (value, unit) => (/F$/i.test(String(unit ?? "")) ? ((value - 32) * 5) / 9 : value);
   // Values are compared as they show, to a tenth of a degree and a whole percent, so that the same display always
@@ -52,15 +59,17 @@
     const humidity = average(listOf(heading.dataset.humidity).filter(exists).map((id) => number(ha.state(id))).filter((value) => value !== null));
     const cleaning = listOf(heading.dataset.vacuums).find((id) => exists(id) && ha.state(id) === "cleaning");
     const people = states("people");
+    // Outside is the temperature of a weather entity, or a sensor's own.
     const [weather] = listOf(heading.dataset.outside).filter(exists);
-    const outside = weather ? number(ha.attr(weather, "temperature")) : null;
+    const sensor = weather && domainOf(weather) !== "weather";
+    const outside = weather ? number(sensor ? ha.state(weather) : ha.attr(weather, "temperature")) : null;
     const outsideShown = outside === null ? NaN : tenth(outside);
     return {
       window: states("windows").includes("on"),
       humidity: isNaN(humidity) ? NaN : Math.round(humidity) + 0,
       vacuum: cleaning ? String(friendly(cleaning)) : "",
       away: people.length > 0 && people.every((state) => !["home", "unknown", "unavailable"].includes(state)),
-      outside: isNaN(outsideShown) ? NaN : celsius(outsideShown, ha.attr(weather, "temperature_unit")),
+      outside: isNaN(outsideShown) ? NaN : celsius(outsideShown, ha.attr(weather, sensor ? "unit_of_measurement" : "temperature_unit")),
       outsideShown,
       home: heading.dataset.home || "",
     };
@@ -312,8 +321,14 @@
     return found;
   };
   let rooms = kept(AREAS, (area, picture) => onServer(picture));
+  // A room names its area by the area's ID, or by its name or one of its aliases, as several words of which the first
+  // that Home Assistant knows counts; names are compared without accents and case, as an ID would spell them.
+  const slug = (text) => String(text ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+    .replace(/ß/g, "ss").replace(/[^a-z0-9]+/g, "_").replace(/^_|_$/g, "");
   function roomPictures() {
-    for (const room of all(".room[data-area]")) setPicture(room.querySelector(".picture img"), rooms[room.dataset.area]);
+    for (const room of all(".room[data-area]")) {
+      setPicture(room.querySelector(".picture img"), room.dataset.area.split(/\s+/).map((name) => rooms[name]).find(Boolean));
+    }
   }
   let areasWait = 0;
   let areasTimer = 0;
@@ -323,7 +338,11 @@
     ha.areas().then((list) => {
       areasWait = 0;
       const next = {};
-      for (const area of list) if (area && area.area_id && area.picture) next[area.area_id] = sized(area.picture);
+      for (const area of list) {
+        if (!area?.picture) continue;
+        const names = [area.area_id, slug(area.name), ...(Array.isArray(area.aliases) ? area.aliases.map(slug) : [])];
+        for (const name of names) if (name) next[name] ??= sized(area.picture);
+      }
       rooms = next;
       localStorage.setItem(AREAS, JSON.stringify(next));
       roomPictures();

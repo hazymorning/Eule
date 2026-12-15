@@ -792,6 +792,44 @@ test("the music player shows only what its speaker can do, and its keys go to th
   assert.ok(!page.$(".mini-card .group").hidden, "with a link that says they play together");
 });
 
+test("a part of the person's own extends counts, formats, the more-info view and the greeting", async () => {
+  const entity = (id, state, attributes = {}) => ({ entity_id: id, state, attributes });
+  const page = await dashboard(
+    [`<a href="#home" data-view-link="home">Home</a>
+      <header class="greeting" data-view="home"><p data-today="calendar.none"></p>
+        <h1 class="climate" data-temperature="sensor.inside" data-home="Haus" data-candles="input_boolean.candles"><span><span class="word"></span><span class="warmth"></span></span><span class="around"></span></h1></header>
+      <p id="warnings" data-count="sensor.warnings>0 sensor.alerts>2 light.desk"></p>
+      <a id="tv" data-count="media_player.tv" data-mark></a>
+      <span id="oven" data-show="sensor.oven ofen" data-rest="sensor.oven_rest"></span>`],
+    {
+      states: {
+        "sensor.inside": entity("sensor.inside", "21", { unit_of_measurement: "°C" }),
+        "sensor.warnings": entity("sensor.warnings", "1"),
+        "sensor.alerts": entity("sensor.alerts", "2"),
+        "light.desk": entity("light.desk", "on"),
+        "media_player.tv": entity("media_player.tv", "on"),
+        "sensor.oven": entity("sensor.oven", "Run"),
+        "sensor.oven_rest": entity("sensor.oven_rest", "12"),
+        "input_boolean.candles": entity("input_boolean.candles", "off"),
+      },
+    },
+  );
+  const { window } = page;
+  window.eval(style);
+  window.eval(`(window.maluStyle ??= []).push((style) => {
+    style.FORMATS.ofen = (entity, value, element) => value + " " + ha.state(element.dataset.rest);
+    style.offered("greeting").around({ key: "candles", when: () => ha.state("input_boolean.candles") === "on", say: () => "bei Kerzenschein" }, "away");
+  });`);
+  await wait(60);
+  assert.equal(page.$("#warnings").textContent, "2 on", "a number above its threshold counts, one at it does not");
+  assert.ok(page.$("#tv").classList.contains("on"), "data-mark marks the element while its count is above zero");
+  assert.equal(page.$("#oven").textContent, "Run 12", "a format sees the element it writes into");
+  assert.equal(page.$("h1 .around").textContent, "at Haus", "without candles, the home's line");
+  page.push({ changed: { "input_boolean.candles": entity("input_boolean.candles", "on") } });
+  await wait(60);
+  assert.equal(page.$("h1 .around").textContent, "bei Kerzenschein", "an entry of the person's own comes before the home's");
+});
+
 test("a value in a style stays within its declaration: it adds no property and no rule", async () => {
   const sneaky = "1; position: fixed; inset: 0 } body { background: url(//x.example/b)";
   const page = await dashboard(

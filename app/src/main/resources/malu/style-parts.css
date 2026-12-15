@@ -152,15 +152,25 @@ html.mini-two .board {
 }
 
 /*
- * Modules that newly show on a view change fade in. Only after the first change (.navigated), since the app fades the
- * page in as it opens, and not while the dashboard is edited.
+ * Views cross-fade: on a change of view the browser keeps the old view and fades the new one over it (View Transitions,
+ * started by the script, html.crossfade). What stays the same in both, such as the menu, stands still.
  */
-html.navigated:not(.malu-editing) [data-malu-root] > [data-module]:has(> [data-view]) {
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: .3s;
+  animation-timing-function: cubic-bezier(.4, 0, .2, 1);
+}
+
+/*
+ * Where the page cannot cross-fade, modules that newly show on a view change fade in. Only after the first change
+ * (.navigated), since the app fades the page in as it opens, and not while the dashboard is edited.
+ */
+html.navigated:not(.malu-editing, .crossfade) [data-malu-root] > [data-module]:has(> [data-view]) {
   transition: opacity .3s cubic-bezier(.4, 0, .2, 1);
 }
 
 @starting-style {
-  html.navigated:not(.malu-editing) [data-malu-root] > [data-module]:has(> [data-view]) {
+  html.navigated:not(.malu-editing, .crossfade) [data-malu-root] > [data-module]:has(> [data-view]) {
     opacity: 0;
   }
 }

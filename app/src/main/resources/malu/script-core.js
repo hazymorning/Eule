@@ -76,6 +76,9 @@
         "clear-night": "Klar", partlycloudy: "Teils bewölkt", cloudy: "Bewölkt", rainy: "Regen", pouring: "Starkregen",
         snowy: "Schnee", "snowy-rainy": "Schneeregen", fog: "Nebel", hail: "Hagel", lightning: "Gewitter",
         "lightning-rainy": "Gewitter", windy: "Windig", "windy-variant": "Windig", exceptional: "Ungewöhnlich",
+        // Appliances such as ovens and washers, and backups, name their states like this.
+        Run: "Läuft", Off: "Aus", Ready: "Bereit", Finished: "Fertig", Pause: "Pausiert", Inactive: "Aus",
+        backed_up: "Gesichert", pending: "Ausstehend", backing_up: "Sichert",
       },
       presets: {
         none: "Keins", eco: "Eco", away: "Abwesend", boost: "Boost", comfort: "Komfort", home: "Zuhause", sleep: "Schlafen",
@@ -151,6 +154,8 @@
         "clear-night": "Clear", partlycloudy: "Partly cloudy", cloudy: "Cloudy", rainy: "Rain", pouring: "Heavy rain",
         snowy: "Snow", "snowy-rainy": "Sleet", fog: "Fog", hail: "Hail", lightning: "Thunderstorm",
         "lightning-rainy": "Thunderstorm", windy: "Windy", "windy-variant": "Windy", exceptional: "Unusual",
+        Run: "Running", Off: "Off", Ready: "Ready", Finished: "Finished", Pause: "Paused", Inactive: "Off",
+        backed_up: "Backed up", pending: "Pending", backing_up: "Backing up",
       },
       presets: {
         none: "None", eco: "Eco", away: "Away", boost: "Boost", comfort: "Comfort", home: "Home", sleep: "Sleep",
@@ -389,21 +394,25 @@
     const entity = ha.entity(id);
     if (!entity) return;
     const value = attribute ? entity.attributes[attribute] : entity.state;
-    setText(element, String((FORMATS[format] || FORMATS.state)(entity, value)));
+    setText(element, String((FORMATS[format] || FORMATS.state)(entity, value, element)));
   }
 
-  // Groups count by their members, also groups within groups; each device counts once. seen collects every entity the
-  // count looked at.
+  // Groups count by their members, also groups within groups; each device counts once. An entity followed by >n counts
+  // while its number is above n, as in sensor.warnings>0. seen collects every entity the count looked at.
   function counted(list, seen = new Set()) {
     let count = 0;
-    const visit = (id) => {
+    const visit = (id, above) => {
       if (seen.has(id) || !valid(id)) return;
       seen.add(id);
       const members = ha.attr(id, "entity_id");
-      if (Array.isArray(members) && members.length) return members.forEach(visit);
-      if (ACTIVE.has(ha.state(id))) count++;
+      if (Array.isArray(members) && members.length) return members.forEach((member) => visit(member, above));
+      const state = ha.state(id);
+      if (above === undefined ? ACTIVE.has(state) : number(state) !== null && Number(state) > Number(above)) count++;
     };
-    listOf(list).forEach(visit);
+    for (const item of String(list ?? "").split(/\s+/)) {
+      const [, id, above] = item.match(/^([^>]+)(?:>(-?\d+(?:\.\d+)?))?$/) || [];
+      visit(id, above);
+    }
     return count;
   }
 
@@ -418,6 +427,8 @@
       link.dataset.label ??= link.getAttribute("aria-label");
       const label = n ? T.countLabel(link.dataset.label, n) : link.dataset.label;
       if (link.getAttribute("aria-label") !== label) link.setAttribute("aria-label", label);
+    } else if (element.hasAttribute("data-mark")) {
+      element.classList.toggle("on", n > 0);
     } else {
       setText(element, n ? (element.dataset.unit ? `${n} ${element.dataset.unit}` : T.count(n)) : element.dataset.none || T.allOff);
       element.closest(".room")?.classList.toggle("on", n > 0);
@@ -786,7 +797,7 @@
   const TINT_OF = {
     light: "lamp", scene: "lamp", media_player: "media", camera: "media", calendar: "media", climate: "heat", fan: "air",
     humidifier: "air", weather: "air", sensor: "air", binary_sensor: "air", vacuum: "life", person: "life", cover: "life",
-    lock: "life", switch: "life", input_boolean: "life", script: "life", automation: "life", todo: "life",
+    lock: "life", switch: "life", input_boolean: "life", script: "life", automation: "life", todo: "life", remote: "media",
   };
   const HOLD = 480;
 
@@ -938,13 +949,22 @@
       ? { ...spec, from, scroll, stack: [...(stack || []), shown] }
       : { ...spec, from: html.dataset.view || startView(), scroll: scrollY, stack: [] });
     if (html.dataset.view === "info") {
-      // No hashchange within the info view, so the new content fades in here.
-      renderInfo();
-      scrollTo({ top: 0, behavior: "instant" });
-      fadeIn(document.querySelector(".info")?.closest("[data-module]"));
+      // No hashchange within the info view, so the new content cross-fades here, or fades in.
+      showInfoAgain();
     } else {
       location.hash = "info";
     }
+  }
+
+  // Another more-info view in place of the one shown: without a change of view, it cross-fades, or fades in.
+  function showInfoAgain() {
+    const change = () => {
+      renderInfo();
+      scrollTo({ top: 0, behavior: "instant" });
+    };
+    if (!still()) return crossfade(change);
+    change();
+    fadeIn(document.querySelector(".info")?.closest("[data-module]"));
   }
 
   // Back returns to the previous more-info view, else to the view it came from at the same scroll position.
@@ -955,9 +975,7 @@
       const stack = [...state.stack];
       const previous = stack.pop();
       writeInfo({ ...previous, from: state.from, scroll: state.scroll, stack });
-      renderInfo();
-      scrollTo({ top: 0, behavior: "instant" });
-      fadeIn(document.querySelector(".info")?.closest("[data-module]"));
+      showInfoAgain();
       return;
     }
     returning = state ? state.scroll : 0;
@@ -1974,9 +1992,39 @@
   }
   document.querySelector(".mini-track")?.addEventListener("scroll", markDot, { passive: true });
 
-  // The stylesheet fades in newly shown modules; those that show in both views but move are faded here. Their places
-  // are noted in the Navigation API's navigate event, which comes before the change.
+  // Views cross-fade. Every change of view, by the menu, a room, back or the app's back key, first shows in the
+  // Navigation API's navigate event, before anything changes. There the page holds it, lets the browser keep the old
+  // view and runs the change as a View Transition: the dashboard changes as always (hashchange), and the browser fades the
+  // new view over the old one (html.crossfade). Without the Navigation API or View Transitions, while the dashboard is
+  // edited and for someone who wants less motion, the stylesheet fades newly shown modules in instead, and modules that
+  // show in both views but move are faded here.
   const FADE = { duration: 300, easing: "cubic-bezier(.4, 0, .2, 1)" };
+  const lessMotionWanted = () => Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
+  const crossfades = Boolean(document.startViewTransition && window.navigation);
+  html.classList.toggle("crossfade", crossfades && !lessMotionWanted());
+  const still = () => !crossfades || editing() || lessMotionWanted();
+  // A change of the page without a change of view, such as one more-info view in place of another, fades as one too.
+  const crossfade = (change) => (still() ? change() : document.startViewTransition(change));
+  let replaying = false;
+  window.navigation?.addEventListener("navigate", (event) => {
+    if (replaying || still() || !event.hashChange || !event.cancelable || event.navigationType === "traverse") return;
+    const target = event.destination.url;
+    if (target === location.href) return;
+    event.preventDefault();
+    const replace = event.navigationType === "replace";
+    document.startViewTransition(() => new Promise((done) => {
+      // The change is through once the dashboard has shown the new view; this listener comes after its own.
+      addEventListener("hashchange", () => done(), { once: true });
+      setTimeout(done, 1000);
+      replaying = true;
+      try {
+        if (replace) location.replace(target);
+        else location.href = target;
+      } finally {
+        replaying = false;
+      }
+    }));
+  });
   function fadeIn(module) {
     if (module && !editing()) module.animate({ opacity: [0, 1] }, FADE);
   }
@@ -1985,7 +2033,7 @@
   const onScreen = (module) => Math.round((module.querySelector(":scope > .top > .round:first-child") || module).getBoundingClientRect().top);
   let places = null;
   window.navigation?.addEventListener("navigate", () => {
-    places = new Map(inView().map((module) => [module, onScreen(module)]));
+    places = still() ? new Map(inView().map((module) => [module, onScreen(module)])) : null;
   });
   function fadeMoved() {
     const before = places;
@@ -2045,9 +2093,15 @@
   keyboard();
   render();
 
+  // What a part offers the ones after it, such as the views part's greeting, by name.
+  const offers = new Map();
+  const offer = (name, api) => offers.set(name, api);
+  const offered = (name) => offers.get(name);
+
   // The other parts of the style, such as its views, use what this part offers. A part that comes before it waits in
-  // window.maluStyle; each one runs as soon as this part is there.
-  const style = Object.freeze({ html, all, editing, valid, exists, domainOf, friendly, listOf, setText, throughApp, onServer, setPicture, LANG, LOCALE, T, decimal, whole, today, day, date, clock, WEATHER, ACTIVE, OPENINGS, PRESENCE, number, temp, percent, word, named, degrees, moment, dayOf, when, ago, left, stamp, lasting, playtime, FORMATS, show, quiet, esc, svg, attributes, live, block, grid, supports, tile, chip, chips, TINTS, clamp, kelvinColor, hsColor, xyColor, colorOf, mix, rgb, SAND, gradient, views, startView, openInfo, later, step, on, names, cover, failed, RETRY, dragAs, opens, value, leaderOf, runProgress, PLAYING });
+  // window.maluStyle; each one runs as soon as this part is there. FORMATS and BUILDERS take formats and more-info views
+  // of a part's own, by name and by domain.
+  const style = Object.freeze({ html, all, editing, valid, exists, domainOf, friendly, listOf, setText, throughApp, onServer, setPicture, LANG, LOCALE, T, decimal, whole, today, day, date, clock, WEATHER, ACTIVE, OPENINGS, PRESENCE, number, temp, percent, word, named, degrees, moment, dayOf, when, ago, left, stamp, lasting, playtime, FORMATS, show, quiet, esc, svg, attributes, live, block, grid, supports, tile, chip, chips, TINTS, clamp, kelvinColor, hsColor, xyColor, colorOf, mix, rgb, SAND, gradient, views, startView, openInfo, later, step, on, names, cover, failed, RETRY, dragAs, opens, value, leaderOf, runProgress, PLAYING, BUILDERS, bandChart, lineChart, crossfade, still, offer, offered });
   const waiting = Array.isArray(window.maluStyle) ? window.maluStyle : [];
   window.maluStyle = Object.freeze({ push: (part) => attempt(() => part(style)) });
   waiting.forEach(window.maluStyle.push);
