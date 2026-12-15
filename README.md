@@ -22,6 +22,16 @@ The idea comes from years of building dashboards out of Home Assistant cards. On
 
 And at least in this household, after all that effort the result is still a bit slow and feels like a compromise, and waiting for it to load just to turn on a light gets pretty annoying after a while. This kind of itched. A web page, on the other hand, can be laid out and styled directly, and because it's stored on the phone, it's fast as well.
 
+At home it looks like this:
+
+| | Dashboard in the Home Assistant app | Malu |
+|---|---|---|
+| Opening* | 2.4 s | 0.9 s |
+| Made of | Cards, often with custom cards, plugins and themes | Modules in plain HTML and CSS |
+| Something of your own | A card that can do it | HTML that does it |
+
+<sub>* From the tap until the dashboard is complete. Same phone, same Home Assistant, average of three openings.</sub>
+
 ## More
 
 <details>
