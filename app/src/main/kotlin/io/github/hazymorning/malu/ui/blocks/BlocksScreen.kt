@@ -138,6 +138,20 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
         say(resources.getString(done))
     }
 
+    // A part of the Malu style the user changed, of which the app has a newer release: the release replaces the changes,
+    // which an undo brings back, or the changes stay and the notice goes until the next release.
+    fun takeUpdate(block: Block) {
+        graph.library.update { library -> library.copy(blocks = library.blocks.map { if (it.id == block.id) MaluStyle.taken(it) else it }) }
+        say(resources.getString(R.string.block_update_taken, block.name), resources.getString(R.string.action_undo)) {
+            graph.library.update { library -> library.copy(blocks = library.blocks.map { if (it.id == block.id) block else it }) }
+        }
+    }
+
+    fun keepOwn(block: Block) {
+        graph.library.update { library -> library.copy(blocks = library.blocks.map { if (it.id == block.id) MaluStyle.kept(it) else it }) }
+        say(resources.getString(R.string.block_update_kept, block.name))
+    }
+
     fun delete(block: Block) {
         val removed = graph.library.delete(block.id) ?: return
         say(resources.getString(R.string.block_deleted, block.name), resources.getString(R.string.action_undo)) {
@@ -239,12 +253,20 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                                 .graphicsLayer { translationY = if (dragging) reorder.offset else 0f },
                         ) {
                             val uses = kind == BlockKind.MODULE && block.enabled && !MaluStyle.isSprite(block.content)
+                            // Parts of the Malu style say whether the app keeps them current, the user changed them, or
+                            // the app has a newer release than the one they were changed from.
+                            val part = MaluStyle.partOf(block)
+                            val changed = remember(block.content, block.base) { part != null && MaluStyle.changed(block) }
+                            val update = remember(block.content, block.base) { MaluStyle.update(block) != null }
                             BlockRow(
                                 block = block,
                                 line = when {
                                     !block.enabled -> stringResource(if (kind == BlockKind.MODULE) R.string.block_hidden else R.string.block_off)
+                                    update -> stringResource(R.string.block_update_available)
                                     uses -> remember(block.content, catalog) { usesOf(graph, block) }
                                     kind == BlockKind.MODULE -> stringResource(R.string.cards_sprite_line)
+                                    changed -> stringResource(R.string.block_part_changed)
+                                    part != null -> stringResource(R.string.block_part_current)
                                     else -> null
                                 },
                                 // The devices a card uses are data and may be many, so they keep to one line; words wrap.
@@ -271,6 +293,8 @@ fun BlocksScreen(graph: AppGraph, kind: BlockKind, onBack: () -> Unit, onOpen: (
                                 },
                                 onShare = { share(block) },
                                 onDelete = { delete(block) },
+                                onTakeUpdate = if (update) ({ takeUpdate(block) }) else null,
+                                onKeepOwn = if (update) ({ keepOwn(block) }) else null,
                             )
                         }
                     }
@@ -324,6 +348,8 @@ private fun BlockRow(
     onExport: () -> Unit,
     onShare: () -> Unit,
     onDelete: () -> Unit,
+    onTakeUpdate: (() -> Unit)? = null,
+    onKeepOwn: (() -> Unit)? = null,
 ) {
     val palette = MaluTheme.palette
     var menu by remember { mutableStateOf(false) }
@@ -333,6 +359,8 @@ private fun BlockRow(
     val rename = stringResource(R.string.block_rename)
     val duplicate = stringResource(R.string.block_duplicate)
     val delete = stringResource(R.string.action_delete)
+    val takeUpdate = stringResource(R.string.block_update_take)
+    val keepOwn = stringResource(R.string.block_update_keep)
     val shape = bandShape()
     BandRow(
         title = block.name,
@@ -341,6 +369,8 @@ private fun BlockRow(
         stateLines = lineLines,
         onClick = onOpen,
         actions = buildList {
+            onTakeUpdate?.let { add(CustomAccessibilityAction(takeUpdate) { it(); true }) }
+            onKeepOwn?.let { add(CustomAccessibilityAction(keepOwn) { it(); true }) }
             if (canMoveUp) add(CustomAccessibilityAction(moveUp) { onMove(-1); true })
             if (canMoveDown) add(CustomAccessibilityAction(moveDown) { onMove(1); true })
             add(CustomAccessibilityAction(toggle) { onToggle(); true })
@@ -368,6 +398,8 @@ private fun BlockRow(
             Box {
                 RowIconButton(Icons.More, stringResource(R.string.block_more, block.name)) { menu = true }
                 DropdownMenu(expanded = menu, onDismissRequest = { menu = false }, shape = MaterialTheme.shapes.medium) {
+                    onTakeUpdate?.let { MenuItem(takeUpdate, Icons.Refresh) { menu = false; it() } }
+                    onKeepOwn?.let { MenuItem(keepOwn, Icons.Check) { menu = false; it() } }
                     MenuItem(toggle, block.toggleIcon) { menu = false; onToggle() }
                     MenuItem(rename, Icons.Edit) { menu = false; onRename() }
                     MenuItem(duplicate, Icons.Copy) { menu = false; onDuplicate() }

@@ -319,6 +319,13 @@
     <string name="style_own_hint">Your own rules. They come after the Malu style and win over it. App updates never change this stylesheet. For example, a white page:</string>
     <string name="script_part_core">Malu script · Core</string>
     <string name="script_part_views">Malu script · Views</string>
+    <string name="block_part_current">Kept current by the app</string>
+    <string name="block_part_changed">Changed by you</string>
+    <string name="block_update_available">New version available</string>
+    <string name="block_update_take">Take the new version</string>
+    <string name="block_update_keep">Keep my version</string>
+    <string name="block_update_taken">%1$s is up to date</string>
+    <string name="block_update_kept">%1$s keeps your version</string>
     <string name="example_home">Home</string>
     <string name="example_back">Back</string>
     <string name="example_top">Top bar</string>

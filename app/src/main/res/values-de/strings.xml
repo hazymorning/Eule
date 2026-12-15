@@ -313,6 +313,13 @@
     <string name="style_own_hint">Eigene Regeln. Sie kommen nach dem Malu-Stil und haben Vorrang. App-Updates ändern dieses Stylesheet nie. Zum Beispiel eine weiße Seite:</string>
     <string name="script_part_core">Malu-Skript · Kern</string>
     <string name="script_part_views">Malu-Skript · Ansichten</string>
+    <string name="block_part_current">Wird von der App aktuell gehalten</string>
+    <string name="block_part_changed">Von dir geändert</string>
+    <string name="block_update_available">Neue Fassung verfügbar</string>
+    <string name="block_update_take">Neue Fassung übernehmen</string>
+    <string name="block_update_keep">Meine Fassung behalten</string>
+    <string name="block_update_taken">%1$s ist auf dem neuesten Stand</string>
+    <string name="block_update_kept">%1$s behält deine Fassung</string>
     <string name="example_home">Zuhause</string>
     <string name="example_back">Zurück</string>
     <string name="example_top">Kopfzeile</string>
