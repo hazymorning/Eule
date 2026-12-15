@@ -20,7 +20,7 @@ The picture shows the dashboard that comes with Malu, which sets itself up autom
 
 The idea comes from years of building dashboards out of Home Assistant cards. One result of that is [Origami](https://github.com/hazymorning/origami), which tries to keep everything as clean as possible and to get by with as few extras as possible. But even that got pretty complicated, because every extra brings its own updates, settings and workarounds, and a dashboard that's supposed to look and feel a certain way needs quite a few of them. Origami even has an extra card that is mostly there to hide the Home Assistant header without a flicker.
 
-And at least in this household, after all that effort the result is still a bit slow. That's no wonder, because the Home Assistant app does a thousand things, but for just turning on a light or changing the volume, all of that is in the way. This kind of itched.
+And at least in this household, after all that effort the result is still not really feeling right. That's no wonder, because the Home Assistant app does a lot of things, but for just turning on a light or changing the volume, all of that is in the way. This kind of itched.
 
 So the question was what the simplest way could be, and it's to leave out everything complicated and treat the dashboard like a simple web page. A web page can be laid out and styled directly, and because it's stored on the phone, it's fast as well. At home, opening the dashboard takes 2.4 seconds in the Home Assistant app and 0.9 seconds in Malu.*
 
