@@ -372,16 +372,11 @@
     <string name="example_nobody_home">Nobody at home</string>
     <string name="example_todo_list">To-do list</string>
     <string name="example_player">Player</string>
-    <string name="example_group">Group</string>
     <string name="example_source">Source</string>
     <string name="example_group_speakers">Group speakers</string>
     <string name="example_together">Together</string>
-    <string name="example_speakers">Speakers</string>
     <string name="example_choose_speaker">Choose speaker</string>
-    <string name="example_choose_rooms">Choose rooms</string>
-    <string name="example_party">Party mode</string>
-    <string name="example_party_hint">All speakers together</string>
-    <string name="example_dissolve">Dissolve group</string>
+    <string name="example_volume_each_room">Volume of each room</string>
     <string name="example_shuffle">Shuffle</string>
     <string name="example_previous">Previous</string>
     <string name="example_play">Play</string>

@@ -150,7 +150,6 @@ class ExamplesTest {
         },
     )
 
-    // Unit tests have no Android context, so the strings come straight from the resource files.
     private fun texts(folder: String): Cards.Texts {
         val values = Regex("""<string name="(\w+)"[^>]*>(.*?)</string>""", RegexOption.DOT_MATCHES_ALL)
             .findAll(File("src/main/res/$folder/strings.xml").readText())
@@ -373,7 +372,7 @@ class ExamplesTest {
         for (action in listOf("shuffle_set", "media_previous_track", "media_play_pause", "media_next_track", "repeat_set")) {
             assertTrue(action, html.contains("data-do=\"media_player.$action\""))
         }
-        // The rooms keep their players to themselves now; the media view has no list of rooms and no heading.
+        // The rooms keep their players; the media view has no list of rooms and no heading.
         assertFalse(html.contains("<section data-view=\"living_room media\""))
         assertTrue(html.contains("<section data-view=\"living_room\" data-where=\"Living Room\">\n  <div class=\"section-head\"><h2>Media</h2></div>"))
         assertFalse(html.contains("<header class=\"greeting\" data-view=\"media\">"))
@@ -394,11 +393,13 @@ class ExamplesTest {
         val top = values(html, "data-view").first { it.startsWith("favorites") }.split(' ')
         assertEquals("the group view comes right after the media view", top.indexOf(Examples.MEDIA) + 1, top.indexOf(Examples.GROUP))
         assertTrue(html.contains("<a class=\"round key\" href=\"#group\" data-view-link=\"group\" data-in=\"media\""))
-        assertTrue(html.contains("data-party"))
-        assertTrue(html.contains("data-dissolve"))
+        assertTrue("the rooms open as a small menu from a pill", html.contains("<button class=\"pill along\" popovertarget=\"rooms\""))
+        assertTrue(html.contains("<div class=\"popup along\" id=\"rooms\" popover><div data-rooms></div><a class=\"option volumes\" href=\"#group\" data-view-link=\"group\" hidden>"))
         assertTrue(html.contains("<div class=\"grid\" data-joins></div>"))
         assertTrue(html.contains("<div class=\"balance\" data-balance>"))
-        assertTrue("a speaker that chooses its source gets the sources", html.contains("<div data-inputs></div>"))
+        assertTrue("a speaker that chooses its source gets the sources", html.contains("<button class=\"pill source\" popovertarget=\"sources\""))
+        assertTrue(html.contains("<div class=\"popup sources\" id=\"sources\" popover><div data-inputs></div></div>"))
+        assertTrue("the choice of speaker opens under its name", html.contains("<div class=\"popup speakers\" id=\"speakers\" popover>"))
         assertEquals(listOf("media group"), values(html, "data-rest"))
     }
 
@@ -423,7 +424,6 @@ class ExamplesTest {
 
     @Test
     fun aNameFromTheHomeNeverBecomesAPlaceholder() {
-        // Two braces, also with a NUL between them, which the HTML parser drops from text.
         val placeholder = Regex("""\{\u0000*\{""")
         for (name in listOf("{{ lock.door }}", "{\u0000{ lock.door }}")) {
             val things = listOf(

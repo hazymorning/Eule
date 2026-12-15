@@ -1,11 +1,9 @@
-// Malu script: music. The player of the media view and the view that groups speakers: which speaker the player shows,
-// what it plays, its keys, its volume, its sources, the choice of speaker and its group. Everything comes from the
-// players themselves and goes to them through Home Assistant's own media player actions; what a player cannot do, such
-// as shuffling or playing in a group, does not show. The player module names its speakers in data-speakers, the
-// choice of speaker their names.
+// Malu script: music. The player of the media view: the speaker it shows, what plays and how far, its keys, its volume,
+// its sources and the rooms it plays with; and the view that balances the volumes of a group. Everything goes through
+// Home Assistant's own media player actions, and what a player cannot do does not show.
 (window.maluStyle ??= []).push((style) => {
   const { html, all, editing, valid, exists, friendly, listOf, setText, throughApp, LANG, word, number, percent, esc, svg,
-    tile, live, show, value, later, step, on, cover, failed, RETRY, dragAs, opens, leaderOf, runProgress } = style;
+    tile, live, show, value, later, step, on, cover, failed, RETRY, dragAs, opens, leaderOf, runProgress, playtime } = style;
   const player = document.querySelector(".player[data-speakers]");
   if (!player) return;
 
@@ -16,13 +14,11 @@
       groupCount: (n) => `Gruppieren, ${n} Lautsprecher spielen zusammen`, volume: "Lautstärke", all: "Alle",
       allVolume: (n) => `Lautstärke aller ${n} Lautsprecher`, volumeOf: (name) => `Lautstärke ${name}`, muted: "Stumm",
       mute: "Stumm schalten", unmute: "Ton wieder an", repeat: (how) => `Wiederholen: ${how}`,
-      repeats: { off: "aus", all: "alle", one: "einen Titel" }, party: "Partymodus", partyHint: "Alle Lautsprecher zusammen",
-      gathering: "Gruppiert …", dissolving: "Wird aufgelöst …", speakers: (n) => `${n} Lautsprecher`,
-      everyone: (n) => `Alle ${n} Lautsprecher`, allBut: (names) => `Alle außer ${names}`, edit: "Bearbeiten",
-      chooseRooms: "Räume wählen", editGroup: (name, n) => `${name}, ${n} Lautsprecher: Gruppe bearbeiten`,
+      repeats: { off: "aus", all: "alle", one: "einen Titel" }, gathering: "Gruppiert …", dissolving: "Wird aufgelöst …",
       only: (name) => `Nur ${name}`, togetherWith: (name) => `Zusammen mit ${name}`, joining: "Kommt dazu …",
       leaving: "Geht …", leads: "Gibt den Ton an", along: "Spielt mit", with: (names) => `Mit ${names}`, and: "und",
-      source: "Quelle wählen", sourceNow: (name) => `Quelle wählen, gerade ${name}`,
+      rooms: "Räume", allRooms: "Alle Räume", withRooms: (n) => `Mit ${n} Räumen`, chooseRooms: "Räume wählen",
+      source: "Quelle", chooseSource: "Quelle wählen",
     },
     en: {
       nothing: "Nothing playing", music: "Music", play: "Play", pause: "Pause", turnOn: "Turn on",
@@ -30,17 +26,15 @@
       groupCount: (n) => `Group speakers, ${n} play together`, volume: "Volume", all: "All",
       allVolume: (n) => `Volume of all ${n} speakers`, volumeOf: (name) => `Volume of ${name}`, muted: "Muted",
       mute: "Mute", unmute: "Unmute", repeat: (how) => `Repeat: ${how}`, repeats: { off: "off", all: "all", one: "one title" },
-      party: "Party mode", partyHint: "All speakers together", gathering: "Grouping …", dissolving: "Ungrouping …",
-      speakers: (n) => `${n} speakers`, everyone: (n) => `All ${n} speakers`, allBut: (names) => `All but ${names}`,
-      edit: "Edit", chooseRooms: "Choose rooms", editGroup: (name, n) => `${name}, ${n} speakers: edit group`,
-      only: (name) => `Only ${name}`, togetherWith: (name) => `Together with ${name}`, joining: "Joining …",
-      leaving: "Leaving …", leads: "Leads the group", along: "Plays along", with: (names) => `With ${names}`, and: "and",
-      source: "Choose source", sourceNow: (name) => `Choose source, now ${name}`,
+      gathering: "Grouping …", dissolving: "Ungrouping …", only: (name) => `Only ${name}`,
+      togetherWith: (name) => `Together with ${name}`, joining: "Joining …", leaving: "Leaving …", leads: "Leads the group",
+      along: "Plays along", with: (names) => `With ${names}`, and: "and", rooms: "Rooms", allRooms: "All rooms",
+      withRooms: (n) => `With ${n} rooms`, chooseRooms: "Choose rooms", source: "Source",
+      chooseSource: "Choose source",
     },
   };
   const T = TEXTS[LANG];
 
-  // The views: the player's own and the one with the groups, as the modules name them.
   const VIEW = player.dataset.view?.split(/\s+/)[0] || "media";
   const GROUP_VIEW = document.querySelector("[data-joins]")?.closest("[data-view]")?.dataset.view.split(/\s+/)[0] || "";
 
@@ -66,7 +60,6 @@
     return names.length > 1 ? `${names.slice(0, -1).join(", ")} ${T.and} ${names[names.length - 1]}` : names[0] || "";
   };
   const groupable = (id) => usable(id) && can(id, "group");
-  // Attributes are written only when they change: an unchanged one costs the page nothing to draw again.
   const put = (element, name, text) => {
     if (element && element.getAttribute(name) !== text) element.setAttribute(name, text);
   };
@@ -82,8 +75,7 @@
     return [lead, ...SPEAKERS.filter((each) => each !== lead && list.includes(each)), ...list.filter((each) => each !== lead && !SPEAKERS.includes(each))];
   };
 
-  // What a speaker plays, as the leader of its group says. Read once per pass, attribute by attribute, without copying
-  // whole entities: this runs with every change.
+  // What a speaker plays, as the leader of its group says.
   const nows = new Map();
   const nowOf = (id) => {
     if (!nows.has(id)) nows.set(id, readNow(id));
@@ -135,9 +127,7 @@
     pickedId = id;
     try {
       localStorage.setItem(PICKED, id);
-    } catch (error) {
-      // Without storage the choice holds until the page loads again.
-    }
+    } catch {}
   }
 
   // Pause or play on: the key changes at once and stays so until the speaker confirms it, five seconds at most.
@@ -205,8 +195,8 @@
     pickedByTap = true;
   });
 
-  // The cover in two layers: a new picture loads in the hidden one and fades in over the old one once it is there, so that
-  // no empty surface ever shows, and one loaded before stands there at once. Without a picture the surface shows its icon.
+  // No empty cover ever shows: a new picture fades in once it has loaded, and without a picture the cover shows its
+  // icon.
   function showCover(art, picture) {
     const layers = [...art.querySelectorAll("img")];
     const front = layers.find((image) => image.classList.contains("shown")) || null;
@@ -229,7 +219,6 @@
       speak();
     };
     back.onload = reveal;
-    // One that does not load still lets the waiting line through.
     back.onerror = speak;
     if (back.getAttribute("src") !== wanted) back.src = wanted;
     if (back.complete && back.naturalWidth) {
@@ -259,8 +248,7 @@
     due.apply();
   }
 
-  // The color of the cover, averaged from an 8 × 8 copy of it, tints the background at the top lightly (.tint). The
-  // gradient lies outside the modules behind everything, so that it covers nothing when the view changes.
+  // The cover's color lightly tints the top of the background.
   const tint = document.createElement("div");
   tint.className = "tint";
   tint.setAttribute("aria-hidden", "true");
@@ -276,38 +264,49 @@
         const sum = [0, 0, 0];
         for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c += 1) sum[c] += data[i + c];
         color = `rgb(${sum.map((part) => Math.round(part / 64)).join(" ")})`;
-      } catch (error) {
-        // A picture the page may not read tints nothing.
-      }
+      } catch {}
     }
     if (tint.style.getPropertyValue("--cover-tone") === color) return;
     if (color) tint.style.setProperty("--cover-tone", color);
     else tint.style.removeProperty("--cover-tone");
   }
 
-  // The ring: on the right the half disc turns in during the first half of the title, on the left during the second, and
-  // the round end turns along all the time. Where the title runs past the middle, each half gets a stop there.
-  const ringMoves = (ring) => (from, to) => {
-    const [right, left] = ring.querySelectorAll(".sweep");
-    const turn = (share) => ({ transform: `rotate(${(share * 360).toFixed(3)}deg)` });
-    const through = (shareOf) => {
-      const frames = [{ ...turn(shareOf(from)), offset: 0 }];
-      if (from < .5 && to > .5) frames.push({ ...turn(shareOf(.5)), offset: (.5 - from) / (to - from) });
-      frames.push({ ...turn(shareOf(to)), offset: 1 });
-      return frames;
-    };
-    return [
-      [right, through((share) => Math.min(share, .5))],
-      [left, through((share) => Math.max(share - .5, 0))],
-      [ring.querySelector(".head"), [turn(from), turn(to)]],
-    ];
-  };
+  const lineMoves = (line) => (from, to) => [[line.firstElementChild, [
+    { transform: `translateX(${((from - 1) * 100).toFixed(3)}%)` }, { transform: `translateX(${((to - 1) * 100).toFixed(3)}%)` },
+  ]]];
+
+  // The time played and the time left, by the second, while the player is in sight.
+  let ticking = null;
+  function clock() {
+    const progress = player.querySelector(".timeline");
+    const line = progress?.querySelector(".line");
+    const id = progress?.dataset.lead;
+    const live = Boolean(line && valid(id) && !progress.hidden && !line.hidden && html.dataset.view === VIEW);
+    if (live && !ticking) ticking = setInterval(clock, 1000);
+    if (!live && ticking) {
+      clearInterval(ticking);
+      ticking = null;
+    }
+    const [played, left] = progress ? progress.querySelectorAll(".time") : [];
+    const duration = live ? number(ha.attr(id, "media_duration")) : null;
+    let position = live ? number(ha.attr(id, "media_position")) : null;
+    if (!(duration > 0) || position === null) {
+      setText(played, "");
+      setText(left, "");
+      return;
+    }
+    const since = Date.parse(ha.attr(id, "media_position_updated_at"));
+    if (ha.state(id) === "playing" && since) position += (Date.now() - since) / 1000;
+    position = Math.min(duration, Math.max(0, position));
+    setText(played, playtime(position));
+    setText(left, `−${playtime(duration - position)}`);
+  }
 
   const REPEATS = ["off", "all", "one"];
   const still = () => editing() || Boolean(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
 
   // The player: cover, title, artist, progress, keys and the volume of the speaker, in a group that of all. Only the keys
-  // the speaker can use show; their places stay where they are.
+  // the speaker can use show, and their places stay where they are.
   function stage(now) {
     const state = shownState(now);
     const art = player.querySelector(":scope > .art");
@@ -318,12 +317,18 @@
       if (use && use.getAttribute("href") !== `#${icon}`) use.setAttribute("href", `#${icon}`);
     }
     const loading = art ? showCover(art, now.picture) : false;
-    // Title and artist: when they change, the new line fades in briefly instead of just jumping. The ring belongs to the
-    // title: it changes with title and cover, not before.
+    // A new title fades in instead of jumping, and its progress changes with title and cover, not before.
     const words = player.querySelector(".words");
     const said = `${now.title}\n${now.artist}`;
-    const ring = player.querySelector(".ring");
-    const turn = () => ring && runProgress(ring, sounding(now) ? now.lead : "", ringMoves(ring), html.dataset.view === VIEW);
+    const progress = player.querySelector(".timeline");
+    const line = progress?.querySelector(".line");
+    const turn = () => {
+      if (!line) return;
+      flag(progress, "hidden", !sounding(now));
+      put(progress, "data-lead", sounding(now) ? now.lead : "");
+      runProgress(line, progress.dataset.lead, lineMoves(line), html.dataset.view === VIEW);
+      clock();
+    };
     if (words && words.dataset.said !== said) {
       sayWhenReady(said, () => {
         const before = words.dataset.said;
@@ -354,7 +359,6 @@
         shows: sounding(now) && has("repeat") && typeof now.repeat === "string", data: { repeat: REPEATS[(REPEATS.indexOf(repeat) + 1) % 3] },
       },
     };
-    // The keys get their action only here, together with the speaker: without it they do nothing.
     for (const key of all("[data-do]", player)) {
       const how = keys[key.dataset.do];
       if (!how) continue;
@@ -432,8 +436,8 @@
     player.classList.add("skipping");
   });
 
-  // The volume in the player: alone that of the speaker, in a group "All", as an average that a drag takes along for all in
-  // the same proportion. While a finger drags, nothing writes in between. A speaker that sets no volume shows none.
+  // The volume in the player: alone that of the speaker, in a group "All", as an average that a drag takes along for
+  // all in the same proportion. A speaker that sets no volume shows none.
   const volumes = (now) => (now.group.length > 1 ? now.group : [now.id]).filter((id) => usable(id) && can(id, "volume"));
   function level(holder, now) {
     if (!holder || holder.classList.contains("sliding") || holder.style.getPropertyValue("--drag")) return;
@@ -524,40 +528,53 @@
     });
   });
 
-  // Under the player the group, as a single tile. Alone it is the party mode, which brings all speakers together; while it
-  // gathers them, it waits. In a group it says who plays together and has a key that dissolves the group; a tap on it
-  // opens the group view, where rooms come and go and their volumes are balanced. Only a speaker that can play in a
-  // group, with another one that can, has it.
+  // Under the volume a pill names the rooms the speaker plays with and opens them as a small menu: all rooms together at
+  // the top, which brings every speaker in or, once all are in, dissolves the group; then each other room with a check to
+  // bring it in or let it go; in a group also the way to the volume of each room. While speakers gather or part, the pill
+  // says so. Only a speaker that can play in a group, with another one that can, has the pill.
   const gatheringUntil = new Map();
   const dissolving = new Map();
   const canGroup = (id) => can(id, "group") && SPEAKERS.some((other) => other !== id && can(other, "group"));
-  function company(now) {
-    const section = document.querySelector(".together");
-    const party = section?.querySelector("[data-party]");
-    const group = section?.querySelector("[data-group]");
-    if (!party || !group) return;
+  function rooms(now) {
+    const pill = player.querySelector(".pill.along");
+    const menu = pill && document.getElementById(pill.getAttribute("popovertarget") || "");
+    const holder = menu?.querySelector("[data-rooms]");
+    if (!holder) return;
     const able = canGroup(now.id);
-    if (section.hidden !== !able) section.hidden = !able;
+    flag(pill, "hidden", !able);
     if (!able) return;
+    if (!holder.dataset.made) {
+      holder.dataset.made = "1";
+      holder.innerHTML = `<button class="option party" data-party aria-pressed="false">${svg("link")}<span class="text">`
+        + `<span class="label">${esc(T.allRooms)}</span><span class="status"></span></span>${svg("check", "check")}</button>`
+        + `<div class="joins"></div>`;
+    }
     const busy = (gatheringUntil.get(now.lead) ?? 0) > performance.now();
-    const grouped = now.group.length > 1 && !busy;
-    setText(section.querySelector("[data-together-link]"), now.group.length > 1 ? T.edit : T.chooseRooms);
-    if (party.hidden !== grouped) party.hidden = grouped;
-    if (group.hidden !== !grouped) group.hidden = !grouped;
-    party.classList.toggle("busy", busy);
-    if (party.getAttribute("aria-disabled") !== String(busy)) party.setAttribute("aria-disabled", String(busy));
-    setText(party.querySelector(".status"), busy ? T.gathering : T.partyHint);
-    if (!grouped) return;
-    // Where only one or two are missing from a large group, the tile names those: shorter than the whole list.
-    const missing = SPEAKERS.filter((id) => !now.group.includes(id) && groupable(id));
-    const name = !missing.length ? T.party : now.group.length >= 4 && missing.length <= 2 ? T.allBut(namesOf(missing)) : namesOf(now.group);
-    setText(group.querySelector(".name"), name);
     const leaving = (dissolving.get(now.lead) ?? 0) > performance.now();
-    setText(group.querySelector(".status"), leaving ? T.dissolving : missing.length ? T.speakers(now.group.length) : T.everyone(now.group.length));
-    const press = group.querySelector(".press");
-    const label = T.editGroup(name, now.group.length);
-    if (press && press.getAttribute("aria-label") !== label) press.setAttribute("aria-label", label);
+    const others = now.group.filter((id) => id !== now.id);
+    const everyone = now.group.length > 1 && !SPEAKERS.some((id) => !now.group.includes(id) && groupable(id));
+    const said = busy ? T.gathering : leaving ? T.dissolving : everyone ? T.allRooms : !others.length ? T.rooms
+      : others.length === 1 ? T.with(nameOf(others[0])) : T.withRooms(others.length);
+    setText(pill.querySelector(".label"), said);
+    put(pill, "aria-label", others.length || busy || leaving ? `${T.chooseRooms}: ${said}` : T.chooseRooms);
+    const party = holder.querySelector(".party");
+    flag(party, "data-party", !everyone);
+    flag(party, "data-dissolve", everyone);
+    put(party, "aria-pressed", String(everyone && !leaving));
+    party.classList.toggle("busy", busy || leaving);
+    put(party, "aria-disabled", String(busy || leaving));
+    setText(party.querySelector(".status"), busy ? T.gathering : leaving ? T.dissolving : "");
+    joins(holder.querySelector(".joins"), now, (id) => `<button class="option join" data-join="${esc(id)}" aria-pressed="false">`
+      + `${svg("speaker")}<span class="text"><span class="label">${esc(nameOf(id))}</span><span class="status"></span></span>`
+      + `${svg("check", "check")}</button>`, (id, inside, move) => (move ? (move.join ? T.joining : T.leaving) : inside && id === now.lead ? T.leads : ""));
+    const volumes = menu.querySelector(".volumes");
+    if (volumes) flag(volumes, "hidden", now.group.length < 2);
   }
+  document.addEventListener("click", (event) => {
+    const link = event.target.closest?.(".popup .volumes");
+    if (!link || editing()) return;
+    closePopup(link);
+  });
   // Party mode: every speaker that can comes to the music. Where the speaker shown is quiet and another one plays, all
   // come to that one, and the player shows it.
   document.addEventListener("click", async (event) => {
@@ -605,7 +622,7 @@
       done = false;
     }
     dissolving.delete(lead);
-    if (!done) refuse(key.closest(".tile"));
+    if (!done) refuse(key.closest(".tile, .option") || key);
     else if (picked() !== lead && group.includes(picked())) pick(lead);
     later();
   });
@@ -621,7 +638,6 @@
     const key = rooms.join(" ");
     if (holder.dataset.shown === key) return;
     const smooth = !arrived && !still() && holder.dataset.shown !== undefined;
-    // How tall the place is right now and where each tile stands, also in the middle of a movement.
     const from = smooth ? holder.getBoundingClientRect().height : 0;
     const spots = new Map(smooth ? all(":scope > [data-entity]", list).map((row) => [row, row.getBoundingClientRect()]) : []);
     holder.dataset.shown = key;
@@ -643,18 +659,15 @@
       }
       if (list.children[index] !== row) list.insertBefore(row, list.children[index] || null);
     });
-    // New tiles show their volume at once, not only when Home Assistant reports something again.
     for (const row of added) {
       all("[data-show]", row).forEach(show);
       value(row);
     }
     if (!smooth) return;
-    // Measured only once the page has bound the new tiles to their state; before that they would be gray for a moment.
     queueMicrotask(() => {
       if (holder.dataset.shown !== key) return;
       const to = holder.getBoundingClientRect().height;
       for (const row of added) row.animate?.([{ opacity: 0, scale: .96 }, { opacity: 1, scale: 1 }], { duration: 220, delay: 160, easing: "ease-out", fill: "backwards" });
-      // One that changes its place, because a room before it came or went, glides there instead of jumping.
       for (const [row, was] of spots) {
         if (!row.isConnected) continue;
         const at = row.getBoundingClientRect();
@@ -668,18 +681,17 @@
     });
   }
 
-  // The sources of the leader: a key beside the volume opens them as a small menu above it, the one in use with a
-  // check. Only a speaker that can choose one has the key. A choice goes through the runtime, which shows that it waits
-  // and shakes if Home Assistant refuses; the menu closes at once.
+  // Under the volume a pill names the source in use and opens the sources of the leader as a small menu, the one in use with
+  // a check. Only a speaker that can choose a source has the pill. The menu closes once a source is chosen.
   function feeds(now) {
-    const key = player.querySelector(".level .source");
-    const menu = key && document.getElementById(key.getAttribute("popovertarget") || "");
+    const pill = player.querySelector(".pill.source");
+    const menu = pill && document.getElementById(pill.getAttribute("popovertarget") || "");
     const holder = menu?.querySelector("[data-inputs]");
     if (!holder) return;
     const list = ha.attr(now.lead, "source_list");
     const found = now.kind === "gone" || !can(now.lead, "source") || !Array.isArray(list)
       ? [] : [...new Set(list.map((source) => String(source ?? "").trim()).filter(Boolean))].slice(0, MOST_SOURCES);
-    if (key.hidden !== !found.length) key.hidden = !found.length;
+    flag(pill, "hidden", !found.length);
     const shown = `${now.lead}\n${found.join("\n")}`;
     if (holder.dataset.shown !== shown) {
       holder.dataset.shown = shown;
@@ -687,15 +699,20 @@
         + ` aria-pressed="false"><span class="label">${esc(source)}</span>${svg("check", "check")}</button>`).join("");
     }
     const current = String(ha.attr(now.lead, "source") ?? "");
-    for (const option of all(".option", holder)) put(option, "aria-pressed", String(option.querySelector(".label")?.textContent === current));
-    put(key, "aria-label", current && found.includes(current) ? T.sourceNow(current) : T.source);
+    const used = current && found.includes(current) ? current : "";
+    for (const option of all(".option", holder)) put(option, "aria-pressed", String(option.querySelector(".label")?.textContent === used));
+    setText(pill.querySelector(".label"), used || T.source);
+    put(pill, "aria-label", used ? `${T.chooseSource}: ${used}` : T.chooseSource);
   }
+  const closePopup = (inside) => {
+    const popup = inside.closest("[popover]");
+    if (popup?.classList.contains("malu-popover-open")) popup.classList.remove("malu-popover-open");
+    else popup?.hidePopover?.();
+  };
   document.addEventListener("click", (event) => {
     const option = event.target.closest?.(".sources .option");
     if (!option || editing()) return;
-    const menu = option.closest("[popover]");
-    if (menu?.classList.contains("malu-popover-open")) menu.classList.remove("malu-popover-open");
-    else menu?.hidePopover?.();
+    closePopup(option);
   });
 
   // What a row says about a speaker, in the choice and in the group view: with whom it plays, and what.
@@ -706,9 +723,9 @@
     return [partners.length ? T.with(namesOf(partners)) : "", what].filter(Boolean).join(" · ") || word(now.state);
   }
 
-  // The choice: every speaker in the order of the rooms, the one shown lifted and with a check; one that plays with its
-  // cover. It is drawn when it opens and while it is open.
-  const sheet = document.querySelector("[data-speaker]")?.closest(".sheet") || null;
+  // The choice of speaker, a small menu under its name: every speaker in the order of the rooms, the one shown with a
+  // check, one that plays with its cover.
+  const sheet = document.querySelector("[data-speaker]")?.closest("[popover]") || null;
   const sheetOpen = () => {
     if (!sheet) return false;
     try {
@@ -718,14 +735,13 @@
     }
   };
   document.addEventListener("load", (event) => {
-    if (event.target instanceof HTMLImageElement && event.target.closest(".pick-list")) event.target.classList.add("ready");
+    if (event.target instanceof HTMLImageElement && event.target.closest(".speakers")) event.target.classList.add("ready");
   }, true);
   sheet?.addEventListener("beforetoggle", (event) => {
     if (event.newState !== "open") return;
     fresh();
     chooser();
   });
-  // The small covers of the choice load already while the player is open: when the sheet opens, they are there.
   const warmed = new Map();
   function warm() {
     for (const id of SPEAKERS) {
@@ -765,13 +781,11 @@
   document.addEventListener("click", (event) => {
     const row = event.target.closest?.("[data-speaker]");
     if (!row || editing()) return;
-    // The new speaker stands there at once, under the sheet that slides away; only the cover fades.
     ha.haptic();
     pick(row.dataset.speaker);
     fresh();
     listening();
-    if (sheet?.classList.contains("malu-popover-open")) sheet.classList.remove("malu-popover-open");
-    else sheet?.hidePopover?.();
+    closePopup(row);
     later();
   });
 
@@ -781,38 +795,41 @@
   // to it instead. Until the speakers report it, the tile shows where it goes; without an answer after 15 seconds it
   // shakes and shows again what is.
   const moving = new Map();
-  function gathering(now) {
-    const holder = document.querySelector("[data-joins]");
+  function joins(holder, now, row, say) {
     if (!holder) return;
     const anchor = now.id;
-    setText(document.querySelector("[data-together-line]"), now.group.length > 1 ? namesOf(now.group) : T.only(nameOf(anchor)));
-    setText(document.querySelector("[data-together-title]"), T.togetherWith(nameOf(anchor)));
     const others = can(anchor, "group") ? SPEAKERS.filter((id) => id !== anchor && can(id, "group")) : [];
     const key = `${anchor} ${others.join(" ")}`;
     if (holder.dataset.shown !== key) {
       holder.dataset.shown = key;
-      holder.innerHTML = others.map((id) => `<button class="tile media join" data-join="${esc(id)}" aria-pressed="false">`
-        + `${svg("check", "tick")}<span class="text"><span class="name">${esc(nameOf(id))}</span><span class="status"></span></span></button>`).join("");
+      holder.innerHTML = others.map(row).join("");
     }
-    for (const row of all("[data-join]", holder)) {
-      const id = row.dataset.join;
+    for (const each of all("[data-join]", holder)) {
+      const id = each.dataset.join;
       const inside = now.group.includes(id);
       let move = moving.get(id);
       if (move && (move.join === inside || performance.now() > move.until)) {
         moving.delete(id);
-        if (move.join !== inside) refuse(row);
+        if (move.join !== inside) refuse(each);
         move = null;
       }
       const shown = move ? move.join : inside;
-      row.classList.toggle("on", shown);
-      put(row, "aria-pressed", String(shown));
-      flag(row, "data-pending", Boolean(move));
-      const them = nowOf(id);
-      if (them.kind === "gone") put(row, "data-state", "unavailable");
-      else if (row.hasAttribute("data-state")) row.removeAttribute("data-state");
-      setText(row.querySelector(".status"), move ? (move.join ? T.joining : T.leaving)
-        : inside ? (id === now.lead ? T.leads : T.along) : sayOf(them, id));
+      each.classList.toggle("on", shown);
+      put(each, "aria-pressed", String(shown));
+      flag(each, "data-pending", Boolean(move));
+      if (nowOf(id).kind === "gone") put(each, "data-state", "unavailable");
+      else if (each.hasAttribute("data-state")) each.removeAttribute("data-state");
+      setText(each.querySelector(".status"), say(id, inside, move));
     }
+  }
+  function gathering(now) {
+    const holder = document.querySelector("[data-joins]");
+    if (!holder) return;
+    setText(document.querySelector("[data-together-line]"), now.group.length > 1 ? namesOf(now.group) : T.only(nameOf(now.id)));
+    setText(document.querySelector("[data-together-title]"), T.togetherWith(nameOf(now.id)));
+    joins(holder, now, (id) => `<button class="tile media join" data-join="${esc(id)}" aria-pressed="false">`
+      + `${svg("check", "tick")}<span class="text"><span class="name">${esc(nameOf(id))}</span><span class="status"></span></span></button>`,
+    (id, inside, move) => (move ? (move.join ? T.joining : T.leaving) : inside ? (id === now.lead ? T.leads : T.along) : sayOf(nowOf(id), id)));
   }
   async function together(id, row) {
     fresh();
@@ -860,8 +877,7 @@
     if (event.target.closest?.("[data-back]")) backToPlayer(event);
   });
 
-  // At the top: the speaker shown and, where it plays in a group, how many play together. The player is drawn also while
-  // another view is open: so it stands there at once, with its cover, when the view opens.
+  // At the top: the speaker shown and, where it plays in a group, how many play together.
   let seen = "";
   function listening(only) {
     if (only && ![...only].some((id) => valid(id) && id.startsWith("media_player."))) return;
@@ -884,8 +900,10 @@
     const arrived = seen !== html.dataset.view;
     seen = html.dataset.view;
     if (html.dataset.view === VIEW) {
-      company(now);
+      rooms(now);
       feeds(now);
+      const extras = player.querySelector(".extras");
+      if (extras) flag(extras, "hidden", all(".pill", extras).every((each) => each.hidden));
       warm();
       if (sheetOpen()) chooser();
     } else if (GROUP_VIEW && html.dataset.view === GROUP_VIEW) {
@@ -902,6 +920,7 @@
     html.classList.toggle("music", now);
     if (now && !inPlayer) arrive();
     inPlayer = now;
+    clock();
   };
   on("view", viewed);
   viewed();

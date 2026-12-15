@@ -172,28 +172,12 @@ object Examples {
     )
 
     /**
-     * The music view: a player for one speaker at a time, with the choice of speaker, the group it plays in and its
-     * sources; where speakers can play together, also the view that groups them. The script of the music part fills it in
-     * from the players, and only with what a player can do.
+     * The music view: a player for one speaker at a time, with the choice of speaker, its sources and the rooms it plays
+     * with; where speakers can play together, also the view that balances their volumes.
      */
     private fun music(plan: Plan, words: Words): List<Module> {
         if (!plan.hasMedia) return emptyList()
         val modules = mutableListOf(Module("${words.media} · ${words.player}", player(plan, words)))
-        if (plan.grouping) {
-            modules += Module(
-                "${words.media} · ${words.group}",
-                "<section class=\"together\" data-view=\"$MEDIA\">\n" +
-                    "  <div class=\"section-head\"><h2>${escape(words.group)}</h2><a href=\"#$GROUP\" data-together-link>${escape(words.chooseRooms)}</a></div>\n" +
-                    "  <div class=\"grid\">\n" +
-                    "    <button class=\"tile media wide\" data-party>${icon("link")}<span class=\"text\"><span class=\"name\">${escape(words.party)}</span>" +
-                    "<span class=\"status\">${escape(words.partyHint)}</span></span></button>\n" +
-                    "    <div class=\"tile media wide on\" data-group hidden><a class=\"press\" href=\"#$GROUP\">${icon("link")}<span class=\"text\">" +
-                    "<span class=\"name\"></span><span class=\"status\"></span></span></a><span class=\"keys\"><button class=\"round key\" data-dissolve " +
-                    "aria-label=\"${escape(words.dissolve)}\">${icon("unlink")}</button></span></div>\n" +
-                    "  </div>\n" +
-                    "</section>",
-            )
-        }
         if (plan.grouping) {
             modules += Module("${words.groupSpeakers} · ${words.header}", head(GROUP, "<p data-together-line></p>", words.groupSpeakers))
             modules += Module(
@@ -214,47 +198,55 @@ object Examples {
         return modules
     }
 
-    /** The player: the cover, what plays, the keys, the volume and, with more than one speaker, the choice of speaker. */
+    /**
+     * The player: the cover, what plays and how far, the keys and the volume. Below them a pill for the sources and one for
+     * the rooms that play along, each opening a small menu; the name of the speaker at the top opens the choice of speaker.
+     */
     private fun player(plan: Plan, words: Words): String {
-        // A speaker that chooses its source gets a key beside mute that opens its sources as a small menu above it.
         val choosing = plan.speakers.any { it.first.choosesSource() }
-        val sourceKey = if (choosing) {
-            "<button class=\"round key source\" popovertarget=\"$SOURCES\" aria-label=\"${escape(words.source)}\" hidden>${icon("source")}</button>"
-        } else {
-            ""
-        }
-        val sources = if (choosing) "  <div class=\"sources\" id=\"$SOURCES\" popover><div data-inputs></div></div>\n" else ""
         fun key(classes: String, action: String, label: String, inner: String, pressed: Boolean = false) =
             "<button class=\"$classes\" data-do=\"$action\" aria-label=\"${escape(label)}\"" + (if (pressed) " aria-pressed=\"false\"" else "") + ">$inner</button>"
+        fun pill(kind: String, menu: String, symbol: String, label: String) =
+            "<button class=\"pill $kind\" popovertarget=\"$menu\" aria-label=\"${escape(label)}\" hidden>${icon(symbol)}<span class=\"label\">" +
+                "${escape(label)}</span>${icon("down", "chevron")}</button>"
+        val pills = listOfNotNull(
+            pill("source", SOURCES, "source", words.source).takeIf { choosing },
+            pill("along", ROOMS, "link", words.rooms).takeIf { plan.grouping },
+        )
+        val extras = if (pills.isEmpty()) "" else "  <div class=\"extras\" hidden>${pills.joinToString("")}</div>\n"
+        val menus = listOfNotNull(
+            "  <div class=\"popup sources\" id=\"$SOURCES\" popover><div data-inputs></div></div>\n".takeIf { choosing },
+            ("  <div class=\"popup along\" id=\"$ROOMS\" popover><div data-rooms></div><a class=\"option volumes\" href=\"#$GROUP\" " +
+                "data-view-link=\"$GROUP\" hidden>${icon("volume")}<span class=\"label\">${escape(words.volumeEachRoom)}</span>${icon("go", "go")}</a></div>\n")
+                .takeIf { plan.grouping },
+        ).joinToString("")
         val choice = if (plan.speakers.size < 2) {
             ""
         } else {
             val rows = plan.speakers.joinToString("\n") { (speaker, name) ->
-                "      <button class=\"tile media\" data-speaker=\"${speaker.entityId}\"><span class=\"art\" aria-hidden=\"true\"><img alt=\"\"></span>" +
+                "    <button class=\"option\" data-speaker=\"${speaker.entityId}\"><span class=\"art\" aria-hidden=\"true\"><img alt=\"\"></span>" +
                     "${icon(if (speaker.deviceClass() == "tv") "tv" else "speaker")}<span class=\"text\"><span class=\"name\">${escape(name)}</span>" +
                     "<span class=\"status\"></span></span>${icon("check", "check")}</button>"
             }
-            "  <div class=\"sheet\" id=\"$SPEAKERS\" popover>\n" +
-                "    <div class=\"section-head\"><h2>${escape(words.speakers)}</h2><button class=\"round key\" popovertarget=\"$SPEAKERS\" " +
-                "popovertargetaction=\"hide\" aria-label=\"${escape(words.close)}\">${icon("close")}</button></div>\n" +
-                "    <div class=\"grid pick-list\">\n$rows\n    </div>\n" +
-                "  </div>\n"
+            "  <div class=\"popup speakers\" id=\"$SPEAKERS\" popover>\n$rows\n  </div>\n"
         }
         return "<section class=\"player\" data-view=\"$MEDIA\" data-speakers=\"${plan.speakers.joinToString(" ") { it.first.entityId }}\">\n" +
             "  <span class=\"art\" aria-hidden=\"true\">${icon("music")}<img alt=\"\"><img alt=\"\"></span>\n" +
             "  <div class=\"about\"><div class=\"words\"><h2 class=\"title\">${escape(words.nothingPlaying)}</h2><p class=\"artist\"></p></div></div>\n" +
+            "  <div class=\"timeline\" hidden><span class=\"time\"></span><span class=\"line\"><span></span></span><span class=\"time\"></span></div>\n" +
             "  <div class=\"transport\">\n" +
             "    ${key("round shuffle", "media_player.shuffle_set", words.shuffle, icon("shuffle"), pressed = true)}\n" +
             "    ${key("round", "media_player.media_previous_track", words.previous, icon("prev"))}\n" +
-            "    ${key("round main", "media_player.media_play_pause", words.play, RING + icon("play", "when-paused") + icon("pause", "when-playing") + icon("power", "when-off"))}\n" +
+            "    ${key("round main", "media_player.media_play_pause", words.play, icon("play", "when-paused") + icon("pause", "when-playing") + icon("power", "when-off"))}\n" +
             "    ${key("round", "media_player.media_next_track", words.next, icon("next"))}\n" +
             "    ${key("round repeat", "media_player.repeat_set", words.repeat, icon("repeat"), pressed = true)}\n" +
             "  </div>\n" +
             "  <div class=\"tile meter media wide level\" data-drag=\"volume\" role=\"slider\" aria-label=\"${escape(words.volume)}\">" +
             "<span class=\"fill\" style=\"--max: 1\"></span>${icon("volume")}<span class=\"text\"><span class=\"name\">${escape(words.volume)}</span>" +
-            "<span class=\"status\"></span></span><span class=\"keys\">$sourceKey<button class=\"round key mute\" aria-label=\"${escape(words.mute)}\" " +
+            "<span class=\"status\"></span></span><span class=\"keys\"><button class=\"round key mute\" aria-label=\"${escape(words.mute)}\" " +
             "aria-pressed=\"false\">${icon("mute")}</button></span></div>\n" +
-            sources +
+            extras +
+            menus +
             choice +
             "</section>"
     }
@@ -393,16 +385,11 @@ object Examples {
         val nobodyHome = texts.string(R.string.example_nobody_home)
         val todoList = texts.string(R.string.example_todo_list)
         val player = texts.string(R.string.example_player)
-        val group = texts.string(R.string.example_group)
         val source = texts.string(R.string.example_source)
         val groupSpeakers = texts.string(R.string.example_group_speakers)
         val together = texts.string(R.string.example_together)
-        val speakers = texts.string(R.string.example_speakers)
         val chooseSpeaker = texts.string(R.string.example_choose_speaker)
-        val chooseRooms = texts.string(R.string.example_choose_rooms)
-        val party = texts.string(R.string.example_party)
-        val partyHint = texts.string(R.string.example_party_hint)
-        val dissolve = texts.string(R.string.example_dissolve)
+        val volumeEachRoom = texts.string(R.string.example_volume_each_room)
         val shuffle = texts.string(R.string.example_shuffle)
         val previous = texts.string(R.string.example_previous)
         val play = texts.string(R.string.example_play)
@@ -595,7 +582,6 @@ object Examples {
         return if (left.isEmpty()) name else left.replaceFirstChar { it.uppercaseChar() }
     }
 
-    /** View names are tokens in a space-separated data-view list. */
     private fun slug(id: String) = id.lowercase().replace(Regex("[^a-z0-9_-]+"), "-").trim('-').ifEmpty { HOME }
 
     const val START = "start"
@@ -610,13 +596,8 @@ object Examples {
     private const val SHEET = "favorites-edit"
     private const val SPEAKERS = "speakers"
     private const val SOURCES = "sources"
+    private const val ROOMS = "rooms"
 
-    /** The progress of a title around the large key of the player: a track, two halves that turn in and a round end. */
-    private const val RING = "<span class=\"ring\" aria-hidden=\"true\" hidden><svg viewBox=\"0 0 80 80\"><circle class=\"track\" cx=\"40\" cy=\"40\" " +
-        "r=\"38.75\"/><circle class=\"cap\" cx=\"40\" cy=\"1.25\" r=\"1.25\"/></svg><span class=\"half\"><span class=\"sweep\"><svg viewBox=\"0 0 80 80\">" +
-        "<circle cx=\"40\" cy=\"40\" r=\"38.75\"/></svg></span></span><span class=\"half\"><span class=\"sweep\"><svg viewBox=\"0 0 80 80\"><circle cx=\"40\" " +
-        "cy=\"40\" r=\"38.75\"/></svg></span></span><span class=\"head\"><svg viewBox=\"0 0 80 80\"><circle class=\"cap\" cx=\"40\" cy=\"1.25\" " +
-        "r=\"1.25\"/></svg></span></span>"
     private const val START_FAVORITES = 6
     private const val START_TODOS = 2
     private const val MOST_FACES = 5

@@ -1,8 +1,6 @@
 /*
- * Malu style: music. A player on the whole screen in the media view and a view to group speakers. At the top in the
- * middle stands the speaker the player shows; below it the cover, as large as the screen allows, what plays, the keys and
- * the volume. What follows further down, the group and the sources, is as calm as the rest of the dashboard. The player
- * itself is plain: the cover brings the color, lightly also into the background at the top.
+ * Malu style: music. The player in the media view and the view that balances the volumes of a group. The player itself
+ * is plain: the cover brings the color, lightly also into the background at the top.
  */
 
 :root {
@@ -16,8 +14,7 @@
   }
 }
 
-/* The color of the cover at the top of the background: a plain gradient behind everything, outside the modules, that
-   changes softly with the cover. Only in the media view, never while the dashboard is edited. */
+/* The cover's color at the top of the background, only in the media view and never while the dashboard is edited. */
 @property --cover-tone {
   syntax: "<color>";
   inherits: false;
@@ -94,7 +91,7 @@ html:not(.malu-editing) .pick:active {
   }
 }
 
-/* The count of speakers playing together sits in a cutout of its key, through which the page and its tint show. */
+/* The count of speakers playing together sits in a cutout of its key. */
 .top .round.key:has(> [data-together]:not(:empty)) {
   background: radial-gradient(circle 13px at calc(100% - 6px) 6px, transparent 12.5px, var(--on) 13px);
 }
@@ -112,11 +109,11 @@ html:not(.malu-editing) .pick:active {
 }
 
 /*
- * The player. The cover is as large as the screen allows without the volume slipping under the menu, and never smaller
- * than a good hand's width. A television gets a picture in its own format.
+ * The player. The cover is as large as the screen allows while everything below it stays above the menu, and never
+ * smaller than a good hand's width. A television gets a picture in its own format.
  */
 .player {
-  --art: min(100%, max(200px, calc(100svh - var(--malu-inset-top, 0px) - var(--malu-inset-bottom, 0px) - 508px)));
+  --art: min(100%, max(200px, calc(100svh - var(--malu-inset-top, 0px) - var(--malu-inset-bottom, 0px) - 584px)));
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   justify-items: center;
@@ -153,12 +150,10 @@ html:not(.malu-editing) .pick:active {
   transition: opacity .2s;
 }
 
-/* While a picture shows or loads, the icon rests: the picture fades in over the calm surface, never over the icon. */
 .player > .art.pictured .icon {
   opacity: 0;
 }
 
-/* Two layers: a new picture fades in over the old one only once it has loaded. */
 .player > .art img {
   position: absolute;
   inset: 0;
@@ -219,6 +214,54 @@ html:not(.malu-editing) .pick:active {
   display: none;
 }
 
+/* How far the title is: the time played, a line and the time left. A title without a length, as on the radio, keeps the
+   place of the line empty. */
+.player .timeline {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 16px;
+  font-size: 13px;
+  line-height: 16px;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.player .timeline[hidden] {
+  display: none;
+}
+
+.player .timeline .time {
+  flex: none;
+  min-width: 40px;
+}
+
+.player .timeline .time:last-child {
+  text-align: right;
+}
+
+.player .timeline .line {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--track);
+  overflow: hidden;
+}
+
+.player .timeline .line[hidden] {
+  display: block;
+  visibility: hidden;
+}
+
+.player .timeline .line > span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--media);
+  transform: translateX(-100%);
+}
+
 /*
  * The keys in five fixed places: where shuffle, previous, next or repeat do not work, their place stays empty and the
  * middle stays put. Shuffle and repeat are quiet: a gray icon, and while they are on, a dark one with a dot below it.
@@ -230,7 +273,7 @@ html:not(.malu-editing) .pick:active {
   align-items: center;
   gap: 0;
   width: 100%;
-  margin-top: 32px;
+  margin-top: 24px;
 }
 
 .player .transport .round {
@@ -276,74 +319,6 @@ html:not(.malu-editing) .pick:active {
   height: 24px;
 }
 
-/*
- * The progress of a title as a ring around the large key, with some air to it: a quiet track and on it what has played.
- * It moves on evenly, without ticking; where a title has no length, as on the radio, there is none. It moves only by
- * rotations that the browser carries on without the page: each half of the ring is a window into which a half disc
- * with the ring on it turns, on the right in the first half of the title, on the left in the second. The round ends are
- * two dots, one at the top where it starts and one that turns along with the end.
- */
-.player .main .ring {
-  position: absolute;
-  inset: -8px;
-  pointer-events: none;
-}
-
-.player .main .ring svg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 80px;
-  height: 80px;
-  fill: none;
-  stroke: var(--media);
-  stroke-width: 2.5;
-}
-
-.player .main .ring .track {
-  stroke: var(--track);
-}
-
-.player .main .ring .cap {
-  fill: var(--media);
-  stroke: none;
-}
-
-.player .main .ring .half {
-  position: absolute;
-  inset: 0 0 0 50%;
-  overflow: hidden;
-}
-
-.player .main .ring .half + .half {
-  inset: 0 50% 0 0;
-}
-
-.player .main .ring .sweep {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  right: 100%;
-  width: 100%;
-  overflow: hidden;
-  transform-origin: 100% 50%;
-}
-
-.player .main .ring .half + .half .sweep {
-  right: auto;
-  left: 100%;
-  transform-origin: 0 50%;
-}
-
-.player .main .ring .half + .half .sweep svg {
-  left: -100%;
-}
-
-.player .main .ring .head {
-  position: absolute;
-  inset: 0;
-}
-
 .player .transport .away {
   visibility: hidden;
 }
@@ -364,12 +339,10 @@ html:not(.malu-editing) .pick:active {
   stroke-width: 2;
 }
 
-/* The ring stands 8px beyond the large key; the air down to the volume counts from it. The volume keeps to the player's
-   one column, also where wide tiles span two. */
 .player .level {
   grid-column: 1 / -1;
   width: 100%;
-  margin-top: 40px;
+  margin-top: 32px;
 }
 
 /* Muted: the key in the volume, filled while the speaker is muted, also in a tile that is on. */
@@ -382,65 +355,70 @@ html:not(.malu-editing) .pick:active {
   color: var(--on);
 }
 
-/* The choice: every speaker, the one shown lifted and with a check. One that plays shows its cover, round. The sheet
-   casts a shadow itself, so the one shown stands out by its tone alone. */
-.sheet .pick-list .tile {
-  box-shadow: none;
-}
-
-.pick-list .tile > .art {
-  display: none;
-}
-
-.pick-list .tile:has(> .art img[src]) > .art {
-  display: block;
-  flex: none;
-  width: 28px;
-  height: 28px;
-  margin: 0 -2px;
-  border-radius: 50%;
-  overflow: hidden;
-  background: var(--off);
-}
-
-.pick-list .tile:has(> .art img[src]) > .icon:not(.check) {
-  display: none;
-}
-
-.pick-list .tile > .art img {
-  display: block;
+/* Under the volume: a pill for the sources and one for the rooms, each naming what is in use; one alone takes the whole
+   width. */
+.player .extras {
+  display: flex;
+  gap: var(--gap);
   width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity .3s ease-out;
+  margin-top: var(--gap);
 }
 
-.pick-list .tile > .art img.ready {
-  opacity: 1;
+.player :is(.extras, .pill)[hidden] {
+  display: none;
 }
 
-.pick-list .tile > .check {
-  margin-left: auto;
-  margin-right: 4px;
-  color: var(--media);
-  stroke-width: 2.2;
+.player .pill {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  height: 48px;
+  padding: 0 12px 0 16px;
+  border-radius: 24px;
+  background: var(--off);
+  color: var(--ink);
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 600;
+  text-align: left;
+  transition: scale .16s cubic-bezier(.2, 0, 0, 1), filter .16s ease-out;
 }
 
-.pick-list .tile:not(.on) > .check {
-  visibility: hidden;
+.player .pill > .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-muted);
 }
 
-/* Under the player the group, as a single tile; while it gathers the speakers, it waits. */
-[data-party].busy {
-  opacity: .72;
+.player .pill > .label {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
 
-/*
- * The group view: the volume of each room. When a room comes or goes, its place opens and closes softly; only then is
- * anything cut, never at the sides, and at the top and bottom with as much invisible margin as the shadows of the tiles
- * need. The margin takes no room: it is given back by the same amount outside.
- */
+.player .pill > .chevron {
+  width: 18px;
+  height: 18px;
+}
+
+html:not(.malu-editing) .player .pill:active {
+  scale: .97;
+  transition-duration: .1s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html:not(.malu-editing) .player .pill:active {
+    scale: none;
+    filter: var(--press-tone);
+  }
+}
+
+/* The group view: the volume of each room; when a room comes or goes, its place opens and closes softly. */
 .balance {
   display: flow-root;
   box-sizing: border-box;
@@ -472,91 +450,224 @@ html:not(.malu-editing) .pick:active {
   color: var(--on);
 }
 
-/* The group that a speaker does not have takes no place either. */
-.board > .module:has(> .together[hidden]) {
-  display: none;
-}
-
 /*
- * The sources: a key beside mute opens them as a small menu right above the volume, flush with its right edge, the one
- * in use with a check. The menu lies on its own surface over the page, so what is in it casts no shadow. Where the page
- * cannot place it by the volume, it opens in the middle.
+ * The small menus: the sources and the rooms above their pill, the speakers under the name at the top, the one in use
+ * with a check. In the menu of rooms, all rooms together, each room and the volume of each room are set apart.
  */
-.sources[popover] {
+.popup[popover] {
   box-sizing: border-box;
-  min-width: 208px;
+  min-width: 224px;
   max-width: calc(100vw - 2 * var(--edge));
+  max-height: calc(100svh - 2 * var(--edge));
   padding: 8px;
   border: 0;
   border-radius: 20px;
   background: var(--float);
   color: var(--ink);
   box-shadow: var(--shadow-float);
+  overflow: auto;
+  overscroll-behavior: contain;
 }
 
-.sources[popover]::backdrop {
+.popup[popover]::backdrop {
   background: transparent;
 }
 
-@supports (position-area: top) {
-  .player .level {
-    anchor-name: --sources;
-  }
-
-  .sources[popover] {
-    position-anchor: --sources;
-    position-area: block-start span-inline-start;
-    inset: auto;
-    margin: 0 0 8px;
-  }
-}
-
-.sources .option {
+.popup .option {
   display: flex;
   align-items: center;
   gap: 12px;
+  box-sizing: border-box;
   width: 100%;
-  height: 48px;
-  padding: 0 12px;
+  min-height: 48px;
+  padding: 6px 12px;
   border-radius: 12px;
+  color: inherit;
   font-size: 15px;
   line-height: 20px;
   font-weight: 500;
   text-align: left;
+  text-decoration: none;
 }
 
-.sources .option .label {
+.popup .option[hidden] {
+  display: none;
+}
+
+.popup .option > .text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.popup .option > .label {
   flex: 1;
   min-width: 0;
+}
+
+.popup .option :is(.label, .name, .status) {
   overflow: hidden;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
 
-.sources .option[aria-pressed="true"] {
+.popup .option .status {
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+
+.popup .option .status:empty {
+  display: none;
+}
+
+.popup .option > .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  color: var(--ink-muted);
+}
+
+.popup .option[aria-pressed="true"] {
   background: var(--off);
 }
 
-.sources .option > .check {
+/* Checked rows next to each other form one surface, set apart by a quiet line. */
+.popup .option[aria-pressed="true"]:has(+ .option[aria-pressed="true"]) {
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.popup .option[aria-pressed="true"] + .option[aria-pressed="true"] {
+  position: relative;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.popup .option[aria-pressed="true"] + .option[aria-pressed="true"]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 12px;
+  left: 12px;
+  height: 1px;
+  background: var(--track);
+}
+
+.popup .option > .check {
   color: var(--media);
   stroke-width: 2.2;
   visibility: hidden;
 }
 
-.sources .option[aria-pressed="true"] > .check {
+.popup .option[aria-pressed="true"] > .check {
   visibility: visible;
 }
 
-/* On a large screen the player, its group and its sources keep the width of a phone in the middle, like the speaker
-   named above them. */
+.popup .option:is(.busy, [data-pending]) {
+  opacity: .6;
+}
+
+.popup .option[data-state="unavailable"] {
+  opacity: .45;
+}
+
+.popup .joins:not(:empty) {
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid var(--track);
+}
+
+.popup [data-rooms]:has(+ .volumes:not([hidden])) {
+  margin-bottom: 4px;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--track);
+}
+
+.popup.speakers {
+  width: min(320px, calc(100vw - 2 * var(--edge)));
+}
+
+.popup.speakers .name {
+  font-weight: 600;
+}
+
+/* A speaker that plays shows its cover, round, in place of its icon. */
+.popup.speakers .option > .art {
+  display: none;
+}
+
+.popup.speakers .option:has(> .art img[src]) > .art {
+  display: block;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  margin: 0 -4px;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--off);
+}
+
+.popup.speakers .option:has(> .art img[src]) > .icon:not(.check) {
+  display: none;
+}
+
+.popup.speakers .option > .art img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .3s ease-out;
+}
+
+.popup.speakers .option > .art img.ready {
+  opacity: 1;
+}
+
+@supports (position-area: top) {
+  .pick {
+    anchor-name: --pick;
+  }
+
+  .player .pill.source {
+    anchor-name: --source;
+  }
+
+  .player .pill.along {
+    anchor-name: --rooms;
+  }
+
+  .popup[popover] {
+    inset: auto;
+  }
+
+  .popup.sources {
+    position-anchor: --source;
+    position-area: block-start span-inline-end;
+    margin: 0 0 8px;
+  }
+
+  .popup.along {
+    position-anchor: --rooms;
+    position-area: block-start span-inline-start;
+    margin: 0 0 8px;
+  }
+
+  .popup.speakers {
+    position-anchor: --pick;
+    position-area: block-end;
+    margin: 8px 0 0;
+  }
+}
+
+/* On a large screen the player keeps the width of a phone in the middle, like the speaker named above it. */
 @media (min-width: 600px) {
-  :is(.player, .together) {
+  .player {
     max-width: 520px;
     width: 100%;
     margin-inline: auto;
-  }
-
-  .together .grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
