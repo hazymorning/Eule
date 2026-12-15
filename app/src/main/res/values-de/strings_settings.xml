@@ -26,6 +26,7 @@
 
     <!-- Schrift -->
     <string name="fonts_default_detail">Wie im Stil festgelegt</string>
+    <string name="fonts_built_in">Kommt mit Malu</string>
     <string name="fonts_formats">TTF, OTF, WOFF oder WOFF2</string>
 
     <!-- Updates -->

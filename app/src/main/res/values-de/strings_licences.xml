@@ -25,6 +25,6 @@
     <string name="privacy_sign_out_detail">Malu meldet sich beim Server ab und löscht deine Anmeldung, die Adresse des Servers, die gemerkten Gerätezustände und zwischengespeicherte Bilder. Dein Dashboard, deine Schriften und Einstellungen bleiben.</string>
 
     <!-- Software by others, as NOTICE lists it, and its licence. -->
-    <string name="licence_cabin">Cabin, die Schrift des Malu-Stils</string>
+    <string name="licence_cabin">Cabin, die Schrift der App und des Malu-Stils</string>
     <string name="licence_libraries">AndroidX, Kotlin, kotlinx, OkHttp und die Material-Symbole</string>
 </resources>

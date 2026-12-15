@@ -7,6 +7,7 @@ import io.github.hazymorning.malu.data.Library
 import io.github.hazymorning.malu.ha.EntitySnapshot
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageFontsTest {
@@ -37,6 +38,19 @@ class PageFontsTest {
     @Test
     fun nothingIsAskedForThatNoStylesheetUses() {
         assertEquals(emptyList<String>(), preloads(emptyList(), PageFonts(listOf(upright))))
+    }
+
+    @Test
+    fun cabinComesWithTheAppForAnyDashboard() {
+        // Chosen without a file of the user's, Cabin comes from the app; a family of the user's by that name takes its place.
+        val page = PageBuilder.dashboard(Library(emptyList()), EntitySnapshot(), Insets(), "en", PageFonts(emptyList(), PageBuilder.CABIN)).html
+        assertTrue(page.contains("@font-face{font-family:\"Cabin\";src:url(\"/_malu/cabin.woff2\") format(\"woff2\");font-weight:400 700;font-display:block}"))
+        assertTrue(page.contains(":root{--malu-font:\"Cabin\";font-family:\"Cabin\",system-ui,sans-serif}"))
+        assertEquals(listOf("/_malu/cabin.woff2"), preloads(emptyList(), PageFonts(emptyList(), PageBuilder.CABIN)))
+        val mine = FontFile("mine", "Cabin", 400, false, "ttf", "f")
+        assertEquals(listOf("/_malu/font/mine.ttf"), preloads(emptyList(), PageFonts(listOf(mine), PageBuilder.CABIN)))
+        val own = PageBuilder.dashboard(Library(emptyList()), EntitySnapshot(), Insets(), "en", PageFonts(listOf(mine), PageBuilder.CABIN)).html
+        assertFalse(own.contains("/_malu/cabin.woff2"))
     }
 
     @Test

@@ -31,7 +31,9 @@ import io.github.hazymorning.malu.ui.GroupedPage
 import io.github.hazymorning.malu.ui.OptionRow
 import io.github.hazymorning.malu.ui.RowIconButton
 import io.github.hazymorning.malu.ui.SettingsGroup
+import io.github.hazymorning.malu.ui.theme.Cabin
 import io.github.hazymorning.malu.ui.theme.Icons
+import io.github.hazymorning.malu.web.PageBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -100,31 +102,42 @@ fun FontsScreen(graph: AppGraph, onBack: () -> Unit) {
     }
 
     GroupedPage(stringResource(R.string.fonts_title), onBack, toasts = snackbars) {
-        if (fonts.isNotEmpty()) {
-            SettingsGroup(Modifier.selectableGroup()) {
+        // Cabin comes with the app and can be the font of any dashboard; a family of the user's own by that name takes
+        // its place.
+        SettingsGroup(Modifier.selectableGroup()) {
+            band {
+                OptionRow(
+                    title = stringResource(R.string.fonts_default),
+                    state = stringResource(R.string.fonts_default_detail),
+                    selected = chosen == null,
+                    onSelect = { graph.settings.update { it.copy(dashboardFont = null) } },
+                )
+            }
+            if (PageBuilder.CABIN !in families) {
                 band {
                     OptionRow(
-                        title = stringResource(R.string.fonts_default),
-                        state = stringResource(R.string.fonts_default_detail),
-                        selected = chosen == null,
-                        onSelect = { graph.settings.update { it.copy(dashboardFont = null) } },
+                        title = stringResource(R.string.fonts_cabin),
+                        titleFont = Cabin,
+                        state = stringResource(R.string.fonts_built_in),
+                        selected = chosen == PageBuilder.CABIN,
+                        onSelect = { graph.settings.update { it.copy(dashboardFont = PageBuilder.CABIN) } },
                     )
                 }
-                for ((family, faces) in families) {
-                    band {
-                        OptionRow(
-                            title = family,
-                            titleFont = rememberFamily(graph, faces.firstOrNull { it.weight == 400 && !it.italic } ?: faces.first()),
-                            selected = chosen == family,
-                            onSelect = { graph.settings.update { it.copy(dashboardFont = family) } },
-                        )
-                    }
+            }
+            for ((family, faces) in families) {
+                band {
+                    OptionRow(
+                        title = family,
+                        titleFont = rememberFamily(graph, faces.firstOrNull { it.weight == 400 && !it.italic } ?: faces.first()),
+                        selected = chosen == family,
+                        onSelect = { graph.settings.update { it.copy(dashboardFont = family) } },
+                    )
                 }
             }
         }
         SettingsGroup(
             label = stringResource(R.string.fonts_yours),
-            note = families.keys.firstOrNull()?.let { stringResource(R.string.fonts_use, it) },
+            note = stringResource(R.string.fonts_use, families.keys.firstOrNull() ?: PageBuilder.CABIN),
         ) {
             band {
                 BandRow(

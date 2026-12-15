@@ -23,9 +23,11 @@ import androidx.compose.ui.graphics.colorspace.ColorSpaces
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
+import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.data.DashboardLook
 import io.github.hazymorning.malu.design.Elevation
 import io.github.hazymorning.malu.design.Radius
@@ -199,6 +201,13 @@ private fun Palette.scheme(): ColorScheme {
     )
 }
 
+/**
+ * Cabin, the font of the Malu style, also on the app's own screens, so that the app and its dashboard read as one. One
+ * variable file holds the weights from 400 to 700; each weight sets its axis. Characters it lacks, as of other scripts,
+ * come from the system's font.
+ */
+val Cabin = FontFamily(listOf(FontWeight.Normal, FontWeight.Medium, FontWeight.SemiBold, FontWeight.Bold).map { Font(R.font.cabin, it) })
+
 private val MaluTypography = Typography().let { base ->
     base.copy(
         displaySmall = base.displaySmall.copy(
@@ -231,6 +240,24 @@ private val MaluTypography = Typography().let { base ->
             fontWeight = FontWeight.Medium,
             letterSpacing = TypeTokens.labelTracking,
         ),
+    )
+}.let { type ->
+    type.copy(
+        displayLarge = type.displayLarge.copy(fontFamily = Cabin),
+        displayMedium = type.displayMedium.copy(fontFamily = Cabin),
+        displaySmall = type.displaySmall.copy(fontFamily = Cabin),
+        headlineLarge = type.headlineLarge.copy(fontFamily = Cabin),
+        headlineMedium = type.headlineMedium.copy(fontFamily = Cabin),
+        headlineSmall = type.headlineSmall.copy(fontFamily = Cabin),
+        titleLarge = type.titleLarge.copy(fontFamily = Cabin),
+        titleMedium = type.titleMedium.copy(fontFamily = Cabin),
+        titleSmall = type.titleSmall.copy(fontFamily = Cabin),
+        bodyLarge = type.bodyLarge.copy(fontFamily = Cabin),
+        bodyMedium = type.bodyMedium.copy(fontFamily = Cabin),
+        bodySmall = type.bodySmall.copy(fontFamily = Cabin),
+        labelLarge = type.labelLarge.copy(fontFamily = Cabin),
+        labelMedium = type.labelMedium.copy(fontFamily = Cabin),
+        labelSmall = type.labelSmall.copy(fontFamily = Cabin),
     )
 }
 

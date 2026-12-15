@@ -50,6 +50,9 @@ object PageBuilder {
     const val SCRIPT_PATH = "/_malu/script/"
     const val FONT_PATH = "/_malu/font/"
     const val CABIN_PATH = "/_malu/cabin.woff2"
+
+    /** The font that comes with the app, for any dashboard: the Malu style's, served at [CABIN_PATH]. */
+    const val CABIN = "Cabin"
     private const val LOAD_MARK = "<meta name=\"malu-load\" content=\"0\">"
     private const val OPENING_MARK = " data-opening"
 
@@ -157,8 +160,16 @@ object PageBuilder {
     fun forLoad(html: String, load: Int, opening: Boolean = false): String =
         html.replaceFirst(LOAD_MARK, "<meta name=\"malu-load\" content=\"$load\"${if (opening) OPENING_MARK else ""}>")
 
-    /** The user's fonts under their own names; the chosen one becomes the page's font and var(--malu-font). */
+    /**
+     * The user's fonts under their own names; the chosen one becomes the page's font and var(--malu-font). Cabin, which
+     * comes with the app, needs no file of the user's: chosen, it comes from the app, unless the user has a family of
+     * that name.
+     */
     private fun fontsCss(fonts: PageFonts): String = buildString {
+        if (fonts.chosen == CABIN && fonts.faces.none { it.family == CABIN }) {
+            append("@font-face{font-family:\"").append(CABIN).append("\";src:url(\"").append(CABIN_PATH)
+                .append("\") format(\"woff2\");font-weight:400 700;font-display:block}")
+        }
         for (face in fonts.faces) {
             append("@font-face{font-family:").append(cssString(face.family))
                 .append(";src:url(\"").append(FONT_PATH).append(face.id).append('.').append(face.format)
@@ -174,6 +185,7 @@ object PageBuilder {
     /** The fonts the page's text uses: the chosen font's upright faces, or else Cabin where a stylesheet brings it. */
     private fun preloads(styles: List<Block>, fonts: PageFonts): List<String> = when (val family = fonts.chosen) {
         null -> if (styles.any { CABIN_PATH in it.content }) listOf(CABIN_PATH) else emptyList()
+        CABIN if fonts.faces.none { it.family == CABIN } -> listOf(CABIN_PATH)
         else -> fonts.faces.filter { it.family == family && !it.italic }.map { FONT_PATH + it.id + '.' + it.format }
     }
 

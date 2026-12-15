@@ -27,7 +27,7 @@
     <string name="privacy_sign_out_detail">Malu signs out on the server and deletes your sign-in, the server\'s address, the kept device states and stored pictures. Your dashboard, fonts and settings stay.</string>
 
     <!-- Software by others, as NOTICE lists it, and its licence. -->
-    <string name="licence_cabin">Cabin, the Malu style\'s font</string>
+    <string name="licence_cabin">Cabin, the font of the app and the Malu style</string>
     <string name="licence_libraries">AndroidX, Kotlin, kotlinx, OkHttp and the Material icons</string>
     <string name="licence_apache" translatable="false">Apache License 2.0</string>
     <string name="licence_ofl" translatable="false">SIL Open Font License 1.1</string>

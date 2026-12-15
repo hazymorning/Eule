@@ -26,6 +26,8 @@
 
     <!-- Font -->
     <string name="fonts_default_detail">As the style sets it</string>
+    <string name="fonts_built_in">Comes with Malu</string>
+    <string name="fonts_cabin" translatable="false">Cabin</string>
     <string name="fonts_formats">TTF, OTF, WOFF or WOFF2</string>
 
     <!-- Updates -->
