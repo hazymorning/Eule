@@ -175,7 +175,8 @@
   const KEY = "malu.favorites";
   const HOME = 6;
   const pool = document.querySelector("[data-favorites]");
-  const SHEET = "favorites-edit";
+  // The sheet to choose them in is the favorites' own, whatever the module calls it.
+  const favoritesSheet = () => pool?.closest("section")?.querySelector(".sheet[popover]") || document.getElementById("favorites-edit");
   const chosen = () => {
     let list = null;
     try {
@@ -214,7 +215,7 @@
     later();
   }
   function fill() {
-    const sheet = document.getElementById(SHEET);
+    const sheet = favoritesSheet();
     if (!sheet || !pool) return;
     const list = chosen();
     const at = (tile) => (list.includes(tile.dataset.fav) ? list.indexOf(tile.dataset.fav) : list.length);
@@ -270,7 +271,7 @@
   const finds = new WeakMap();
   const folded = (text) => String(text ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ß/g, "ss").toLowerCase();
   function search() {
-    const sheet = document.getElementById(SHEET);
+    const sheet = favoritesSheet();
     const field = sheet?.querySelector(".search input");
     if (!field) return;
     const words = folded(field.value).split(/\s+/).filter(Boolean);
@@ -430,7 +431,7 @@
   });
   if (pool) {
     arrange();
-    const sheet = document.getElementById(SHEET);
+    const sheet = favoritesSheet();
     const field = sheet?.querySelector(".search input");
     sheet?.addEventListener("toggle", (event) => {
       if (event.newState !== "open") return;
