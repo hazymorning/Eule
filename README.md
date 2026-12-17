@@ -1,6 +1,6 @@
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/logo-dark-muted.svg"><img src="docs/assets/logo-light.svg" width="200" alt="Malu"></picture>
 
-Malu is a free, open-source Android app that takes a different approach to Home Assistant dashboards: they're built from HTML modules instead of cards.
+Malu is a free, open-source Android app that takes a slightly different approach to Home Assistant dashboards.
 
 <a href="https://github.com/hazymorning/Malu/releases/latest"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/assets/download-dark-aubergine.svg"><img src="docs/assets/download-light.svg" width="236" alt="Download for Android"></picture></a><br>
 <sub>Only needed for the [installation](#installation).</sub>
