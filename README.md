@@ -14,13 +14,13 @@ Malu is a free, open-source Android app that takes a different approach to Home 
   </picture>
 </p>
 
-The dashboard in the picture builds itself from your areas and devices.
+The dashboard in the picture builds itself from your areas and devices and shows one of the endless ways to build one.
 
 ## But... Why?
 
-Cards work well if you take them as they are, but that's rarely why people pick Home Assistant. Once you want your own look or flow, or just speed, you're mostly working against them. My [Origami](https://github.com/hazymorning/origami) dashboard needs a theme and modules to restyle Bubble Card, another card just to load them, and cards of my own to hide the header without flicker. However clean I tried to keep it, it stayed a patchwork you could feel.
+Cards and the companion app work well if you take them as they are, but that's rarely why people pick Home Assistant. Once you want your own look or flow, or just speed, you're mostly working against them. My [Origami](https://github.com/hazymorning/origami) dashboard needs a theme and modules to restyle Bubble Card, another card just to load them, and cards of my own to hide the header without flicker. However clean I tried to keep it, it stayed a patchwork you could feel.
 
-The obvious alternative was plain HTML, but for years that seemed worse: one big page is hard to maintain, and cards are pieces everyone can share and build on. That argues against one big page, not against HTML. So Malu keeps the pieces: modules of HTML, CSS and JavaScript that can be shared like cards but changed directly, while the app handles the connection to Home Assistant. At least in this home, the dashboard feels faster and more like a dedicated app.
+The obvious alternative was plain HTML, but that seemed worse, since one big page is hard to maintain, and cards are pieces everyone can share and build on. That argues against one big page, not against HTML. So Malu keeps the pieces: modules of HTML, CSS and JavaScript that can be shared like cards but changed directly, while the app handles the connection to Home Assistant. At least in this home, the dashboard feels much faster and more like a dedicated app.
 
 ## More
 
@@ -29,7 +29,7 @@ The obvious alternative was plain HTML, but for years that seemed worse: one big
 
 <br>
 
-- A complete dashboard, built from your areas and devices
+- A complete dashboard, built from your areas and devices, if you don't want to start from scratch
 - Ready-made modules for lights, climate, media, cameras and more
 - Rearrange, hide or edit modules right on the dashboard
 - Code editor with a live preview and suggestions for your entities
