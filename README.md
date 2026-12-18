@@ -18,7 +18,7 @@ The dashboard in the picture builds itself from your areas and devices and shows
 
 ## But... Why?
 
-Cards and the companion app work well if you take them as they are, but that's rarely why people choose Home Assistant. As soon as you want your own look, your own flow, or simply more speed, you end up working against them. My [Origami](https://github.com/hazymorning/origami) dashboard needs a theme and modules to restyle Bubble Card, another card just to load them, a handful of community cards, and several cards of my own for the cases where no matching solution existed. However clean I tried to keep it, it remained a patchwork, and you could feel it.
+Cards and the companion app work well if you take them as they are, but as soon as you want your own look, your own flow, or simply more speed, you end up working against them. My [Origami](https://github.com/hazymorning/origami) dashboard needs a theme and modules to restyle Bubble Card, another card just to load them, a handful of community cards, and several cards of my own for the cases where no matching solution existed. However clean I tried to keep it, it remained a patchwork, and you could feel it.
 
 The obvious alternative was plain HTML, but that seemed worse, since one big page is hard to maintain, and cards are pieces everyone can share and build on. That argues against one big page, not against HTML. So Malu keeps the pieces: modules of HTML, CSS and JavaScript that can be shared like cards but changed directly, while the app handles the connection to Home Assistant. At least in this home, the dashboard feels much faster and more like a dedicated app.
 
