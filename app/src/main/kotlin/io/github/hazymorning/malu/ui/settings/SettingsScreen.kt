@@ -6,12 +6,10 @@ import android.content.Context
 import android.os.PersistableBundle
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -39,17 +37,13 @@ import io.github.hazymorning.malu.ui.GroupedPage
 import io.github.hazymorning.malu.ui.QuietBrandMark
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.SettingsGroup
+import io.github.hazymorning.malu.ui.rememberToaster
 import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
-/** The sheets the settings open over themselves. */
 enum class SettingsSheet { THEME, LANGUAGE, UPDATES }
 
-/**
- * The settings: the connection first, then what shapes the dashboard, its code, and the app itself. Each row says
- * where it stands in its second line, so that most questions are answered without opening anything.
- */
 @Composable
 fun SettingsScreen(
     graph: AppGraph,
@@ -65,16 +59,14 @@ fun SettingsScreen(
     val settings by graph.settings.settings.collectAsStateWithLifecycle()
     val update by graph.updates.state.collectAsStateWithLifecycle()
     val palette = MaluTheme.palette
-    val scope = rememberCoroutineScope()
-    val toasts = remember { SnackbarHostState() }
-    val say = sayer(scope, toasts)
+    val toaster = rememberToaster()
     var sheet by rememberSaveable { mutableStateOf<SettingsSheet?>(null) }
-    UpdateMessages(toasts)
+    UpdateMessages(toaster.state)
 
     GroupedPage(
         title = stringResource(R.string.settings_title),
         onBack = onBack,
-        toasts = toasts,
+        toaster = toaster,
         foot = { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) { QuietBrandMark(Sizes.signOff) } },
     ) {
         SettingsGroup {
@@ -82,7 +74,10 @@ fun SettingsScreen(
                 BandRow(
                     title = stringResource(R.string.settings_server),
                     state = statusText(status),
-                    stateColor = if (status == ConnectionStatus.LoginRequired) palette.danger else Color.Unspecified,
+                    stateColor = when (status) {
+                        ConnectionStatus.LoginRequired, is ConnectionStatus.CertificateChanged -> palette.danger
+                        else -> Color.Unspecified
+                    },
                     glyph = Icons.Home,
                     selected = selected == Route.Connection,
                     onClick = { onNavigate(Route.Connection) },
@@ -116,14 +111,13 @@ fun SettingsScreen(
                     onClick = { onNavigate(Route.Backup) },
                 )
             }
-            band { LoadMaluDashboardRow(graph, say) }
+            band { LoadMaluDashboardRow(graph, toaster) }
         }
         SettingsGroup(label = stringResource(R.string.settings_group_code)) {
             listOf(BlockKind.MODULE, BlockKind.STYLE, BlockKind.SCRIPT).forEach { kind ->
                 band {
                     BandRow(
                         title = stringResource(kind.title),
-                        // Until the dashboard is read, no count rather than a wrong one.
                         state = if (ready) countLine(library, kind) else null,
                         glyph = kind.icon,
                         selected = selected == Route.Blocks(kind),
@@ -132,7 +126,7 @@ fun SettingsScreen(
                     )
                 }
             }
-            band { CopyTemplateRow(graph, say) }
+            band { CopyTemplateRow(graph, toaster) }
         }
         SettingsGroup(label = stringResource(R.string.settings_group_general)) {
             band {
@@ -197,15 +191,6 @@ private fun countLine(library: Library, kind: BlockKind): String {
     }
 }
 
-val ConnectionStatus.short: Int
-    get() = when (this) {
-        is ConnectionStatus.Connected -> R.string.status_short_connected
-        ConnectionStatus.Connecting -> R.string.status_connecting
-        is ConnectionStatus.Offline -> R.string.status_offline
-        ConnectionStatus.LoginRequired -> R.string.status_login_required
-        ConnectionStatus.Idle -> R.string.status_idle
-    }
-
 val ThemeChoice.label: Int
     get() = when (this) {
         ThemeChoice.SYSTEM -> R.string.choice_system
@@ -216,18 +201,21 @@ val ThemeChoice.label: Int
 @Composable
 fun statusText(status: ConnectionStatus): String = when (status) {
     is ConnectionStatus.Connected -> stringResource(R.string.status_connected, breakable(status.baseUrl.host))
-    else -> stringResource(status.short)
+    is ConnectionStatus.CertificateChanged -> stringResource(R.string.status_certificate_changed, breakable(status.host))
+    ConnectionStatus.Connecting -> stringResource(R.string.status_connecting)
+    ConnectionStatus.Offline -> stringResource(R.string.status_offline)
+    ConnectionStatus.LoginRequired -> stringResource(R.string.status_login_required)
+    ConnectionStatus.Idle -> stringResource(R.string.status_idle)
 }
 
-/** [address] with a width of nothing after each dot and slash: a large font then breaks it there, not inside a word. */
 fun breakable(address: String): String = address.replace(".", ".$WRAP").replace("/", "/$WRAP")
 
-private const val WRAP = '​'
+private const val WRAP = '\u200B'
 
+// The clipboard refuses a text too large to hand to the system, with a RuntimeException.
 fun copyToClipboard(context: Context, label: String, text: String, sensitive: Boolean = false): Boolean = try {
     val clipboard = context.getSystemService(ClipboardManager::class.java)
     val clip = ClipData.newPlainText(label, text)
-    // The system's copy preview and the keyboard's clipboard then hide the text, as they do for passwords.
     if (sensitive) clip.description.extras = PersistableBundle().apply { putBoolean(EXTRA_IS_SENSITIVE, true) }
     clipboard?.setPrimaryClip(clip)
     clipboard != null
@@ -235,7 +223,6 @@ fun copyToClipboard(context: Context, label: String, text: String, sensitive: Bo
     false
 }
 
-// ClipDescription.EXTRA_IS_SENSITIVE, which older Android versions read too.
 private const val EXTRA_IS_SENSITIVE = "android.content.extra.IS_SENSITIVE"
 
 val BlockKind.title: Int

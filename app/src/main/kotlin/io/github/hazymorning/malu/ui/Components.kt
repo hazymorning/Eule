@@ -1,15 +1,17 @@
 package io.github.hazymorning.malu.ui
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -36,6 +38,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.KeyboardActionHandler
 import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -45,17 +48,20 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarData
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwitchColors
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -63,17 +69,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
@@ -81,34 +84,31 @@ import androidx.compose.ui.semantics.error
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.testTagsAsResourceId
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.design.Elevation
-import io.github.hazymorning.malu.design.Gestures
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
-import io.github.hazymorning.malu.ui.theme.ReadingWidth
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlin.math.abs
 
-/**
- * A screen of words and switches: on a tablet or a phone on its side it keeps to [ReadingWidth] in the middle, and
- * clear of a navigation bar or a cutout at the side.
- */
 @Composable
 fun ReadingColumn(content: @Composable () -> Unit) {
     Box(
         Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
         contentAlignment = Alignment.TopCenter,
     ) {
-        Box(Modifier.widthIn(max = ReadingWidth).fillMaxSize()) { content() }
+        Box(Modifier.widthIn(max = Sizes.reading).fillMaxSize()) { content() }
     }
 }
 
-/** The one main action of a screen. While [busy] it keeps its full color, shows a spinner and takes no taps. */
 @Composable
 fun PrimaryButton(
     text: String,
@@ -140,7 +140,6 @@ fun PrimaryButton(
                 Spacer(Modifier.size(Spacing.inline))
             }
         }
-        // A large font wraps the label: its lines stay centered, as one line is.
         Text(text, style = MaterialTheme.typography.labelLarge, textAlign = TextAlign.Center)
     }
 }
@@ -185,10 +184,6 @@ fun QuietButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
     }
 }
 
-/**
- * A labelled text field: the label above, a helper or the error below, both in line with the text inside it, so that
- * the words of a field share one edge.
- */
 @Composable
 fun Field(
     state: TextFieldState,
@@ -220,7 +215,6 @@ fun Field(
         errorCursorColor = palette.danger,
     )
     Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
-        // Screen readers hear the label as the field's own name instead of as separate text.
         Text(
             label,
             style = MaterialTheme.typography.labelLarge,
@@ -240,7 +234,7 @@ fun Field(
             keyboardOptions = keyboardOptions,
             onKeyboardAction = onKeyboardAction,
             lineLimits = TextFieldLineLimits.SingleLine,
-            shape = MaluTheme.fieldShape,
+            shape = MaterialTheme.shapes.medium,
             colors = colors,
             contentPadding = PaddingValues(horizontal = Spacing.inset, vertical = Spacing.row),
         )
@@ -261,7 +255,6 @@ fun Field(
     }
 }
 
-/** A short note in a pill that floats above the page, such as being offline; a tap does what it says. */
 @Composable
 fun FloatingNote(
     text: String,
@@ -271,36 +264,23 @@ fun FloatingNote(
     onClick: (() -> Unit)? = null,
 ) {
     val palette = MaluTheme.palette
-    val content: @Composable () -> Unit = {
+    Surface(
+        shape = CircleShape,
+        color = palette.raised,
+        contentColor = contentColor,
+        shadowElevation = if (palette.isDark) Elevation.none else Elevation.float,
+        modifier = modifier.heightIn(min = Sizes.touch),
+    ) {
         Row(
-            Modifier.padding(horizontal = Spacing.textButton, vertical = Spacing.reach),
+            Modifier
+                .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(horizontal = Spacing.textButton, vertical = Spacing.reach),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
         ) {
             Icon(glyph, contentDescription = null, modifier = Modifier.size(Sizes.glyphSmall))
             Text(text, style = MaterialTheme.typography.labelLarge)
         }
-    }
-    val elevation = if (palette.isDark) Elevation.none else Elevation.float
-    if (onClick != null) {
-        Surface(
-            onClick = onClick,
-            shape = CircleShape,
-            color = palette.raised,
-            contentColor = contentColor,
-            shadowElevation = elevation,
-            modifier = modifier.heightIn(min = Sizes.touch),
-            content = content,
-        )
-    } else {
-        Surface(
-            shape = CircleShape,
-            color = palette.raised,
-            contentColor = contentColor,
-            shadowElevation = elevation,
-            modifier = modifier.heightIn(min = Sizes.touch),
-            content = content,
-        )
     }
 }
 
@@ -317,11 +297,6 @@ fun switchColors(): SwitchColors {
     )
 }
 
-/**
- * A whole screen's message, in the middle of the room [modifier] leaves it: a glyph or a spinner, a title, what it
- * means where the title does not say it all, and what to do about it. It scrolls where the room is short, so that
- * nothing it says is cut off.
- */
 @Composable
 fun StateMessage(
     title: String,
@@ -334,8 +309,6 @@ fun StateMessage(
 ) {
     val palette = MaluTheme.palette
     BoxWithConstraints(modifier.fillMaxSize()) {
-        // On a screen of its own the message scrolls, so that a large font never cuts it off; in a list, which scrolls
-        // already, it takes the room the list gives it.
         val room = if (constraints.hasBoundedHeight) {
             Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
         } else {
@@ -383,15 +356,60 @@ fun StateMessage(
     }
 }
 
+/**
+ * Says things in toasts. What the app says replaces what shows; a page's problem never takes the place of a toast with
+ * an action, such as an Undo, and waits for it instead.
+ */
+@Stable
+class Toaster(private val scope: CoroutineScope, private val undoLabel: String) {
+    val state = SnackbarHostState()
+    private var said: Job? = null
+    private var problem: Job? = null
+    private var problemText = ""
+
+    /** Shows [text]; [undo] is offered with it when given. */
+    fun say(text: String, undo: (() -> Unit)? = null) = show(text, undo?.let { undoLabel }, undo ?: {})
+
+    /** Shows [text] with [action], which runs [onAction] when taken. */
+    fun say(text: String, action: String, onAction: () -> Unit) = show(text, action, onAction)
+
+    /** Shows a page's problem [text]; one that waits or shows already is not repeated. */
+    fun problem(text: String) {
+        if (problem?.isActive == true && text == problemText) return
+        problem?.cancel()
+        problemText = text
+        problem = scope.launch {
+            val current = state.currentSnackbarData
+            if (current?.visuals?.actionLabel == null) current?.dismiss()
+            state.showSnackbar(text)
+        }
+    }
+
+    private fun show(text: String, action: String?, onAction: () -> Unit) {
+        said?.cancel()
+        problem?.cancel()
+        said = scope.launch {
+            state.currentSnackbarData?.dismiss()
+            if (state.showSnackbar(text, action) == SnackbarResult.ActionPerformed) onAction()
+        }
+    }
+}
+
 @Composable
-fun Toasts(state: SnackbarHostState, modifier: Modifier = Modifier) {
-    val current = state.currentSnackbarData
+fun rememberToaster(): Toaster {
+    val scope = rememberCoroutineScope()
+    val undo = stringResource(R.string.action_undo)
+    return remember(scope, undo) { Toaster(scope, undo) }
+}
+
+@Composable
+fun Toasts(toaster: Toaster, modifier: Modifier = Modifier) {
+    val current = toaster.state.currentSnackbarData
     val accessibility = LocalAccessibilityManager.current
     var held by remember(current) { mutableStateOf(false) }
     LaunchedEffect(current, held) {
         if (current == null || held) return@LaunchedEffect
         val action = current.visuals.actionLabel != null
-        // Material keeps a message with an action until it is answered, which would leave an undo over the screen.
         val wanted = if (action) TOAST_WITH_ACTION else TOAST_SHORT
         delay(accessibility?.calculateRecommendedTimeoutMillis(wanted, containsIcons = false, containsText = true, containsControls = action) ?: wanted)
         current.dismiss()
@@ -409,91 +427,66 @@ fun Toasts(state: SnackbarHostState, modifier: Modifier = Modifier) {
     }
 }
 
+/** A toast that a finger holds stays until it lets go, and one swiped aside goes. */
 @Composable
 private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
     val palette = MaluTheme.palette
-    val scope = rememberCoroutineScope()
-    val offset = remember { Animatable(0f) }
-    var width by remember { mutableIntStateOf(1) }
     val dismiss = stringResource(R.string.action_dismiss)
-    Box(Modifier.fillMaxWidth().padding(horizontal = Spacing.edge, vertical = Spacing.row), contentAlignment = Alignment.BottomCenter) {
-        Surface(
-            shape = MaterialTheme.shapes.medium,
-            color = palette.toast,
-            contentColor = palette.onToast,
-            shadowElevation = if (palette.isDark) Elevation.none else Elevation.toast,
-            modifier = Modifier
-                .widthIn(max = Sizes.toast)
-                .fillMaxWidth()
-                .onSizeChanged { width = it.width.coerceAtLeast(1) }
-                // Outside the layer that moves, so that the finger is measured on the screen.
-                .pointerInput(data) {
-                    val slop = viewConfiguration.touchSlop
-                    awaitEachGesture {
-                        val down = awaitFirstDown(requireUnconsumed = false)
-                        onHold(true)
-                        val tracker = VelocityTracker().apply { addPosition(down.uptimeMillis, down.position) }
-                        var moved = 0f
-                        var dragging = false
-                        while (true) {
-                            val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
-                            if (!change.pressed) break
-                            val step = change.positionChange().x
-                            moved += step
-                            if (!dragging && abs(moved) > slop) dragging = true
-                            if (dragging) {
-                                change.consume()
-                                tracker.addPosition(change.uptimeMillis, change.position)
-                                scope.launch { offset.snapTo(offset.value + step) }
-                            }
-                        }
-                        onHold(false)
-                        if (dragging) {
-                            val speed = tracker.calculateVelocity().x
-                            val away = abs(offset.value) > width * TOAST_AWAY || abs(speed) > Gestures.TOAST_FLING * density
-                            scope.launch {
-                                if (away) {
-                                    val side = if (offset.value + speed * 0.05f >= 0f) 1f else -1f
-                                    offset.animateTo(side * width, Motion.exit())
-                                    data.dismiss()
-                                } else {
-                                    offset.animateTo(0f, spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMediumLow))
-                                }
-                            }
-                        }
-                    }
+    SwipeToDismissBox(
+        state = rememberSwipeToDismissBoxState(),
+        backgroundContent = {},
+        onDismiss = { data.dismiss() },
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = Spacing.edge, vertical = Spacing.row)
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    onHold(true)
+                    do {
+                        val event = awaitPointerEvent()
+                    } while (event.changes.any { it.pressed })
+                    onHold(false)
                 }
-                .graphicsLayer {
-                    translationX = offset.value
-                    alpha = 1f - (abs(offset.value) / width).coerceIn(0f, 1f) * TOAST_FADE
-                }
-                .semantics {
-                    liveRegion = LiveRegionMode.Polite
-                    customActions = listOf(CustomAccessibilityAction(dismiss) { data.dismiss(); true })
-                },
-        ) {
-            val action = data.visuals.actionLabel
-            Row(
-                Modifier
-                    .heightIn(min = Sizes.bar)
-                    .padding(start = Spacing.inset, end = if (action != null) Spacing.controlInset else Spacing.inset),
-                verticalAlignment = Alignment.CenterVertically,
+            },
+    ) {
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.BottomCenter) {
+            Surface(
+                shape = MaterialTheme.shapes.medium,
+                color = palette.toast,
+                contentColor = palette.onToast,
+                shadowElevation = if (palette.isDark) Elevation.none else Elevation.toast,
+                modifier = Modifier
+                    .widthIn(max = Sizes.toast)
+                    .fillMaxWidth()
+                    .semantics {
+                        liveRegion = LiveRegionMode.Polite
+                        customActions = listOf(CustomAccessibilityAction(dismiss) { data.dismiss(); true })
+                    },
             ) {
-                Text(
-                    data.visuals.message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    modifier = Modifier.weight(1f).padding(vertical = Spacing.row),
-                )
-                if (action != null) {
-                    Spacer(Modifier.size(Spacing.trail))
-                    TextButton(
-                        onClick = data::performAction,
-                        shape = CircleShape,
-                        colors = ButtonDefaults.textButtonColors(contentColor = palette.toastAction),
-                        contentPadding = PaddingValues(horizontal = Spacing.textButton, vertical = Spacing.reach),
-                        modifier = Modifier.heightIn(min = Sizes.touch),
-                    ) {
-                        Text(action, style = MaterialTheme.typography.labelLarge)
+                val action = data.visuals.actionLabel
+                Row(
+                    Modifier
+                        .heightIn(min = Sizes.bar)
+                        .padding(start = Spacing.inset, end = if (action != null) Spacing.controlInset else Spacing.inset),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        data.visuals.message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f).padding(vertical = Spacing.row),
+                    )
+                    if (action != null) {
+                        Spacer(Modifier.size(Spacing.trail))
+                        TextButton(
+                            onClick = data::performAction,
+                            shape = CircleShape,
+                            colors = ButtonDefaults.textButtonColors(contentColor = palette.toastAction),
+                            contentPadding = PaddingValues(horizontal = Spacing.textButton, vertical = Spacing.reach),
+                            modifier = Modifier.heightIn(min = Sizes.touch),
+                        ) {
+                            Text(action, style = MaterialTheme.typography.labelLarge)
+                        }
                     }
                 }
             }
@@ -501,7 +494,52 @@ private fun Toast(data: SnackbarData, onHold: (Boolean) -> Unit) {
     }
 }
 
+@Composable
+fun NameDialog(
+    title: String,
+    confirm: String,
+    initial: String,
+    onConfirm: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val name = rememberTextFieldState(initial)
+    val valid = name.text.isNotBlank()
+    val done = { if (name.text.isNotBlank()) onConfirm(name.text.toString().trim()) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        modifier = Modifier.semantics { testTagsAsResourceId = true },
+        title = { Text(title) },
+        text = {
+            Field(
+                state = name,
+                label = stringResource(R.string.block_name),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                onKeyboardAction = { done() },
+                fieldModifier = Modifier.testTag("block-name"),
+            )
+        },
+        confirmButton = { QuietButton(confirm, done, enabled = valid, modifier = Modifier.testTag("confirm-name")) },
+        dismissButton = { QuietButton(stringResource(R.string.action_cancel), onDismiss) },
+    )
+}
+
+/** Runs [work] and tells whether it went through; a cancellation is passed on. */
+suspend fun succeeds(work: suspend () -> Unit): Boolean = try {
+    work()
+    true
+} catch (e: CancellationException) {
+    throw e
+} catch (e: Exception) {
+    false
+}
+
+/** Opens [uri] in the app that takes it, such as the browser; false when there is none. */
+fun Context.openLink(uri: Uri): Boolean = try {
+    startActivity(Intent(Intent.ACTION_VIEW, uri).addCategory(Intent.CATEGORY_BROWSABLE))
+    true
+} catch (e: ActivityNotFoundException) {
+    false
+}
+
 private const val TOAST_SHORT = 4_000L
 private const val TOAST_WITH_ACTION = 7_000L
-private const val TOAST_AWAY = 0.35f
-private const val TOAST_FADE = 0.8f

@@ -1,8 +1,11 @@
 package io.github.hazymorning.malu.data
 
+import io.github.hazymorning.malu.ha.EntityIdPattern
 import io.github.hazymorning.malu.ha.EntityState
 import io.github.hazymorning.malu.ha.HaConnection
 import io.github.hazymorning.malu.ha.HaJson
+import io.github.hazymorning.malu.ha.NotConnectedException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +21,9 @@ import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.put
 import java.io.File
+import kotlin.time.Duration
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 @Serializable
 data class CatalogAction(
@@ -37,39 +43,35 @@ data class Catalog(val entities: List<EntityState> = emptyList(), val actions: L
 
     fun entity(id: String): EntityState? = byId[id]
     fun action(id: String): CatalogAction? = actionsById[id]
-    fun hasAction(id: String): Boolean = id in actionsById
 
-    /** This catalog as the phone keeps it on disk: each entity as [EntityState.forCatalog] has it. */
     fun forStorage(): Catalog = copy(entities = entities.map(EntityState::forCatalog))
+
+    /** Without entities whose ID breaks Home Assistant's rule, as the examples write IDs into markup. */
+    fun wellFormed(): Catalog = copy(entities = entities.filter { EntityIdPattern.matches(it.entityId) })
 }
 
 class CatalogStore(file: File, private val connection: HaConnection, private val scope: CoroutineScope) {
     private val json = JsonFile(file, Catalog.serializer())
+    private val saves = Coalesced(scope)
     private val state = MutableStateFlow<Catalog?>(null)
     private var refreshing: Job? = null
+    private var fetched: TimeMark? = null
+
+    /** Counts the clears, so that a refresh knows whether the login it fetched for is still there. */
+    private var clears = 0
 
     val catalog: StateFlow<Catalog?> = state.asStateFlow()
 
     private val isLoaded = MutableStateFlow(false)
-    /** The stored catalog has been read, or there was none. */
     val loaded: StateFlow<Boolean> = isLoaded.asStateFlow()
 
-    /** Reads the stored catalog, unless a fresh one arrived in the meantime. */
     fun load() {
-        try {
-            json.read()?.let { read ->
-                // A catalog an older version stored keeps every value; the file keeps only what is kept now, at once.
-                val stored = read.forStorage()
-                if (state.compareAndSet(null, stored) && stored != read) save()
-            }
-        } finally {
-            // The entities are followed only after this; whatever happened, that must not wait forever.
-            isLoaded.value = true
-        }
+        state.compareAndSet(null, json.read()?.wellFormed())
+        isLoaded.value = true
     }
 
-    /** Asks the server for the current catalog; throws when it cannot be reached. */
     suspend fun refresh(): Catalog {
+        val login = synchronized(this) { clears }
         val states = connection.request(buildJsonObject { put("type", "get_states") }) as? JsonArray ?: JsonArray(emptyList())
         val services = connection.request(buildJsonObject { put("type", "get_services") }) as? JsonObject ?: JsonObject(emptyMap())
         val catalog = Catalog(
@@ -85,30 +87,38 @@ class CatalogStore(file: File, private val connection: HaConnection, private val
                     )
                 }
             }.sortedBy { it.id },
-        )
-        state.value = catalog
-        save()
+        ).wellFormed().forStorage()
+        synchronized(this) {
+            // A catalog that arrives after the store was cleared belongs to a login that is gone.
+            if (clears != login) throw NotConnectedException()
+            state.value = catalog
+            fetched = TimeSource.Monotonic.markNow()
+        }
+        saves.launch { json.writeLatest { state.value } }
         return catalog
     }
 
-    /** Writes the newest catalog when its turn comes, so that an older one written alongside never ends up on disk. */
-    private fun save() {
-        json.writeInBackground { state.value?.forStorage() }
-    }
-
-    fun refreshInBackground() {
-        if (refreshing?.isActive == true) return
+    /** Refreshes in the background unless the catalog came from the server less than [age] ago. */
+    @Synchronized
+    fun refreshIfOlderThan(age: Duration) {
+        if (refreshing?.isActive == true || fetched.let { it != null && it.elapsedNow() <= age }) return
         refreshing = scope.launch {
             try {
                 refresh()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
-                // The stored catalog stays; the next connection tries again.
+                // The catalog stays as it was until the next connection.
             }
         }
     }
 
+    @Synchronized
     fun clear() {
+        clears++
+        refreshing?.cancel()
         state.value = null
+        fetched = null
         json.delete()
     }
 }

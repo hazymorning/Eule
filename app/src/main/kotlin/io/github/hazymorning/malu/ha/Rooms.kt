@@ -12,23 +12,21 @@ import kotlinx.serialization.json.contentOrNull
 data class Area(val id: String, val name: String, val temperature: String?, val humidity: String?)
 
 /**
- * The home's areas in the order Home Assistant gives them, and the area of each entity: its own, else its device's.
- * Entities that Home Assistant hides, and those for configuration or diagnostics, belong to none and are [leftOut].
+ * The home's areas in Home Assistant's order and the area of each entity: its own, else its device's. Hidden entities
+ * and those for configuration or diagnostics are [leftOut] but keep their area, as a group of hidden lamps stands where
+ * they do.
  */
 data class Rooms(
     val areas: List<Area> = emptyList(),
     val areaOf: Map<String, String> = emptyMap(),
     val leftOut: Set<String> = emptySet(),
+    val deviceOf: Map<String, String> = emptyMap(),
+    /** A speaker's own player to the Music Assistant player on its device, where the device has one of each. */
+    val twins: Map<String, String> = emptyMap(),
 ) {
     companion object {
-        /** A home whose registries could not be read: no areas, and nothing known to leave out. */
         val NONE = Rooms()
 
-        /**
-         * Reads the answers of config/area_registry/list, config/device_registry/list and
-         * config/entity_registry/list_for_display. An area or a device's area that the area registry does not know
-         * counts as none.
-         */
         fun of(areas: JsonElement?, devices: JsonElement?, entities: JsonElement?): Rooms {
             val known = (areas as? JsonArray).orEmpty().mapNotNull { element ->
                 val area = element as? JsonObject ?: return@mapNotNull null
@@ -44,20 +42,28 @@ data class Rooms(
             }
             val areaOf = HashMap<String, String>()
             val leftOut = HashSet<String>()
+            val deviceOf = HashMap<String, String>()
+            val assistant = HashSet<String>()
             for (element in ((entities as? JsonObject)?.get("entities") as? JsonArray).orEmpty()) {
                 val entry = element as? JsonObject ?: continue
                 val id = entry.text("ei") ?: continue
+                val device = entry.text("di")
+                if (device != null) deviceOf[id] = device
+                if (entry.text("pl") == MUSIC_ASSISTANT) assistant += id
                 val hidden = (entry["hb"] as? JsonPrimitive)?.booleanOrNull == true
                 val category = entry["ec"].let { it != null && it !is JsonNull }
-                if (hidden || category) {
-                    leftOut += id
-                    continue
-                }
-                val area = entry.text("ai")?.takeIf { it in ids } ?: entry.text("di")?.let(deviceArea::get) ?: continue
-                areaOf[id] = area
+                if (hidden || category) leftOut += id
+                areaOf[id] = entry.text("ai")?.takeIf { it in ids } ?: device?.let(deviceArea::get) ?: continue
             }
-            return Rooms(known, areaOf, leftOut)
+            val players = deviceOf.keys.filter { it.startsWith("media_player.") }.groupBy(deviceOf::getValue).values
+            val twins = players.mapNotNull { onDevice ->
+                val (theirs, own) = onDevice.partition { it in assistant }
+                if (theirs.size == 1 && own.size == 1) own.single() to theirs.single() else null
+            }.toMap()
+            return Rooms(known, areaOf, leftOut, deviceOf, twins)
         }
+
+        private const val MUSIC_ASSISTANT = "music_assistant"
     }
 }
 

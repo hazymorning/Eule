@@ -53,10 +53,8 @@ import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.LocalGroupCorner
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
-/** The shape of the band being drawn, which its group gives it. */
 private val LocalBandShape = staticCompositionLocalOf<Shape?> { null }
 
-/** Outer corners at the ends of a group, small ones where two of its bands meet. */
 @Composable
 fun groupShape(index: Int, count: Int): Shape {
     val outer = LocalGroupCorner.current
@@ -65,7 +63,6 @@ fun groupShape(index: Int, count: Int): Shape {
     return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
 }
 
-/** What a group of bands is about; its words line up with the words of a row without a glyph. */
 @Composable
 fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -76,7 +73,6 @@ fun GroupLabel(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A sentence under a group, about all of it. */
 @Composable
 fun GroupNote(text: String, modifier: Modifier = Modifier) {
     Text(
@@ -87,7 +83,6 @@ fun GroupNote(text: String, modifier: Modifier = Modifier) {
     )
 }
 
-/** A section with an optional label above it; the column keeps the room under the label. */
 @Composable
 fun Group(label: String?, modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) {
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
@@ -96,7 +91,6 @@ fun Group(label: String?, modifier: Modifier = Modifier, content: @Composable Co
     }
 }
 
-/** Collects the bands of a [SettingsGroup]. */
 class GroupScope internal constructor() {
     internal val bands = mutableListOf<@Composable () -> Unit>()
 
@@ -105,7 +99,6 @@ class GroupScope internal constructor() {
     }
 }
 
-/** Bands that belong together, close to each other, under an optional label and over an optional note. */
 @Composable
 fun SettingsGroup(modifier: Modifier = Modifier, label: String? = null, note: String? = null, content: GroupScope.() -> Unit) {
     val bands = GroupScope().apply(content).bands
@@ -119,10 +112,6 @@ fun SettingsGroup(modifier: Modifier = Modifier, label: String? = null, note: St
     }
 }
 
-/**
- * One band of a group in a lazy list, with the room above it: [first] above the first band, the gap of a group above
- * every other. A lazy list cannot hold its gaps in a column, so each band brings its own.
- */
 @Composable
 fun LazyBand(index: Int, count: Int, modifier: Modifier = Modifier, first: Dp = Spacing.section, content: @Composable () -> Unit) {
     Column(modifier.fillMaxWidth()) {
@@ -131,16 +120,9 @@ fun LazyBand(index: Int, count: Int, modifier: Modifier = Modifier, first: Dp = 
     }
 }
 
-/** The shape of a band: as its group gives it, or rounded all round on its own. */
 @Composable
 fun bandShape(): Shape = LocalBandShape.current ?: RoundedCornerShape(LocalGroupCorner.current)
 
-/**
- * One row on its own tonal band: a glyph, a title and the row's state as a second line. A row opens, acts or shows,
- * with one tap target; [trailing] holds what has no touch room of its own, [trailingControl] a button that has.
- * Title and state wrap in full, so that a large font never cuts what they say; [titleLines] caps names someone gave,
- * [stateLines] data such as addresses. A screen reader offers [actions] on the row itself.
- */
 @Composable
 fun BandRow(
     title: String,
@@ -150,7 +132,6 @@ fun BandRow(
     stateLines: Int = Int.MAX_VALUE,
     titleLines: Int = Int.MAX_VALUE,
     glyph: ImageVector? = null,
-    glyphColor: Color = Color.Unspecified,
     busy: Boolean = false,
     titleFont: FontFamily? = null,
     tag: String? = null,
@@ -170,9 +151,7 @@ fun BandRow(
     } else {
         Modifier.semantics(mergeDescendants = true) {}
     }.then(if (actions.isEmpty()) Modifier else Modifier.semantics { customActions = actions })
-        // What the tone shows, a screen reader says: the band of the page shown beside the list is the chosen one.
         .then(if (selected) Modifier.semantics { this.selected = true } else Modifier)
-    // On the tone of what is chosen, quieter ink would not read: words and glyph take the ink.
     val quiet = if (selected) palette.onAccentSoft else Color.Unspecified
     Surface(shape = shape, color = if (selected) palette.accentSoft else palette.surface, modifier = modifier.fillMaxWidth()) {
         RowContent(
@@ -182,7 +161,7 @@ fun BandRow(
             stateLines = stateLines,
             titleLines = titleLines,
             glyph = glyph,
-            glyphColor = glyphColor.takeOrElse { quiet },
+            glyphColor = quiet,
             busy = busy,
             titleFont = titleFont,
             tag = tag,
@@ -195,36 +174,19 @@ fun BandRow(
     }
 }
 
-/** A row that switches something on or off; the whole row takes the tap. */
+/** A switch on a row of its own, as in a sheet. */
 @Composable
-fun ToggleRow(
-    title: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    modifier: Modifier = Modifier,
-    state: String? = null,
-    glyph: ImageVector? = null,
-    inBand: Boolean = true,
-) {
-    val shape = if (inBand) bandShape() else RoundedCornerShape(Radius.between)
-    val toggle = Modifier.clip(shape).toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)
-    val row: @Composable () -> Unit = {
-        RowContent(
-            title = title,
-            state = state,
-            glyph = glyph,
-            trailing = { SettingSwitch(checked, null) },
-            modifier = toggle,
-        )
-    }
-    if (inBand) {
-        Surface(shape = shape, color = MaluTheme.palette.surface, modifier = modifier.fillMaxWidth()) { row() }
-    } else {
-        Box(modifier.fillMaxWidth()) { row() }
-    }
+fun ToggleRow(title: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit, modifier: Modifier = Modifier, state: String? = null) {
+    RowContent(
+        title = title,
+        state = state,
+        trailing = { SettingSwitch(checked, null) },
+        modifier = modifier
+            .clip(RoundedCornerShape(Radius.between))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange),
+    )
 }
 
-/** One of several choices; the chosen one carries a tick, and every one keeps the room for it. */
 @Composable
 fun OptionRow(
     title: String,
@@ -236,21 +198,15 @@ fun OptionRow(
     inBand: Boolean = true,
 ) {
     val shape = if (inBand) bandShape() else RoundedCornerShape(Radius.between)
-    val select = Modifier.clip(shape).selectable(selected = selected, role = Role.RadioButton, onClick = onSelect)
-    val row: @Composable () -> Unit = {
+    Surface(shape = shape, color = if (inBand) MaluTheme.palette.surface else Color.Transparent, modifier = modifier.fillMaxWidth()) {
         RowContent(
             title = title,
             state = state,
             titleFont = titleFont,
             minHeight = if (inBand) Sizes.row else Sizes.option,
             trailing = { Tick(selected) },
-            modifier = select,
+            modifier = Modifier.clip(shape).selectable(selected = selected, role = Role.RadioButton, onClick = onSelect),
         )
-    }
-    if (inBand) {
-        Surface(shape = shape, color = MaluTheme.palette.surface, modifier = modifier.fillMaxWidth()) { row() }
-    } else {
-        Box(modifier.fillMaxWidth()) { row() }
     }
 }
 
@@ -319,15 +275,12 @@ private fun RowContent(
         val control = controlPart.measure(loose)
         val width = constraints.maxWidth
         val room = width - lead.width - trail.width - control.width
-        // A button at the end that would leave the words less room than itself goes below them, as with a large font;
-        // the words then keep to the inset that a row without a button has.
         val below = control.width > 0 && room < control.width
         val reach = Spacing.reach.roundToPx()
         val wordsWidth = (if (below) width - lead.width - trail.width - reach else room).coerceAtLeast(0)
         val words = wordsPart.measure(loose.copy(minWidth = wordsWidth, maxWidth = wordsWidth))
         val line = maxOf(lead.height, words.height, trail.height, if (below) 0 else control.height)
         val height = maxOf(constraints.minHeight, if (below) line + control.height else line)
-        // Side by side, everything sits in the middle of the row; with the button below, the rest sits in the middle above it.
         val middle = if (below) line else height
         layout(width, height) {
             lead.placeRelative(0, (middle - lead.height) / 2)
@@ -342,7 +295,6 @@ private fun RowContent(
     }
 }
 
-/** A row's title, with its tag, over its state. */
 @Composable
 private fun Words(
     title: String,
@@ -355,7 +307,6 @@ private fun Words(
 ) {
     val palette = MaluTheme.palette
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
-        // A tag stands right after the title and goes to the next line when both do not fit.
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(Spacing.inline),
             verticalArrangement = Arrangement.spacedBy(Spacing.line),
@@ -382,13 +333,11 @@ private fun Words(
     }
 }
 
-/** A switch in ink; off, it shows its outline, so that it reads as a switch on any band. */
 @Composable
 fun SettingSwitch(checked: Boolean, onCheckedChange: ((Boolean) -> Unit)?) {
     Switch(checked = checked, onCheckedChange = onCheckedChange, colors = switchColors())
 }
 
-/** The mark of the chosen option, or the room for it. */
 @Composable
 fun Tick(shown: Boolean) {
     Box(Modifier.size(Sizes.glyph), contentAlignment = Alignment.Center) {
@@ -396,7 +345,6 @@ fun Tick(shown: Boolean) {
     }
 }
 
-/** A glyph button at the end of a row; its touch room is the gap before it. */
 @Composable
 fun RowIconButton(glyph: ImageVector, label: String, onClick: () -> Unit) {
     IconButton(onClick = onClick, modifier = Modifier.size(Sizes.touch)) {
@@ -404,7 +352,6 @@ fun RowIconButton(glyph: ImageVector, label: String, onClick: () -> Unit) {
     }
 }
 
-/** A short word in a quiet pill, such as the one that recommends an option. */
 @Composable
 fun Tag(text: String, modifier: Modifier = Modifier) {
     val palette = MaluTheme.palette

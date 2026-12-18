@@ -13,35 +13,19 @@ concurrency:
   group: build-${{ github.ref }}
   cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
-env:
-  HA_URL: http://localhost:8123
-  HA_USERNAME: malu
-  HA_PASSWORD: malu-test-password
-
 jobs:
   check:
     name: Tests and lint
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    env:
+      HA_URL: http://localhost:8123
+      HA_USERNAME: malu
+      HA_PASSWORD: malu-test-password
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-          fetch-depth: 0
-      - name: Libraries get the changed Malu style
-        # A library keeps its copy of the style; MaluStyle renews an unchanged one only if it knows the release's hash.
-        # The newest release counts, whether or not this branch holds its tag; its folder may have had another name.
-        run: |
-          release=$(git tag --list 'v*' --sort=-v:refname | head -n 1)
-          [ -n "$release" ] || exit 0
-          for file in style.css script.js; do
-            then=$(git ls-tree -r --name-only "$release" -- app/src/main/resources | grep "/$file\$" | head -n 1)
-            [ -n "$then" ] || continue
-            old=$(git show "$release:$then" | sha256sum | cut -c1-64)
-            [ "$old" = "$(sha256sum < "app/src/main/resources/malu/$file" | cut -c1-64)" ] && continue
-            grep -q "\"$old\"" app/src/main/kotlin/io/github/hazymorning/malu/content/MaluStyle.kt ||
-              { echo "::error::$file changed since $release; add $old to MaluStyle."; exit 1; }
-          done
       - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3 # v4
         with:
           distribution: temurin
@@ -60,21 +44,21 @@ jobs:
       - name: Start Home Assistant with demo entities
         run: testing/home-assistant/start.sh
       - name: Fetch the build's plugins
-        # The plugin repositories are flaky; retry before failing. A retry asks them again, as Gradle
-        # otherwise keeps the miss of the try before and fails at once.
         run: for attempt in 1 2 3; do ./gradlew -q help ${again:+--refresh-dependencies} && exit 0; again=1; sleep 30; done; exit 1
-      - name: Spacing roles, lint, format tests, connection tests
-        run: ./gradlew --stacktrace designCheck lintDebug jsTest testDebugUnitTest
+      - name: Spacing roles, lint and its rules, page tests, unit tests
+        run: ./gradlew --stacktrace designCheck lintDebug :lint-rules:test jsTest testDebugUnitTest
       - name: Keep the reports
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: check-reports
-          path: app/build/reports
+          path: |
+            app/build/reports
+            lint-rules/build/reports
           retention-days: 7
 
-  # Build, signing and publishing run in separate jobs, so build code never runs next to the key or with write access.
-  # Each job hands the app on with its hash, so that nothing else in the run can swap it on the way.
+  # Build, signing and publishing are separate jobs: build code never runs next to the key or with write access,
+  # and each job checks the hash of the APK it is handed.
   build:
     name: Release build
     runs-on: ubuntu-latest
@@ -91,13 +75,11 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4
         with:
-          # A cache that any earlier run on main could have written never goes into an app that gets signed.
+          # A build that gets signed uses no cache an earlier run could have written.
           cache-disabled: true
       - name: Install the Android platform
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.2" "build-tools;36.0.0" > /dev/null
       - name: Fetch the build's plugins
-        # The plugin repositories are flaky; retry before failing. A retry asks them again, as Gradle
-        # otherwise keeps the miss of the try before and fails at once.
         run: for attempt in 1 2 3; do ./gradlew -q help ${again:+--refresh-dependencies} && exit 0; again=1; sleep 30; done; exit 1
       - name: Build the release
         run: ./gradlew assembleRelease
@@ -110,14 +92,13 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # Only what can become a release gets the key: the draft from next and the tags of versions.
+  # Only next (the draft release) and version tags are signed.
   sign:
     name: Signing
     if: github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v'))
     needs: [check, build]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    # The environment's rules and secrets apply; a signing is no deployment, so none is listed for it.
     environment:
       name: release
       deployment: false
@@ -131,7 +112,7 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: unsigned
-      - name: The app the build made
+      - name: Check the unsigned APK
         env:
           BUILT: ${{ needs.build.outputs.sha256 }}
         run: echo "$BUILT  app-release-unsigned.apk" | sha256sum -c -
@@ -171,8 +152,8 @@ jobs:
           rm -rf "$key"
           "$tools/apksigner" verify --print-certs "$apk"
           echo "sha256=$(sha256sum "$apk" | cut -c1-64)" >> "$GITHUB_OUTPUT"
-      - name: Same key as the previous release
-        # An update installs only over an app signed with the same key.
+      - name: Check the key against the previous release
+        # Android installs an update only over an app signed with the same key.
         run: |
           [ -f previous.apk ] || exit 0
           tools="$ANDROID_HOME/build-tools/36.0.0"
@@ -185,7 +166,7 @@ jobs:
           if-no-files-found: error
           retention-days: 1
 
-  # A published release never changes its app; what CI makes waits as a draft until it is published by hand.
+  # A published release is never changed; CI only creates and updates drafts.
   publish:
     name: Release
     if: github.event_name == 'push' && (github.ref == 'refs/heads/next' || startsWith(github.ref, 'refs/tags/v'))
@@ -197,7 +178,6 @@ jobs:
       cancel-in-progress: false
     permissions:
       contents: write
-      # Only to take the run's signed app out once the release holds it.
       actions: write
     env:
       GH_TOKEN: ${{ github.token }}
@@ -206,11 +186,11 @@ jobs:
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: signed
-      - name: The app the signing made
+      - name: Check the signed APK
         env:
           SIGNED: ${{ needs.sign.outputs.sha256 }}
         run: echo "$SIGNED  $(ls Malu-*.apk)" | sha256sum -c -
-      - name: Attach the app to the release of the tag
+      - name: Attach the APK to the tag's release
         if: startsWith(github.ref, 'refs/tags/v')
         run: |
           state=$(gh release view "$GITHUB_REF_NAME" --json isDraft --jq .isDraft 2>/dev/null || true)
@@ -221,8 +201,7 @@ jobs:
           else
             gh release create "$GITHUB_REF_NAME" Malu-*.apk --verify-tag --draft --title "Malu ${GITHUB_REF_NAME#v}" --notes ""
           fi
-      - name: Offer the app as the draft of its version
-        # The tested build of next waits as the draft release of its version; once published, its tag marks this commit.
+      - name: Update the draft release of the version
         if: github.ref == 'refs/heads/next'
         run: |
           apk=$(ls Malu-*.apk)
@@ -232,7 +211,6 @@ jobs:
             echo "::notice::$tag is released already; a new test build needs a new version."
           elif gh release view "$tag" > /dev/null 2>&1; then
             gh release upload "$tag" "$apk" --clobber
-            # The draft holds this one app only, under the app's current name.
             for other in $(gh release view "$tag" --json assets --jq '.assets[].name | select(endswith(".apk"))'); do
               [ "$other" = "$apk" ] || gh release delete-asset "$tag" "$other" --yes
             done
@@ -240,11 +218,9 @@ jobs:
           else
             gh release create "$tag" "$apk" --draft --target "$GITHUB_SHA" --title "Malu ${tag#v}" --notes ""
           fi
-      - name: Take the apps out of the run
-        # The release holds the signed app now; the public run would otherwise offer it to anyone for a day. A cancelled
-        # run takes it out too; a failed one keeps it for a re-run of the job.
+      - name: Delete the APK artifacts
+        # Artifacts of a public run can be downloaded by anyone.
         if: ${{ success() || cancelled() }}
-        # With pipefail, a list that fails fails the step instead of deleting nothing in silence.
         shell: bash
         run: |
           gh api "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/artifacts" \

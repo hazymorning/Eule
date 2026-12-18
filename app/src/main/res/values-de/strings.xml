@@ -5,7 +5,6 @@
     <string name="action_create">Anlegen</string>
     <string name="action_delete">Löschen</string>
     <string name="action_dismiss">Schließen</string>
-    <!-- Compose nennt den Bereich hinter einem Sheet sonst „Tabelle schließen“. -->
     <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Schließen</string>
     <string name="action_rename">Umbenennen</string>
     <string name="action_save">Speichern</string>
@@ -31,6 +30,9 @@
     <string name="address_insecure">Diese Adresse braucht https. http geht nur im Heimnetz.</string>
     <string name="address_unreachable">%1$s ist nicht erreichbar. Prüfe die Adresse und ob du im selben Netz bist.</string>
     <string name="address_not_home_assistant">%1$s antwortet, ist aber kein Home\u00A0Assistant.</string>
+    <string name="certificate_title">Diesem Zertifikat vertrauen?</string>
+    <string name="certificate_message">Für das Zertifikat von %1$s bürgt keine Zertifizierungsstelle. Vertraue ihm nur, wenn dein Server denselben Fingerabdruck zeigt:</string>
+    <string name="certificate_trust">Vertrauen</string>
     <string name="address_external_https">Adressen für unterwegs brauchen https.</string>
 
     <string name="login_title">Anmelden</string>
@@ -48,10 +50,13 @@
     <string name="open_settings">Einstellungen</string>
     <string name="hint_offline">Nicht verbunden · letzte bekannte Werte</string>
     <string name="hint_login_required">Bitte neu anmelden</string>
+    <string name="hint_certificate_changed">Bitte prüfe das neue Zertifikat des Servers</string>
     <string name="hint_away">Nicht im Heimnetz · letzte bekannte Werte</string>
     <string name="webview_missing_title">WebView fehlt</string>
     <string name="webview_missing_message">Das Dashboard braucht ein aktuelles Android System WebView.</string>
     <string name="webview_missing_action">Im Play Store öffnen</string>
+    <string name="webview_old_title">WebView ist veraltet</string>
+    <string name="webview_old_message">Das Dashboard braucht Android System WebView 117 oder neuer.</string>
     <string name="dashboard_empty_title">Noch keine Karten</string>
     <string name="dashboard_empty_action">Karte hinzufügen</string>
 
@@ -64,9 +69,8 @@
     <string name="problem_action">„%1$s“ ist keine Aktion.</string>
     <string name="problem_action_empty">Dieses Element hat data-action ohne Aktion.</string>
     <string name="problem_failed">%1$s hat nicht geklappt: %2$s</string>
-    <string name="problem_preview">Die Vorschau führt %1$s nur nach einem Tippen aus.</string>
+    <string name="problem_preview">Die Vorschau führt %1$s nicht aus.</string>
     <string name="problem_touch">Das geht nur direkt nach einem Tippen.</string>
-    <string name="problem_preview_home">Die Vorschau führt nichts aus, was Schlösser, Alarmanlagen, Rollläden oder Ventile schalten könnte.</string>
     <string name="problem_script">Skriptfehler: %1$s</string>
     <string name="problem_link">Keine App kann %1$s öffnen.</string>
     <string name="problem_not_connected">Nicht verbunden. Versuche es gleich noch einmal.</string>
@@ -143,13 +147,17 @@
         <item quantity="one">Die Sicherung enthält %d Eintrag. Hinzufügen oder alles ersetzen?</item>
         <item quantity="other">Die Sicherung enthält %d Einträge. Hinzufügen oder alles ersetzen?</item>
     </plurals>
+    <plurals name="import_fonts_lost">
+        <item quantity="one">%1$s, aber %2$d Schrift ließ sich nicht hinzufügen</item>
+        <item quantity="other">%1$s, aber %2$d Schriften ließen sich nicht hinzufügen</item>
+    </plurals>
 
     <string name="status_connected">Verbunden mit %1$s</string>
     <string name="status_connecting">Wird verbunden</string>
     <string name="status_offline">Nicht verbunden</string>
     <string name="status_login_required">Anmeldung nötig</string>
+    <string name="status_certificate_changed">Neues Zertifikat bei %1$s</string>
     <string name="status_idle">Pausiert</string>
-    <string name="status_short_connected">Verbunden</string>
 
     <string name="kind_styles">Stile</string>
     <string name="kind_modules">Karten</string>
@@ -160,6 +168,7 @@
 
     <string name="connection_title">Home Assistant</string>
     <string name="connection_retry">Verbinden</string>
+    <string name="connection_certificate_check">Prüfen</string>
     <string name="connection_internal">Im Heimnetz</string>
     <string name="connection_external">Von unterwegs</string>
     <string name="connection_external_hint">Braucht https</string>
@@ -179,6 +188,7 @@
     <string name="home_network_forget">Vergessen</string>
     <string name="home_network_confirm_title">Ist das dein Zuhause?</string>
     <string name="home_network_confirm_message">Malu nutzt hier dann die lokale Adresse, unverschlüsselt über http. Bestätige nur dein eigenes Netz.</string>
+    <string name="home_network_confirm_plain">Malu erkennt dieses Netz nur an Einstellungen, die viele Router teilen. Ein anderes Netz mit denselben Einstellungen würde auch als Zuhause gelten.</string>
     <string name="home_network_confirm_vpn_title">Führt dieses VPN nach Hause?</string>
     <string name="home_network_confirm_vpn_message">Malu nutzt über dieses VPN dann die lokale Adresse, unverschlüsselt über http. Bestätige nur ein VPN zu dir nach Hause, etwa WireGuard oder Tailscale.</string>
     <string name="home_network_others">Weitere Heimnetze</string>
@@ -194,7 +204,7 @@
     <string name="logout_message">Dein Dashboard bleibt erhalten.</string>
 
     <string name="library_unreadable">Dein Dashboard ließ sich nicht lesen</string>
-    <string name="library_unreadable_message">Malu hat neu begonnen und die alte Datei aufbewahrt. Mit einer Sicherung holst du alles zurück.</string>
+    <string name="library_unreadable_message">Malu hat mit einem leeren Dashboard begonnen. Mit einer Sicherung holst du alles zurück.</string>
     <string name="library_loading">Wird geöffnet</string>
 
     <string name="block_deleted">%1$s gelöscht</string>
@@ -246,6 +256,8 @@
     <string name="card_style_missing">Ohne ihn sehen diese Karten schlicht aus.</string>
     <string name="card_style_add">Malu-Stil hinzufügen</string>
     <string name="card_style_added">Malu-Stil hinzugefügt</string>
+    <string name="card_music_add">Musik-Teil hinzufügen</string>
+    <string name="card_music_added">Musik-Teil hinzugefügt</string>
     <string name="block_export">Als Datei speichern</string>
     <string name="block_share">Teilen</string>
     <string name="block_more">Mehr zu %1$s</string>
@@ -305,9 +317,23 @@
     <string name="examples_confirm">Laden</string>
     <string name="examples_done">Malu-Dashboard geladen</string>
     <string name="examples_failed">Dafür muss Malu verbunden sein</string>
-    <string name="example_style">Malu-Stil</string>
-    <string name="example_script">Malu-Skript</string>
     <string name="example_icons">Malu-Icons</string>
+    <string name="style_part_basics">Malu-Stil · Grundlagen</string>
+    <string name="style_part_parts">Malu-Stil · Bausteine</string>
+    <string name="style_part_views">Malu-Stil · Ansichten</string>
+    <string name="style_part_music">Malu-Stil · Musik</string>
+    <string name="style_own">Eigener Stil</string>
+    <string name="style_own_hint">Eigene Regeln. Sie kommen nach dem Malu-Stil und haben Vorrang. App-Updates ändern dieses Stylesheet nie. Zum Beispiel eine weiße Seite:</string>
+    <string name="script_part_core">Malu-Skript · Kern</string>
+    <string name="script_part_views">Malu-Skript · Ansichten</string>
+    <string name="script_part_music">Malu-Skript · Musik</string>
+    <string name="block_part_current">Wird von der App aktuell gehalten</string>
+    <string name="block_part_changed">Von dir geändert</string>
+    <string name="block_update_available">Neue Fassung verfügbar</string>
+    <string name="block_update_take">Neue Fassung übernehmen</string>
+    <string name="block_update_keep">Meine Fassung behalten</string>
+    <string name="block_update_taken">%1$s ist auf dem neuesten Stand</string>
+    <string name="block_update_kept">%1$s behält deine Fassung</string>
     <string name="example_home">Zuhause</string>
     <string name="example_back">Zurück</string>
     <string name="example_top">Kopfzeile</string>
@@ -331,7 +357,6 @@
     <string name="example_main_menu">Hauptmenü</string>
     <string name="example_settings">Einstellungen</string>
     <string name="example_playback">Wiedergabe</string>
-    <string name="example_room_climate">Raumklima</string>
     <string name="example_volume">Lautstärke</string>
     <string name="example_edit">Bearbeiten</string>
     <string name="example_edit_favorites">Favoriten bearbeiten</string>
@@ -349,4 +374,17 @@
     <string name="example_at_home">zu Hause</string>
     <string name="example_nobody_home">Niemand zu Hause</string>
     <string name="example_todo_list">To-do-Liste</string>
+    <string name="example_player">Player</string>
+    <string name="example_source">Quelle</string>
+    <string name="example_group_speakers">Gruppieren</string>
+    <string name="example_together">Zusammen</string>
+    <string name="example_choose_speaker">Lautsprecher wählen</string>
+    <string name="example_party">Partymodus</string>
+    <string name="example_shuffle">Zufällige Wiedergabe</string>
+    <string name="example_previous">Vorheriger Titel</string>
+    <string name="example_play">Wiedergabe</string>
+    <string name="example_next">Nächster Titel</string>
+    <string name="example_repeat">Wiederholen</string>
+    <string name="example_quieter">Leiser</string>
+    <string name="example_louder">Lauter</string>
 </resources>

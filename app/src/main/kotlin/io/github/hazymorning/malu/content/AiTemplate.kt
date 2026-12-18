@@ -17,7 +17,6 @@ object AiTemplate {
     private const val MAX_CHOICE = 40
     private const val MAX_UNIT = 16
 
-    // Clipboard text travels in one binder transaction of about 1 MB, at two bytes per character.
     private const val MAX_LENGTH = 200_000
     private const val NOTE_ROOM = 200
 
@@ -59,14 +58,12 @@ object AiTemplate {
             if (left > 0) kept += context.resources.getQuantityString(R.plurals.template_more_entities, left, left)
             kept.joinToString("\n")
         }
-        // One entry per family, such as "Inter (400, 700 italic)".
         val families = fonts.groupBy { it.family }.entries.joinToString(", ") { (family, faces) ->
             plain(family, MAX_NAME) + faces.joinToString(", ", " (", ")") { if (it.italic) "${it.weight} italic" else "${it.weight}" }
         }.ifEmpty { context.getString(R.string.template_no_fonts) }
         return fill(rules, entities, actions, families)
     }
 
-    /** Fills all slots in one pass: a slot's name in a list, such as in an entity's name, stays text. */
     internal fun fill(rules: String, entities: String, actions: String, fonts: String): String =
         SLOT.replace(rules) { slot ->
             when (slot.groupValues[1]) {
@@ -87,12 +84,11 @@ object AiTemplate {
         if (names.isNotEmpty()) append(" | ").append(names.joinToString(", "))
     }
 
-    /** How the template calls states that are not a short list of words. */
     internal class Words(val number: String, val numberIn: (String) -> String, val time: String, val text: String)
 
     /**
-     * The states an entity can take, never the one it is in: an assistant needs them to pick a format, while who is
-     * home, which door is unlocked or what a sensor reads right now is none of its business.
+     * The states an entity can take, never the one it is in: who is home, which door is unlocked or what a sensor reads
+     * right now is none of the assistant's business.
      */
     internal fun states(entity: EntityState, words: Words): String {
         val choices = CHOICES[entity.domain]?.let { entity.attributes[it] as? JsonArray }.orEmpty()
@@ -114,10 +110,6 @@ object AiTemplate {
         }
     }
 
-    /**
-     * Names and choices come from devices and services and may hold any text, even words meant for the assistant. Each
-     * stays on its line of the list, short, without the marks that end a column, a code block or start a placeholder.
-     */
     internal fun plain(text: String, most: Int): String {
         val line = text.replace(INVISIBLE, "").replace(BREAKS, " ").replace('|', '/').replace('`', '\'')
             .replace(BRACES, "{ ").replace(SPACES, " ").trim()

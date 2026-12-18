@@ -1,9 +1,25 @@
-Lio/github/hazymorning/malu/**;
-HSPLio/github/hazymorning/malu/**->**(**)**
-# Every start reads and writes JSON: the library, the cached states and the page data.
+Lio/github/hazymorning/malu/*;
+HSPLio/github/hazymorning/malu/*->**(**)**
+Lio/github/hazymorning/malu/appupdate/Update*;
+HSPLio/github/hazymorning/malu/appupdate/Update*->**(**)**
+Lio/github/hazymorning/malu/content/Cards*;
+HSPLio/github/hazymorning/malu/content/Cards*->**(**)**
+Lio/github/hazymorning/malu/data/**;
+HSPLio/github/hazymorning/malu/data/**->**(**)**
+Lio/github/hazymorning/malu/design/**;
+HSPLio/github/hazymorning/malu/design/**->**(**)**
+Lio/github/hazymorning/malu/ha/**;
+HSPLio/github/hazymorning/malu/ha/**->**(**)**
+Lio/github/hazymorning/malu/ui/*;
+HSPLio/github/hazymorning/malu/ui/*->**(**)**
+Lio/github/hazymorning/malu/ui/dashboard/**;
+HSPLio/github/hazymorning/malu/ui/dashboard/**->**(**)**
+Lio/github/hazymorning/malu/ui/theme/**;
+HSPLio/github/hazymorning/malu/ui/theme/**->**(**)**
+Lio/github/hazymorning/malu/web/**;
+HSPLio/github/hazymorning/malu/web/**->**(**)**
 Lkotlinx/serialization/**;
 HSPLkotlinx/serialization/**->**(**)**
-# The start runs on coroutines, sets up the WebView and connects over OkHttp; none of them brings its own profile.
 Lkotlinx/coroutines/**;
 HSPLkotlinx/coroutines/**->**(**)**
 Landroidx/webkit/**;

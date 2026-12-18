@@ -1,6 +1,5 @@
 package io.github.hazymorning.malu.ha
 
-import io.github.hazymorning.malu.FormerName
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,20 +29,18 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Assume.assumeTrue
 import org.junit.Before
-import org.junit.FixMethodOrder
 import org.junit.Test
-import org.junit.runners.MethodSorters
 
-/** Runs against the Home Assistant that testing/home-assistant/start.sh starts, where HA_URL names it. */
-@FixMethodOrder(MethodSorters.NAME_ASCENDING)
+/** Each test leaves Home Assistant running as it found it, so that they hold in any order. */
 class HomeAssistantTest {
     private val url: HttpUrl = (System.getenv("HA_URL") ?: "http://localhost:8123").toHttpUrl()
     private val username = System.getenv("HA_USERNAME") ?: "malu"
     private val password = System.getenv("HA_PASSWORD") ?: "malu-test-password"
-    private val http = httpClient()
+    private val http = httpClient(ServerTrust { emptyList() })
     private val auth = HaAuth(lazyOf(http))
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val light = "light.bed_light"
+    private val heatPump = "climate.heatpump"
 
     @Before
     fun needsHomeAssistant() {
@@ -56,28 +53,11 @@ class HomeAssistantTest {
     }
 
     @Test
-    fun a_loginFromBeforeTheRenameRenewsForItsOwnClient(): Unit = runBlocking {
-        val code = loginCode(FormerName.CLIENT_ID, "${FormerName.CLIENT_ID}auth-callback")
-        val form = FormBody.Builder().add("grant_type", "authorization_code").add("code", code).add("client_id", FormerName.CLIENT_ID)
-        val request = Request.Builder().url(url.newBuilder().encodedPath("/auth/token").build()).post(form.build()).build()
-        val refresh = http.newCall(request).execute().use { HaJson.parseToJsonElement(it.body.string()).jsonObject }
-            .getValue("refresh_token").jsonPrimitive.content
-        val former = Tokens("", refresh, 0, FormerName.CLIENT_ID)
-        assertEquals(200, get("/api/", auth.refresh(url, former).accessToken).first)
-        try {
-            auth.refresh(url, former.copy(clientId = HaAuth.CLIENT_ID))
-            fail("Home Assistant renews a login only for the client it was issued to")
-        } catch (expected: AuthRejectedException) {
-        }
-        auth.revoke(url, refresh)
-    }
-
-    @Test
-    fun a_loginYieldsTokensThatRenew(): Unit = runBlocking {
+    fun loginYieldsTokensThatRenew(): Unit = runBlocking {
         val tokens = auth.exchange(url, loginCode(HaAuth.CLIENT_ID, HaAuth.REDIRECT_URI))
         assertEquals(200, get("/api/", tokens.accessToken).first)
 
-        delay(1_100) // a token minted in the same second as the first one would be identical
+        delay(1_100)
         val renewed = auth.refresh(url, tokens)
         assertTrue(renewed.accessToken != tokens.accessToken)
         assertTrue(renewed.expiresAt > System.currentTimeMillis())
@@ -92,7 +72,7 @@ class HomeAssistantTest {
     }
 
     @Test
-    fun b_stateChangeArrivesThroughTheSubscription(): Unit = runBlocking {
+    fun stateChangeArrivesThroughTheSubscription(): Unit = runBlocking {
         val (connection, store) = connect()
         // Home Assistant refuses a whole subscription for one malformed ID.
         connection.follow(setOf(light, "sensor.does_not_exist", "sensor.malformed_"))
@@ -107,10 +87,9 @@ class HomeAssistantTest {
     }
 
     @Test
-    fun c_actionSwitches(): Unit = runBlocking {
+    fun actionSwitches(): Unit = runBlocking {
         val (connection, _) = connect()
         val before = currentState(light)
-        // A stale catalog may claim a response where there is none, or the other way round.
         connection.callService(
             "light", "toggle", JsonObject(emptyMap()), buildJsonObject { put("entity_id", light) }, returnResponse = true,
         )
@@ -131,7 +110,7 @@ class HomeAssistantTest {
     }
 
     @Test
-    fun d_reconnectsAfterRestartAndDeliversChangesAgain(): Unit = runBlocking {
+    fun reconnectsAfterRestartAndDeliversChangesAgain(): Unit = runBlocking {
         val (connection, store) = connect()
         connection.follow(setOf(light))
         withTimeout(10_000) { store.snapshot.first { it.live && light in it.entities } }
@@ -139,7 +118,6 @@ class HomeAssistantTest {
         service("homeassistant", "restart", null)
         withTimeout(60_000) { connection.status.first { it !is ConnectionStatus.Connected } }
         withTimeout(240_000) { connection.status.first { it is ConnectionStatus.Connected } }
-        // While Home Assistant starts, it lacks the light and the client keeps the last value.
         val restored = withTimeout(120_000) {
             var state: String? = null
             while (state == null) {
@@ -155,9 +133,8 @@ class HomeAssistantTest {
     }
 
     @Test
-    fun e_pageReadsAreasThePastAndScenes(): Unit = runBlocking {
+    fun pageReadsAreasThePastAndScenes(): Unit = runBlocking {
         val (connection, _) = connect()
-        // An area that Home Assistant creates as it is set up.
         val areas = HomeReads.areas(connection) as JsonArray
         assertTrue(areas.any { it.jsonObject["area_id"]?.jsonPrimitive?.content == "living_room" })
 
@@ -173,6 +150,9 @@ class HomeAssistantTest {
             states
         }
         assertTrue(next in past)
+
+        val heating = HomeReads.history(connection, listOf(heatPump), hours = 1, attribute = "hvac_action") as JsonObject
+        assertEquals("heating", (heating[heatPump] as JsonArray).last().jsonObject.getValue("s").jsonPrimitive.content)
 
         postJson("/api/config/scene/config/malu_reads", buildJsonObject {
             put("name", "Malu reads")
@@ -208,7 +188,6 @@ class HomeAssistantTest {
         return connection to store
     }
 
-    // The steps the Home Assistant login page takes, to get a code without a browser.
     private fun loginCode(clientId: String, redirectUri: String): String {
         val flow = postJson("/auth/login_flow", buildJsonObject {
             put("client_id", clientId)
@@ -234,7 +213,6 @@ class HomeAssistantTest {
             .getValue("access_token").jsonPrimitive.content
     }
 
-    /** Changes Home Assistant from outside the connection under test, as another app would. */
     private suspend fun service(domain: String, service: String, entityId: String?) {
         val body = if (entityId == null) JsonObject(emptyMap()) else buildJsonObject { put("entity_id", entityId) }
         withTimeout(120_000) {

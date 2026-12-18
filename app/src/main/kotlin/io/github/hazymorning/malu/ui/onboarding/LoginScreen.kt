@@ -1,13 +1,15 @@
 package io.github.hazymorning.malu.ui.onboarding
 
 import android.annotation.SuppressLint
-import android.content.Intent
 import android.content.pm.ApplicationInfo
+import android.net.Uri
+import android.net.http.SslError
 import android.view.ViewGroup
 import android.webkit.ConsoleMessage
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
@@ -39,45 +41,65 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.viewinterop.AndroidView
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ha.AuthRejectedException
+import io.github.hazymorning.malu.ha.ServerCheck
 import io.github.hazymorning.malu.ui.PageHeader
 import io.github.hazymorning.malu.ui.StateMessage
+import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.openLink
+import io.github.hazymorning.malu.ui.rememberToaster
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import java.io.ByteArrayInputStream
+import java.security.cert.X509Certificate
 import java.util.UUID
 import kotlin.math.roundToInt
 
 private enum class LoginPhase { LOADING, SHOWN, SIGNING_IN, PAGE_FAILED, REJECTED, FAILED }
 
-/**
- * Home Assistant's own login page; the app only catches the redirect at its end. Without [url] it signs in again
- * through the first of the server's addresses that answers now: away from home that is rarely the one of the first login.
- */
+/** Home Assistant's own login page; the app only catches the redirect at its end. */
 @Composable
 fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: () -> Unit) {
     var base by remember(url) { mutableStateOf(url?.toHttpUrlOrNull()) }
     val state = rememberSaveable { UUID.randomUUID().toString() }
     var phase by remember { mutableStateOf(LoginPhase.LOADING) }
     var attempt by remember { mutableIntStateOf(0) }
+    var untrusted by remember { mutableStateOf<ServerCheck.Result.Untrusted?>(null) }
     if (url == null) {
         LaunchedEffect(attempt) {
             base = null
-            base = graph.candidates(again = true).firstNotNullOfOrNull { address ->
-                (ServerCheck.check(graph.http, address.toString()) as? ServerCheck.Result.Ok)?.url
+            var refused: ServerCheck.Result.Untrusted? = null
+            base = graph.routing.candidates(again = true).firstNotNullOfOrNull { address ->
+                when (val result = ServerCheck.check(graph.http, graph.trust, address.toString())) {
+                    is ServerCheck.Result.Ok -> result.url
+                    is ServerCheck.Result.Untrusted -> {
+                        if (refused == null) refused = result
+                        null
+                    }
+                    is ServerCheck.Result.Failed -> null
+                }
             }
-            if (base == null) phase = LoginPhase.PAGE_FAILED
+            // A certificate is asked about only when no address leads to the login without it.
+            if (base == null) {
+                untrusted = refused
+                if (refused == null) phase = LoginPhase.PAGE_FAILED
+            }
         }
     }
+    val context = LocalContext.current
+    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
+    val toaster = rememberToaster()
     val signedIn by rememberUpdatedState(onSignedIn)
     val palette = MaluTheme.palette
 
@@ -119,10 +141,14 @@ fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: (
                     attempt = attempt,
                     start = graph.auth.authorizeUrl(address, state).toString(),
                     host = address.host,
+                    trusts = graph.trust::trusts,
                     onRedirect = { redirect -> graph.auth.codeFromRedirect(redirect, state) },
                     onResult = ::finish,
                     onShown = { if (phase == LoginPhase.LOADING) phase = LoginPhase.SHOWN },
                     onFailed = { if (phase == LoginPhase.LOADING || phase == LoginPhase.SHOWN) phase = LoginPhase.PAGE_FAILED },
+                    onLink = { link ->
+                        if (!context.openLink(link)) toaster.say(resources.getString(R.string.problem_link, link.toString()))
+                    },
                 )
             }
             when (phase) {
@@ -156,7 +182,24 @@ fun LoginScreen(graph: AppGraph, url: String?, onBack: () -> Unit, onSignedIn: (
                     )
                 }
             }
+            Toasts(toaster, Modifier.align(Alignment.BottomCenter))
         }
+    }
+
+    untrusted?.let { asked ->
+        CertificateQuestion(
+            host = asked.url.host,
+            certificate = asked.certificate,
+            onTrust = {
+                untrusted = null
+                graph.trust.accept(asked.url, asked.certificate)
+                attempt += 1
+            },
+            onDismiss = {
+                untrusted = null
+                phase = LoginPhase.PAGE_FAILED
+            },
+        )
     }
 }
 
@@ -166,15 +209,19 @@ private fun LoginPage(
     attempt: Int,
     start: String,
     host: String,
+    trusts: (String, Int, X509Certificate) -> Boolean,
     onRedirect: (String) -> Result<String>?,
     onResult: (Result<String>) -> Unit,
     onShown: () -> Unit,
     onFailed: () -> Unit,
+    onLink: (Uri) -> Unit,
 ) {
     val redirect by rememberUpdatedState(onRedirect)
+    val trusted by rememberUpdatedState(trusts)
     val result by rememberUpdatedState(onResult)
     val shown by rememberUpdatedState(onShown)
     val failed by rememberUpdatedState(onFailed)
+    val link by rememberUpdatedState(onLink)
     key(attempt) {
         AndroidView(
             factory = { context ->
@@ -191,7 +238,7 @@ private fun LoginPage(
                     webChromeClient = object : WebChromeClient() {
                         override fun onConsoleMessage(message: ConsoleMessage): Boolean = !debuggable
 
-                        // As without a WebChromeClient: the page's dialogs never show, so none can pose as the app's.
+                        // The login page's dialogs never show, so none can pose as the app's.
                         override fun onJsAlert(view: WebView, url: String?, message: String?, result: JsResult): Boolean {
                             result.cancel()
                             return true
@@ -228,21 +275,12 @@ private fun LoginPage(
                             if (request.isForMainFrame && request.url.host != host) {
                                 // A link off the server opens in the browser, and only on a tap: the login page cannot
                                 // start other apps by itself.
-                                if (request.hasGesture() && request.url.scheme in setOf("http", "https", "mailto")) {
-                                    try {
-                                        view.context.startActivity(
-                                            Intent(Intent.ACTION_VIEW, request.url).addCategory(Intent.CATEGORY_BROWSABLE),
-                                        )
-                                    } catch (e: RuntimeException) {
-                                        // Nothing can open it, or may; the login page stays.
-                                    }
-                                }
+                                if (request.hasGesture() && request.url.scheme in setOf("http", "https", "mailto")) link(request.url)
                                 return true
                             }
                             return false
                         }
 
-                        // A redirect that skips the hook above still never reaches the network.
                         override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
                             val caught = redirect(request.url.toString()) ?: return null
                             view.post { result(caught) }
@@ -257,7 +295,19 @@ private fun LoginPage(
                             if (request.isForMainFrame) failed()
                         }
 
-                        // The failed state drops this WebView, which is unusable once its renderer is gone.
+                        // It goes on only with the exact certificate the user trusted at this host and port.
+                        @SuppressLint("WebViewClientOnReceivedSslError")
+                        override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                            val at = error.url.toHttpUrlOrNull()
+                            val certificate = error.certificate.x509Certificate
+                            if (at != null && certificate != null && trusted(at.host, at.port, certificate)) {
+                                handler.proceed()
+                            } else {
+                                handler.cancel()
+                                if (at?.host == host) failed()
+                            }
+                        }
+
                         override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                             failed()
                             return true

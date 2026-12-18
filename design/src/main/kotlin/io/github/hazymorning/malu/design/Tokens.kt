@@ -2,6 +2,7 @@ package io.github.hazymorning.malu.design
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.sp
 
 /**
@@ -158,9 +159,6 @@ object Sizes {
     /** The most room the editor's list of problems takes. */
     val problems = 220.dp
 
-    /** A line between two panes. */
-    val hairline = 1.dp
-
     /** The height of the Malu mark above the welcome. */
     val mark = 48.dp
 
@@ -177,7 +175,6 @@ object Sizes {
     val settingsRoom = 72.dp
 }
 
-/** Corners. */
 object Radius {
     /** The outer corners of a group of bands, at most: a band row must not turn into a pill. */
     val groupMax = 24.dp
@@ -185,20 +182,30 @@ object Radius {
     /** Where two bands of a group meet. */
     val between = 4.dp
 
-    val extraSmall = 10.dp
-    val small = 14.dp
-    val medium = 20.dp
-    val large = 24.dp
-    val extraLarge = 30.dp
+    /** The cards of the Malu style, from which the app's other corners follow as they do from a look's. */
+    val card = 24.dp
 
-    /** A text field. */
-    val field = 18.dp
+    private val mostFromLook = 48.dp
 
-    /** A corner the dashboard's look gives in CSS pixels, which Android draws as as many dp. */
-    fun fromLook(pixels: Float): Dp = pixels.dp
+    /** The corners of the cards a look declares, in CSS pixels; pill cards declare far more than a screen can round. */
+    fun fromLook(pixels: Float): Dp = pixels.coerceIn(0f, mostFromLook.value).dp
 }
 
-/** How far things stand above the page. */
+/** The corners of a theme, in steps from those of its [card]s. */
+class Corners(card: Dp) {
+    val extraSmall = max(card - 14.dp, 4.dp)
+    val small = max(card - 10.dp, 0.dp)
+    val medium = max(card - 4.dp, 0.dp)
+    val large = card
+    val extraLarge = card + 6.dp
+}
+
+/** The code editor's column of line numbers, for numbers [numbers] wide. */
+class Gutter(numbers: Dp) {
+    val numbersEnd = Spacing.gutter + numbers
+    val codeStart = numbersEnd + Spacing.gutterGap
+}
+
 object Elevation {
     val none = 0.dp
 
@@ -242,10 +249,4 @@ object TypeTokens {
     val tracking = 0.sp
     val bodyTracking = 0.1.sp
     val labelTracking = 0.2.sp
-}
-
-/** How gestures feel. */
-object Gestures {
-    /** The speed at which a toast flung aside goes, in dp per second. */
-    const val TOAST_FLING = 900f
 }

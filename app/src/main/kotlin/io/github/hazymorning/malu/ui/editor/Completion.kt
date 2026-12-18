@@ -6,6 +6,11 @@ import io.github.hazymorning.malu.ha.EntityIdPattern
 
 data class Suggestion(val insert: String, val label: String, val detail: String?, val start: Int, val end: Int)
 
+/** Code that is awkward to type on a phone; the caret lands between [before] and [after]. */
+data class Symbol(val before: String, val after: String = "") {
+    val text: String get() = before + after
+}
+
 object Completion {
     private const val LIMIT = 40
     private val actionContext = listOf(
@@ -21,8 +26,6 @@ object Completion {
     private val paramsContext = Regex("""data-params\s*=\s*'[^']*"$""")
     private val tagAction = Regex("""data-action\s*=\s*["']([a-z_][a-z0-9_]*\.[a-z0-9_]+)["']""")
 
-    // Names come from Home Assistant, where integrations and devices choose them, and a tap writes them into code: only
-    // plain words are offered, so no name can close a string, a tag or a placeholder.
     private const val LONGEST_NAME = 64
     private val plainName = Regex("""[\p{L}\p{N}_-]+(?: [\p{L}\p{N}_-]+)*""")
 
@@ -80,7 +83,6 @@ object Completion {
             score to entity
         }
         return scored.sortedWith(compareBy({ it.first }, { it.second.entityId })).take(LIMIT).map { (_, entity) ->
-            // The stored catalog keeps no state for where someone is.
             val detail = if (entity.state.isEmpty()) entity.friendlyName else "${entity.friendlyName} · ${entity.state}"
             Suggestion(entity.entityId, entity.entityId, detail, start, end)
         }
@@ -99,10 +101,19 @@ object Completion {
 
     private fun isWordChar(c: Char) = c.isLetterOrDigit() || c == '_' || c == '.'
 
-    /** Characters that are awkward to reach on a phone keyboard, offered while there is nothing to complete. */
-    fun symbols(kind: BlockKind): List<String> = when (kind) {
-        BlockKind.MODULE -> listOf("{{  }}", "<", ">", "/", "=", "\"", "'", "data-entity=\"\"", "data-action=\"\"", "data-params='{}'")
-        BlockKind.STYLE -> listOf("{", "}", ":", ";", ".", "#", "-", "[data-state=\"on\"]", "var(--)")
-        BlockKind.SCRIPT -> listOf("(", ")", "{", "}", "[", "]", "=>", "\"", ";", "ha.state(\"\")", "ha.call(\"\")")
+    /** Offered while there is nothing to complete. */
+    fun symbols(kind: BlockKind): List<Symbol> = when (kind) {
+        BlockKind.MODULE -> listOf(
+            Symbol("{{ ", " }}"), Symbol("<"), Symbol(">"), Symbol("/"), Symbol("="), Symbol("\""), Symbol("'"),
+            Symbol("data-entity=\"", "\""), Symbol("data-action=\"", "\""), Symbol("data-params='{", "}'"),
+        )
+        BlockKind.STYLE -> listOf(
+            Symbol("{"), Symbol("}"), Symbol(":"), Symbol(";"), Symbol("."), Symbol("#"), Symbol("-"), Symbol("[data-state=\"on\"]"),
+            Symbol("var(--", ")"),
+        )
+        BlockKind.SCRIPT -> listOf(
+            Symbol("("), Symbol(")"), Symbol("{"), Symbol("}"), Symbol("["), Symbol("]"), Symbol("=>"), Symbol("\""), Symbol(";"),
+            Symbol("ha.state(\"", "\")"), Symbol("ha.call(\"", "\")"),
+        )
     }
 }

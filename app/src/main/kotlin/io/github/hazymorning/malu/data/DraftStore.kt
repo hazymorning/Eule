@@ -1,37 +1,46 @@
 package io.github.hazymorning.malu.data
 
-import io.github.hazymorning.malu.FormerName
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import java.io.File
 
-/**
- * What the editor holds that is not saved yet, by block: only saving applies a change, but the end of the process must
- * not lose it either. Call it off the main thread.
- */
-class DraftStore(file: File) {
+/** What the editor holds that is not saved yet, by block, so that the end of the process does not lose it. */
+class DraftStore(file: File, scope: CoroutineScope) {
     private val json = JsonFile(file, MapSerializer(String.serializer(), String.serializer()))
-    private val drafts = mutableMapOf<String, String>()
+    private val saves = Coalesced(scope)
+    private var drafts: MutableMap<String, String>? = null
 
-    @Synchronized
+    /** Reads the drafts ahead of their first use. */
     fun load() {
-        drafts.clear()
-        // Drafts from before the rename get the app's new names, as the library does.
-        json.read()?.let { read -> drafts.putAll(read.mapValues { (_, text) -> FormerName.rename(text) }) }
+        read()
     }
 
     @Synchronized
-    fun get(id: String): String? = drafts[id]
+    fun get(id: String): String? = read()[id]
 
+    /** Holds [text] as the draft of block [id] at once, for the next reader; the disk follows a moment later. */
     @Synchronized
     fun put(id: String, text: String) {
-        if (drafts[id] == text) return
-        drafts[id] = text
-        json.tryWrite(drafts.toMap())
+        if (read().put(id, text) != text) scheduleSave()
     }
 
     @Synchronized
     fun remove(id: String) {
-        if (drafts.remove(id) != null) json.tryWrite(drafts.toMap())
+        if (read().remove(id) != null) scheduleSave()
+    }
+
+    fun flush() = json.writeLatest(::copy)
+
+    private fun scheduleSave() = saves.launch(SAVE_DELAY, ::flush)
+
+    @Synchronized
+    private fun copy(): Map<String, String> = read().toMap()
+
+    @Synchronized
+    private fun read(): MutableMap<String, String> = drafts ?: json.read().orEmpty().toMutableMap().also { drafts = it }
+
+    private companion object {
+        const val SAVE_DELAY = 300L
     }
 }

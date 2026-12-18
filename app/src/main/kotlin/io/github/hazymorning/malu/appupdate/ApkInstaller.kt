@@ -7,28 +7,23 @@ import android.content.pm.PackageManager
 import android.content.pm.PackageManager.CERT_INPUT_RAW_X509
 import android.content.pm.PackageManager.PackageInfoFlags
 import android.os.Build
+import androidx.annotation.StringRes
+import io.github.hazymorning.malu.R
 import java.io.File
 import java.io.IOException
 
 class ApkInstaller(private val app: Context) {
-    // Android updates the app only from the same package name and key; another name installs as a new app.
-    fun isOurs(apk: File): Boolean {
+    /** Why [apk] cannot update this app, or null. Android takes only a later build with the same name and key. */
+    @StringRes
+    fun refusal(apk: File): Int? {
         val pm = app.packageManager
-
-        // Android 10 reads an archive's certificates only for GET_SIGNATURES.
+        // Android 10 to 12 read an archive's signers only with GET_SIGNATURES.
         @Suppress("DEPRECATION")
         val flags = PackageManager.GET_SIGNING_CERTIFICATES or PackageManager.GET_SIGNATURES
-        val info = archive(apk, flags) ?: return false
-        val signing = info.signingInfo ?: return false
-        val signers = with(signing) { if (hasMultipleSigners()) apkContentsSigners else signingCertificateHistory }
-        return info.packageName == app.packageName &&
+        val info = archive(apk, flags)
+        val signers = info?.signingInfo?.run { if (hasMultipleSigners()) apkContentsSigners else signingCertificateHistory }
+        val ours = info?.packageName == app.packageName &&
             signers.orEmpty().any { pm.hasSigningCertificate(app.packageName, it.toByteArray(), CERT_INPUT_RAW_X509) }
-    }
-
-    /** Whether [apk] is a later build than this app; an older one, or this one again, is no update. */
-    fun isUpgrade(apk: File): Boolean {
-        val pm = app.packageManager
-        val info = archive(apk, 0) ?: return false
         val installed =
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 pm.getPackageInfo(app.packageName, PackageInfoFlags.of(0))
@@ -36,7 +31,11 @@ class ApkInstaller(private val app: Context) {
                 @Suppress("DEPRECATION")
                 pm.getPackageInfo(app.packageName, 0)
             }
-        return info.longVersionCode > installed.longVersionCode
+        return when {
+            info == null || !ours -> R.string.update_not_ours
+            info.longVersionCode <= installed.longVersionCode -> R.string.update_not_newer
+            else -> null
+        }
     }
 
     private fun archive(apk: File, flags: Int): PackageInfo? {
@@ -49,7 +48,6 @@ class ApkInstaller(private val app: Context) {
         }
     }
 
-    /** Uses a session: ACTION_VIEW did not install updates on Android 16. */
     fun install(apk: File, version: String) {
         val installer = app.packageManager.packageInstaller
         installer.mySessions.forEach { installer.abandonSession(it.sessionId) }
@@ -79,7 +77,6 @@ class ApkInstaller(private val app: Context) {
             installer.abandonSession(id)
             throw e
         } catch (e: RuntimeException) {
-            // SecurityException or IllegalStateException from a closed session.
             installer.abandonSession(id)
             throw IOException("Android refused the install session", e)
         }

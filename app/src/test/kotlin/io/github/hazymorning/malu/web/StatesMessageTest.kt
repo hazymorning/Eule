@@ -13,12 +13,12 @@ import org.junit.Test
 class StatesMessageTest {
     private val on = EntityState("light.kitchen", "on")
     private val warm = EntityState("sensor.temperature", "21.5")
-    private val shown = mapOf("light.kitchen" to on, "sensor.temperature" to warm)
+    private val sent = EntitySnapshot(entities = mapOf("light.kitchen" to on, "sensor.temperature" to warm))
 
     @Test
     fun onlyWhatChangedIsSent() {
         val snapshot = EntitySnapshot(entities = mapOf("light.kitchen" to on.copy(state = "off")), missing = setOf("switch.fan"))
-        val message = HaJson.parseToJsonElement(PageHost.statesMessage(snapshot, shown, emptySet())!!).jsonObject
+        val message = HaJson.parseToJsonElement(statesMessage(snapshot, sent)!!).jsonObject
         assertEquals("states", message.getValue("t").jsonPrimitive.content)
         assertEquals(setOf("light.kitchen"), message.getValue("changed").jsonObject.keys)
         assertEquals("off", message.getValue("changed").jsonObject.getValue("light.kitchen").jsonObject.getValue("state").jsonPrimitive.content)
@@ -28,14 +28,15 @@ class StatesMessageTest {
 
     @Test
     fun theSameStatesSendNothing() {
-        val missing = setOf("switch.fan")
-        assertNull(PageHost.statesMessage(EntitySnapshot(entities = shown.toMap(), missing = missing.toSet()), shown, missing))
+        val known = sent.copy(missing = setOf("switch.fan"))
+        assertNull(statesMessage(known.copy(entities = known.entities.toMap()), known))
     }
 
     @Test
     fun missingIsLeftOutWhileItStaysTheSame() {
-        val snapshot = EntitySnapshot(entities = shown + ("light.kitchen" to on.copy(state = "off")), missing = setOf("switch.fan"))
-        val message = HaJson.parseToJsonElement(PageHost.statesMessage(snapshot, shown, setOf("switch.fan"))!!).jsonObject
+        val known = sent.copy(missing = setOf("switch.fan"))
+        val snapshot = known.copy(entities = known.entities + ("light.kitchen" to on.copy(state = "off")))
+        val message = HaJson.parseToJsonElement(statesMessage(snapshot, known)!!).jsonObject
         assertEquals(setOf("t", "changed", "removed"), message.keys)
     }
 }

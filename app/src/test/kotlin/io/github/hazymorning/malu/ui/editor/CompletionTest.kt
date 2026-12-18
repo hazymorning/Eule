@@ -21,7 +21,7 @@ class CompletionTest {
                     put("battery state", JsonPrimitive("charging"))
                     put(planted, JsonPrimitive(1))
                     put("level}}<img src=x onerror=alert(1)>", JsonPrimitive(1))
-                    put("line break", JsonPrimitive(1))
+                    put("line\u2028break", JsonPrimitive(1))
                 },
             ),
             EntityState(entityId = "sensor.bad\"><script>", state = "1"),
@@ -70,7 +70,6 @@ class CompletionTest {
 
     @Test
     fun theCatalogAsThePhoneStoresItOffersASensorWithoutWhatItSaysInWords() {
-        // Such as the Wi-Fi a phone is on, which names the place.
         val wifi = EntityState("sensor.pixel_wifi", "PraxisMuster-Gast", buildJsonObject { put("friendly_name", JsonPrimitive("Pixel Wi-Fi")) })
         val stored = Catalog(entities = (catalog.entities + wifi).map { it.forCatalog() })
         val offered = Completion.suggest(BlockKind.SCRIPT, "ha.state(\"sensor.pixel", "ha.state(\"sensor.pixel".length, stored)

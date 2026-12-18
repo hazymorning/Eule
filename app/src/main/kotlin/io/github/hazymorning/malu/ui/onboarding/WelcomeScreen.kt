@@ -4,12 +4,14 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imeAnimationTarget
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -55,6 +57,8 @@ import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
+import io.github.hazymorning.malu.ha.Discovery
+import io.github.hazymorning.malu.ha.ServerCheck
 import io.github.hazymorning.malu.ui.BandRow
 import io.github.hazymorning.malu.ui.BrandMark
 import io.github.hazymorning.malu.ui.Field
@@ -63,6 +67,7 @@ import io.github.hazymorning.malu.ui.SettingsGroup
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
 
 /** The first screen: what Malu is, the Home Assistant found at home, and the address for any other. */
@@ -84,23 +89,22 @@ fun WelcomeScreen(graph: AppGraph, onServer: (String) -> Unit) {
         searchedLong = true
     }
     val address = rememberTextFieldState()
-    var checking by remember { mutableStateOf<String?>(null) }
+    var checking by remember { mutableStateOf<Checking?>(null) }
     var rowError by remember { mutableStateOf<Pair<String, String>?>(null) }
     var fieldError by remember { mutableStateOf<String?>(null) }
-    // A changed address is a new question: the old answer goes.
     LaunchedEffect(address) { snapshotFlow { address.text.toString() }.collect { fieldError = null } }
+    var untrusted by remember { mutableStateOf<Pair<ServerCheck.Result.Untrusted, () -> Unit>?>(null) }
 
-    // The answer shows where the question was asked: in the row that was tapped, or under the field. A new question
-    // clears every old answer, so that none lingers, faded, while the screen waits.
     fun connect(input: String, fromRow: Boolean) {
         if (checking != null || input.isBlank()) return
-        checking = if (fromRow) input else TYPED
+        checking = if (fromRow) Checking.Found(input) else Checking.Typed
         rowError = null
         fieldError = null
         scope.launch {
             try {
-                when (val result = ServerCheck.check(graph.http, input)) {
+                when (val result = ServerCheck.check(graph.http, graph.trust, input)) {
                     is ServerCheck.Result.Ok -> onServer(result.url.toString())
+                    is ServerCheck.Result.Untrusted -> untrusted = result to { connect(input, fromRow) }
                     is ServerCheck.Result.Failed -> {
                         val message = when (result.problem) {
                             ServerCheck.Problem.INVALID -> resources.getString(R.string.address_invalid)
@@ -127,18 +131,28 @@ fun WelcomeScreen(graph: AppGraph, onServer: (String) -> Unit) {
         onPick = { connect(it, fromRow = true) },
         onConnect = { connect(address.text.toString(), fromRow = false) },
     )
+
+    untrusted?.let { (result, again) ->
+        CertificateQuestion(
+            host = result.url.host,
+            certificate = result.certificate,
+            onTrust = {
+                untrusted = null
+                graph.trust.accept(result.url, result.certificate)
+                again()
+            },
+            onDismiss = { untrusted = null },
+        )
+    }
 }
 
-/**
- * The welcome apart from discovery and the check, so that each of its states can be looked at. [checking] is the
- * found address being checked, or [TYPED] for the field; [rowError] is a found address and what went wrong with it.
- */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun WelcomeContent(
+private fun WelcomeContent(
     found: List<Discovery.Found>,
     searching: Boolean,
     address: TextFieldState,
-    checking: String?,
+    checking: Checking?,
     rowError: Pair<String, String>?,
     fieldError: String?,
     onPick: (String) -> Unit,
@@ -148,17 +162,19 @@ fun WelcomeContent(
     val scope = rememberCoroutineScope()
     val button = remember { BringIntoViewRequester() }
     var typing by remember { mutableStateOf(false) }
-    // The keyboard must not hide the button: once it has opened, the button is scrolled into view.
-    val keyboard = WindowInsets.ime.getBottom(LocalDensity.current)
-    LaunchedEffect(typing, keyboard) {
-        if (!typing || keyboard == 0) return@LaunchedEffect
-        delay(KEYBOARD_SETTLE)
-        button.bringIntoView()
+    val density = LocalDensity.current
+    val keyboard = WindowInsets.ime
+    val keyboardTarget = WindowInsets.imeAnimationTarget
+    // Each time the keyboard comes to rest over the typed address, the button moves into view above it.
+    LaunchedEffect(typing) {
+        if (!typing) return@LaunchedEffect
+        snapshotFlow { keyboard.getBottom(density) to keyboardTarget.getBottom(density) }
+            .filter { (now, target) -> target > 0 && now == target }
+            .collect { button.bringIntoView() }
     }
     Column(
         Modifier
             .fillMaxSize()
-            // Outside the scroll, so that the room it scrolls in ends at the keyboard.
             .imePadding()
             .verticalScroll(rememberScrollState())
             .systemBarsPadding()
@@ -183,14 +199,15 @@ fun WelcomeContent(
                     found.forEach { server ->
                         band {
                             val error = rowError?.takeIf { it.first == server.url }?.second
+                            val mine = checking == Checking.Found(server.url)
                             BandRow(
                                 title = server.name,
                                 state = error ?: server.url.removeSuffix("/"),
                                 stateColor = if (error != null) palette.danger else palette.inkMuted,
                                 stateLines = if (error != null) ERROR_LINES else 1,
                                 glyph = Icons.Home,
-                                busy = checking == server.url,
-                                enabled = checking == null || checking == server.url,
+                                busy = mine,
+                                enabled = checking == null || mine,
                                 onClick = { onPick(server.url) },
                                 onClickLabel = if (error != null) stringResource(R.string.action_try_again) else null,
                             )
@@ -218,20 +235,19 @@ fun WelcomeContent(
                     .onFocusChanged { typing = it.isFocused },
             )
             PrimaryButton(
-                text = stringResource(if (checking == TYPED) R.string.address_checking else R.string.address_continue),
+                text = stringResource(if (checking == Checking.Typed) R.string.address_checking else R.string.address_continue),
                 onClick = {
                     scope.launch { button.bringIntoView() }
                     onConnect()
                 },
-                enabled = address.text.isNotBlank() && (checking == null || checking == TYPED),
-                busy = checking == TYPED,
+                enabled = address.text.isNotBlank() && (checking == null || checking == Checking.Typed),
+                busy = checking == Checking.Typed,
                 modifier = Modifier.fillMaxWidth().bringIntoViewRequester(button).testTag("connect"),
             )
         }
     }
 }
 
-/** While the search runs, a spinner where a glyph would be; after it, the plain fact that nothing was found. */
 @Composable
 private fun SearchLine(searching: Boolean) {
     val palette = MaluTheme.palette
@@ -252,9 +268,11 @@ private fun SearchLine(searching: Boolean) {
     }
 }
 
-/** Stands for the typed address while [WelcomeContent] checks it; no found address looks like this. */
-const val TYPED = "typed"
+/** The address being checked: that of a server found at home, or the one typed. */
+private sealed interface Checking {
+    data class Found(val url: String) : Checking
+    data object Typed : Checking
+}
 
 private const val SEARCH_TIME = 8_000L
-private const val KEYBOARD_SETTLE = 120L
 private const val ERROR_LINES = 3

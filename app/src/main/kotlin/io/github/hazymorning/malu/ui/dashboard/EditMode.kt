@@ -54,7 +54,6 @@ internal fun EditBar(background: Color, ink: Color, muted: Color, onHeight: (Dp)
             Modifier
                 .fillMaxWidth()
                 .statusBarsPadding()
-                // Measured below the status bar: the page keeps as much room under the bar, also at a large font.
                 .onSizeChanged { onHeight(with(density) { it.height.toDp() }) }
                 .heightIn(min = Sizes.row)
                 .padding(start = Spacing.screen, end = Spacing.edge)
@@ -108,7 +107,6 @@ internal fun AddBar(background: Color, onAdd: () -> Unit) {
 @Composable
 internal fun BinBar(background: Color, over: Boolean) {
     val palette = MaluTheme.palette
-    // No warning red: over the bin the pill takes the ink, as everything chosen does.
     val tone by animateColorAsState(if (over) palette.ink else palette.surface)
     Surface(color = background, shadowElevation = if (palette.isDark) Elevation.none else Elevation.bar) {
         Box(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = Spacing.edge, vertical = Spacing.row)) {
@@ -135,7 +133,6 @@ internal fun BinBar(background: Color, over: Boolean) {
     }
 }
 
-/** [leads] names the page's views that the module links to, such as the rooms its cards open. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ModuleSheet(
@@ -189,7 +186,7 @@ internal fun ModuleSheet(
             Column {
                 SheetRow(stringResource(R.string.module_edit), Icons.Edit, onEdit)
                 SheetRow(stringResource(R.string.module_add_below), Icons.Add, onAddBelow)
-                SheetRow(stringResource(R.string.block_rename), Icons.Rename, onRename)
+                SheetRow(stringResource(R.string.block_rename), Icons.Title, onRename)
                 SheetRow(stringResource(R.string.block_duplicate), Icons.Copy, onDuplicate)
                 SheetRow(stringResource(R.string.module_hide), Icons.Hide, onHide)
                 SheetRow(stringResource(R.string.action_delete), Icons.Delete, onDelete)

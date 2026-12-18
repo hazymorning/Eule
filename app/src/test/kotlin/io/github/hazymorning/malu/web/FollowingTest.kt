@@ -1,20 +1,38 @@
 package io.github.hazymorning.malu.web
 
+import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.data.Catalog
+import io.github.hazymorning.malu.data.LibraryStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Rule
 import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class FollowingTest {
+    @get:Rule
+    val folder = TemporaryFolder()
+
     private val blocks = setOf("light.kitchen", "light.downstairs")
     private val followed = mutableListOf<Set<String>>()
 
     private fun TestScope.following() = Following(MutableStateFlow(blocks), { followed += it }, backgroundScope)
+
+    @Test
+    fun theLibrarysEntitiesAreKnownBeforeTheCatalog() = runTest {
+        val library = LibraryStore(File(folder.root, "library.json"), this)
+        library.load()
+        library.add(BlockKind.MODULE, "Kitchen", "<button data-entity=\"light.kitchen\"></button>")
+        assertEquals(setOf("light.kitchen"), Following.inLibrary(library, MutableStateFlow<Catalog?>(null)).first())
+    }
 
     @Test
     fun nothingIsFollowedBeforeTheLastRunIsKnown() = runTest {
@@ -29,7 +47,6 @@ class FollowingTest {
         following.resume(setOf("light.kitchen", "light.member"))
         runCurrent()
         assertEquals(listOf(blocks + "light.member"), followed)
-        // The page asks for the member again as it runs; the set stays as it is, and so does the subscription.
         following.pageUses("page", setOf("light.member"), replace = true)
         following.pageReady()
         advanceTimeBy(60_000)

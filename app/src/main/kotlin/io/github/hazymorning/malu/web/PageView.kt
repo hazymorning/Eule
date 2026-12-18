@@ -3,7 +3,9 @@ package io.github.hazymorning.malu.web
 import android.content.Context
 import android.os.Build
 import android.os.Bundle
+import android.os.SystemClock
 import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.accessibility.AccessibilityNodeInfo
 import android.view.accessibility.AccessibilityNodeProvider
 import android.view.inputmethod.EditorInfo
@@ -13,29 +15,25 @@ import android.view.inputmethod.TextAttribute
 import android.webkit.WebView
 import androidx.annotation.RequiresApi
 
-/**
- * The WebView of a dashboard page. A press of a key that reaches the page, an edit of the keyboard, and a click, long
- * press or value that a service such as TalkBack, Switch Access or Voice Access gives the page for the user, count as
- * the user's input, as a touch does: what only runs right after a tap also runs after a tap made that way.
- */
+/** Touches, keys, keyboard edits and the actions of services such as TalkBack all count as the user's input. */
 internal class PageView(context: Context) : WebView(context) {
-    /**
-     * Called with whether the input starts, as a key press does, or goes on, as a held key repeats; on the main thread,
-     * and for the keyboard's edits on the thread that WebView gives them.
-     */
-    @Volatile var onUserInput: (starts: Boolean) -> Unit = {}
+    // elapsedRealtime goes on in deep sleep, so a touch from before the screen went off is old once it is on again.
+    val input = InputGate(SystemClock::elapsedRealtime)
     private var own: AccessibilityNodeProvider? = null
     private var counting: AccessibilityNodeProvider? = null
 
-    // Keys reach the page only through here, and no page can make one.
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        input.note(startsInput(event.actionMasked))
+        return super.dispatchTouchEvent(event)
+    }
+
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
-        if (event.action == KeyEvent.ACTION_DOWN && reachesPage(event.keyCode)) onUserInput(event.repeatCount == 0)
+        if (event.action == KeyEvent.ACTION_DOWN && reachesPage(event.keyCode)) input.note(event.repeatCount == 0)
         return super.dispatchKeyEvent(event)
     }
 
-    // Typing counts as keys do. A keyboard that only shows does not: a page raises it by focusing a field.
     override fun onCreateInputConnection(outAttrs: EditorInfo): InputConnection? =
-        super.onCreateInputConnection(outAttrs)?.let { connection -> TypingConnection(connection) { onUserInput(true) } }
+        super.onCreateInputConnection(outAttrs)?.let { connection -> TypingConnection(connection) { input.note(true) } }
 
     override fun getAccessibilityNodeProvider(): AccessibilityNodeProvider? {
         val provider = super.getAccessibilityNodeProvider() ?: return null
@@ -57,22 +55,19 @@ internal class PageView(context: Context) : WebView(context) {
             arguments: Bundle?,
         ) = provider.addExtraDataToAccessibilityNodeInfo(virtualViewId, info, extraDataKey, arguments)
 
-        // A service may ask without a text; WebView's own provider takes that.
         override fun findAccessibilityNodeInfosByText(text: String?, virtualViewId: Int): List<AccessibilityNodeInfo>? =
             provider.findAccessibilityNodeInfosByText(text, virtualViewId)
 
         override fun findFocus(focus: Int): AccessibilityNodeInfo? = provider.findFocus(focus)
 
         override fun performAction(virtualViewId: Int, action: Int, arguments: Bundle?): Boolean {
-            // TalkBack moves a slider by scrolling it; scrolling the page along as it reads is no input.
             val adjusts = action in SCROLLS && provider.createAccessibilityNodeInfo(virtualViewId)?.rangeInfo != null
-            if (action in INPUT_ACTIONS || adjusts) onUserInput(true)
+            if (action in INPUT_ACTIONS || adjusts) input.note(true)
             return provider.performAction(virtualViewId, action, arguments)
         }
     }
 
     private companion object {
-        // Moving the accessibility focus is not among these: a service may move it by itself.
         val INPUT_ACTIONS = setOf(
             AccessibilityNodeInfo.ACTION_CLICK,
             AccessibilityNodeInfo.ACTION_LONG_CLICK,
@@ -83,11 +78,7 @@ internal class PageView(context: Context) : WebView(context) {
     }
 }
 
-/**
- * Whether a key with [keyCode] reaches the page. WebView keeps these from every page, as Chrome does: the volume, back,
- * call and camera keys, among others. Pressed on the dashboard, such as to turn the sound down, they are no input of
- * the page's.
- */
+/** Whether a key with [keyCode] reaches the page; the volume, back, call and camera keys, among others, never do. */
 internal fun reachesPage(keyCode: Int): Boolean = keyCode !in NOT_FOR_PAGE
 
 private val NOT_FOR_PAGE = setOf(
@@ -96,11 +87,6 @@ private val NOT_FOR_PAGE = setOf(
     KeyEvent.KEYCODE_VOLUME_DOWN, KeyEvent.KEYCODE_VOLUME_MUTE, KeyEvent.KEYCODE_VOLUME_UP,
 )
 
-/**
- * The keyboard's connection to the page, which counts each edit the keyboard makes, as the user types, as input. Only
- * the keyboard calls it; the page's own changes to its fields never pass here. Each edit then goes on to WebView's own
- * [connection], as everything else does.
- */
 internal class TypingConnection(private val connection: InputConnection, private val onInput: () -> Unit) :
     InputConnectionWrapper(connection, false) {
     override fun commitText(text: CharSequence?, newCursorPosition: Int): Boolean {

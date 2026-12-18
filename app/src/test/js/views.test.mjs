@@ -1,0 +1,131 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { dashboard, light, native, settle } from "./page.mjs";
+
+const desk = { entity_id: "light.desk", state: "off", attributes: {} };
+const modules = [
+  `<nav class="menu-bar"><a id="to-home" href="#home" data-view-link="home">Home</a>
+    <a id="to-lights" href="#lights" data-view-link="lights">Lights</a><span id="in-lights" data-in="lights">Lights only</span></nav>`,
+  `<section data-view="home"><p id="home">{{ light.kitchen }}</p></section>`,
+  `<section data-view="lights"><p id="level">{{ light.kitchen.brightness }}</p><button id="desk" data-entity="light.desk">Desk</button></section>`,
+  `<section data-view="lights home"><p id="both">Both</p></section>`,
+];
+
+// A page whose idle time comes only when a test gives it, and which notes what the runtime tells its scripts.
+function watched(told) {
+  return (window) => {
+    told.idle = [];
+    told.batches = [];
+    told.views = [];
+    window.requestIdleCallback = (callback) => told.idle.push(callback);
+    window.addEventListener("malu-modules", (event) => told.batches.push(Array.from(event.detail.modules, (section) => section.id)));
+    window.addEventListener("malu-view", (event) => told.views.push({ ...event.detail, level: window.document.querySelector("#level")?.textContent }));
+  };
+}
+
+test("the modules of the view in sight go into the page at once, the others when the page is idle, each batch announced", async () => {
+  const told = {};
+  const page = await dashboard(modules, { states: { "light.kitchen": light("on", 100), "light.desk": desk }, stub: watched(told) });
+  const html = page.document.documentElement;
+  assert.equal(html.dataset.view, "home");
+  assert.ok(html.classList.contains("at-start"));
+  assert.equal(page.$("#home").textContent, "on");
+  assert.ok(page.$("#both"));
+  assert.equal(page.$("#level"), null, "a module of another view is not in the page yet");
+  assert.ok(page.$("#module-m2").hidden);
+  assert.deepEqual(page.needed().sort(), ["light.desk", "light.kitchen"], "the page asks for the entities of all its modules at once");
+  assert.deepEqual(told.batches, [["module-m0", "module-m1", "module-m3"]]);
+  assert.ok(page.$("#in-lights").hidden);
+  assert.equal(page.$("#to-home").getAttribute("aria-current"), "page");
+  assert.equal(page.$("#to-lights").getAttribute("aria-current"), null);
+
+  told.idle.shift()({ didTimeout: false, timeRemaining: () => 50 });
+  assert.deepEqual(told.batches.at(-1), ["module-m2"]);
+  assert.equal(page.$("#level").textContent, "100", "bound as it goes in");
+  assert.equal(page.$("#desk").getAttribute("data-state"), "off", "and hooked before it is announced");
+  assert.ok(page.$("#module-m2").hidden, "it waits hidden for its view");
+  assert.deepEqual(told.idle, [], "the page is whole");
+  assert.deepEqual(told.views, [], "no view changed");
+});
+
+test("opening a view puts its modules in at once and then tells scripts the view and the one before", async () => {
+  const told = {};
+  const page = await dashboard(modules, { states: { "light.kitchen": light("on", 100), "light.desk": desk }, stub: watched(told) });
+  const { window } = page;
+  const html = page.document.documentElement;
+  let transitions = 0;
+  const transition = page.document.startViewTransition;
+  page.document.startViewTransition = (update) => {
+    transitions += 1;
+    return transition(update);
+  };
+
+  window.location.hash = "#lights";
+  await settle();
+  assert.deepEqual(told.views, [{ view: "lights", previous: "home", level: "100" }], "the view's modules are in and bound when it is told");
+  assert.deepEqual(told.batches.at(-1), ["module-m2"]);
+  assert.equal(transitions, 1, "the switch runs inside a view transition");
+  assert.equal(html.dataset.view, "lights");
+  assert.ok(!html.classList.contains("at-start"));
+  assert.deepEqual(["#module-m1", "#module-m2", "#module-m3"].map((id) => page.$(id).hidden), [true, false, false]);
+  assert.ok(!page.$("#in-lights").hidden);
+  assert.equal(page.$("#to-lights").getAttribute("aria-current"), "page");
+  assert.equal(page.$("#to-home").getAttribute("aria-current"), null);
+  assert.equal(page.sent.filter((message) => message.t === "view").at(-1).away, true);
+
+  window.location.hash = "#nowhere";
+  await settle();
+  assert.equal(told.views.at(-1).view, "home", "an unknown name leads to the first view");
+  assert.ok(html.classList.contains("at-start"));
+  window.location.hash = "#";
+  await settle();
+  assert.equal(told.views.length, 2, "the view in sight is told once");
+
+  native(page, { t: "editing", on: true });
+  window.location.hash = "#lights";
+  await settle();
+  assert.equal(transitions, 2, "while the dashboard is edited, the view switches without a transition");
+  assert.equal(told.views.at(-1).view, "lights");
+  assert.deepEqual(told.idle.length, 1, "the idle insertion has nothing left to do");
+});
+
+test("a page opened at a view shows it at once, and tells no change of view", async () => {
+  const told = {};
+  const page = await dashboard(modules, {
+    states: { "light.kitchen": light("on", 100), "light.desk": desk },
+    stub(window) {
+      window.history.replaceState(null, "", "#lights");
+      watched(told)(window);
+    },
+  });
+  const html = page.document.documentElement;
+  assert.equal(html.dataset.view, "lights");
+  assert.equal(page.$("#level").textContent, "100");
+  assert.equal(page.$("#home"), null);
+  assert.equal(page.sent.find((message) => message.t === "ready").away, true);
+  assert.deepEqual(told.views, []);
+});
+
+test("a page without views shows all its modules and counts as at its start", async () => {
+  const page = await dashboard([`<p id="one">One</p>`, `<section><p id="two">Two</p></section>`]);
+  const html = page.document.documentElement;
+  assert.equal(html.dataset.view, undefined);
+  assert.ok(html.classList.contains("at-start"));
+  assert.ok(page.$("#one") && page.$("#two") && !page.$("#module-m1").hidden);
+});
+
+test("the app's back key returns to the start, unless the page takes it itself", async () => {
+  const page = await dashboard([`<a href="#lights" data-view-link="lights">Lights</a>`]);
+  page.window.location.hash = "#lights";
+  await settle();
+  native(page, { t: "back" });
+  await settle();
+  assert.equal(page.window.location.hash, "");
+
+  page.window.location.hash = "#lights";
+  await settle();
+  page.window.addEventListener("malu-back", (event) => event.preventDefault());
+  native(page, { t: "back" });
+  await settle();
+  assert.equal(page.window.location.hash, "#lights");
+});

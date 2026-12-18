@@ -1,9 +1,14 @@
 package io.github.hazymorning.malu.ui.editor
 
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.toTextFieldBuffer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.colorspace.ColorSpaces
+import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.hazymorning.malu.data.BlockKind
@@ -25,28 +30,35 @@ class HighlighterTest {
     private val module = """<p class="temp">Living room {{ sensor.living_room_temperature }} °C</p><img src="{{ camera.door.entity_picture }}"><!-- door -->"""
     private val script = "const lamp = ha.state('light.desk'); if (lamp) ha.call('light.toggle', { brightness: 80 });"
 
-    // The settings palettes, plain and in a dashboard's look, each with the app palette whose code colors they keep.
     private val palettes = listOf(
         settingsPalette(null, dark = false) to Light,
         settingsPalette(null, dark = true) to Dark,
         settingsPalette(
-            DashboardLook(page = 0xFFF7F5F1.toInt(), surface = 0xFFEFEAE2.toInt(), raised = 0xFFFFFFFF.toInt(), ink = 0xFF1F1D1A.toInt(), inkMuted = 0xFF66615A.toInt(), radius = 24f, dark = false),
+            DashboardLook(page = 0xFFFFFBF2.toInt(), surface = 0xFFF1E9DA.toInt(), raised = 0xFFFFFFFF.toInt(), ink = 0xFF2A2520.toInt(), inkMuted = 0xFF6B6259.toInt(), radius = 16f, dark = false),
             dark = false,
         ) to Light,
         settingsPalette(
-            DashboardLook(page = 0xFF1A1918.toInt(), surface = 0xFF252422.toInt(), raised = 0xFF312E2A.toInt(), ink = 0xFFE4DFD8.toInt(), inkMuted = 0xFF9C968D.toInt(), radius = 24f, dark = true),
+            DashboardLook(page = 0xFF101418.toInt(), surface = 0xFF1B2128.toInt(), raised = 0xFF242B33.toInt(), ink = 0xFFE8EDF2.toInt(), inkMuted = 0xFFA0A8B0.toInt(), radius = 16f, dark = true),
             dark = true,
         ) to Dark,
     )
+    private val palette = palettes.first().first
 
-    private fun annotate(kind: BlockKind, code: String, palette: Palette): AnnotatedString =
-        Highlighter.annotate(code, Highlighter.spans(kind, code), emptyList(), palette)
+    private fun styled(text: String, highlighted: Highlighted?, checked: Checked, palette: Palette = this.palette): AnnotatedString =
+        buildAnnotatedString {
+            append(text)
+            Highlighter.styles(text, highlighted, checked, palette) { style, start, end -> addStyle(style, start, end) }
+        }
+
+    private fun annotate(kind: BlockKind, code: String, palette: Palette = this.palette, problems: List<Diagnostic> = emptyList()) =
+        styled(code, Highlighted(code, Highlighter.spans(kind, code)), Checked(code, problems), palette)
 
     private fun AnnotatedString.styleAt(index: Int): SpanStyle =
         spanStyles.filter { index >= it.start && index < it.end }.fold(SpanStyle()) { style, range -> style.merge(range.item) }
 
-    private fun AnnotatedString.hasPlaceholderBackground(index: Int) =
-        getStringAnnotations(Highlighter.PLACEHOLDER_BACKGROUND, index, index + 1).isNotEmpty()
+    private fun AnnotatedString.hasPlaceholderBackground(index: Int) = styleAt(index).background.isSpecified
+
+    private fun AnnotatedString.underline() = spanStyles.single { it.item.textDecoration == TextDecoration.Underline }
 
     private fun String.at(part: String, from: Int = 0): Int = indexOf(part, from).also { assertTrue("$part is missing", it >= 0) }
 
@@ -55,6 +67,11 @@ class HighlighterTest {
     private fun Color.chroma(): Float {
         val lab = convert(ColorSpaces.Oklab)
         return hypot(lab.green, lab.blue)
+    }
+
+    @Test
+    fun eachLookGivesAPaletteOfItsOwn() {
+        assertEquals(palettes.size, palettes.map { it.first }.distinct().size)
     }
 
     @Test
@@ -69,11 +86,10 @@ class HighlighterTest {
             }
             val plain = listOf(html.styleAt(module.at("Living")), html.styleAt(module.at("=")), js.styleAt(script.at("lamp")), js.styleAt(script.at("(")), js.styleAt(script.at(".")))
             for (mark in plain) {
-                assertEquals(Color.Unspecified, mark.color)
+                assertEquals(palette.ink, mark.color)
                 assertNull(mark.fontWeight)
                 for (tag in tags) assertNotEquals(tag, mark)
             }
-            assertTrue("${palette.codeTag} is colored", palette.codeTag.chroma() < 0.03f)
         }
     }
 
@@ -87,7 +103,7 @@ class HighlighterTest {
             }
         }
         for ((kind, code) in listOf(BlockKind.MODULE to module, BlockKind.SCRIPT to script, BlockKind.STYLE to style)) {
-            for (range in annotate(kind, code, palettes.first().first).spanStyles) {
+            for (range in annotate(kind, code).spanStyles) {
                 assertNull(range.item.fontStyle)
                 assertTrue(range.item.fontWeight == null || range.item.fontWeight == FontWeight.SemiBold)
             }
@@ -95,24 +111,28 @@ class HighlighterTest {
     }
 
     @Test
-    fun aLongDraftStaysPlainButKeepsItsProblems() {
+    fun aLongDraftIsColoredToItsEndAndKeepsItsProblems() {
         val line = "const lamp = ha.state('light.desk'); // {{ sensor.temp }}\n"
-        val short = line.repeat(Highlighter.LIMIT / line.length)
-        val long = short + line
-        assertTrue(Highlighter.spans(BlockKind.SCRIPT, short).isNotEmpty())
-        assertTrue(long.length > Highlighter.LIMIT)
-        for (kind in BlockKind.entries) assertEquals(emptyList<Span>(), Highlighter.spans(kind, long))
-
+        val long = line.repeat(2_000)
         val at = long.lastIndexOf("light.desk")
-        val problem = Diagnostic(at, at + "light.desk".length, Severity.ERROR, Issue.UNKNOWN_ENTITY, "light.desk")
-        val palette = palettes.first().first
-        val annotated = Highlighter.annotate(long, Highlighter.spans(BlockKind.SCRIPT, long), listOf(problem), palette)
-        val underline = annotated.spanStyles.single()
+        val problem = Diagnostic(Severity.ERROR, Issue.UNKNOWN_ENTITY, "light.desk", range = TextRange(at, at + "light.desk".length))
+        val styled = annotate(BlockKind.SCRIPT, long, problems = listOf(problem))
+        assertEquals(palette.codeString, styled.styleAt(at - 1).color)
+        assertEquals(palette.codeComment, styled.styleAt(long.lastIndexOf("{{")).color)
+        val underline = styled.underline()
         assertEquals(at, underline.start)
-        assertEquals(problem.end, underline.end)
-        assertEquals(TextDecoration.Underline, underline.item.textDecoration)
+        assertEquals(at + "light.desk".length, underline.end)
         assertEquals(palette.danger, underline.item.color)
-        assertTrue(annotated.getStringAnnotations(Highlighter.PLACEHOLDER_BACKGROUND, 0, long.length).isEmpty())
+    }
+
+    @Test
+    fun theStylesOfALongDraftReachTheFieldAsOneChange() {
+        val long = script.repeat(1_000)
+        val spans = Highlighter.spans(BlockKind.SCRIPT, long)
+        assertTrue(spans.size > 5_000)
+        val buffer = TextFieldState(long).toTextFieldBuffer()
+        Highlighter.styles(long, Highlighted(long, spans), Checked(long, emptyList()), palette) { style, start, end -> buffer.addStyle(style, start, end) }
+        assertEquals(1, buffer.changes.changeCount)
     }
 
     @Test
@@ -136,15 +156,13 @@ class HighlighterTest {
             }
             assertFalse(js.hasPlaceholderBackground(script.at("lamp")))
             assertFalse(js.hasPlaceholderBackground(script.at("state")))
-            assertEquals(palette.ink, palette.codePlaceholder)
             assertTrue(abs(palette.accentSoft.lightness() - palette.surface.lightness()) >= 0.025f)
             assertTrue(palette.accentSoft.chroma() < 0.03f)
         }
     }
 
     private fun placeholderBackgrounds(kind: BlockKind, code: String): List<IntRange> =
-        annotate(kind, code, palettes.first().first).getStringAnnotations(Highlighter.PLACEHOLDER_BACKGROUND, 0, code.length)
-            .map { it.start until it.end }
+        annotate(kind, code).spanStyles.filter { it.item.background.isSpecified }.map { it.start until it.end }
 
     @Test
     fun theBackgroundFollowsThePlaceholdersAlone() {
@@ -177,5 +195,106 @@ class HighlighterTest {
             assertEquals(own.codeNumber, js.styleAt(script.at("80")).color)
             assertEquals(own.codeString, js.styleAt(script.at("'light.desk'")).color)
         }
+    }
+
+    @Test
+    fun theTextOfAStyleOrScriptIsCodeUpToItsEndTag() {
+        val after = "\n<p class=\"a\">x</p>"
+        val markup = Highlighter.spans(BlockKind.MODULE, after)
+        val elements = listOf(
+            "<script>\nif (i<rows.length) rows[i].title = rows[i].title.replace(/'/g, '');\n</script>",
+            "<style>\na::after { content: \"<b\"; }\n</style>",
+        )
+        for (element in elements) {
+            val spans = Highlighter.spans(BlockKind.MODULE, element + after)
+            val endTag = element.lastIndexOf("</")
+            assertTrue(spans.none { it.start < endTag && it.end > endTag })
+            assertTrue(spans.any { it.start == endTag && it.token == Token.TAG })
+            assertEquals(markup.map { it.copy(start = it.start + element.length, end = it.end + element.length) }, spans.filter { it.start >= element.length })
+        }
+    }
+
+    @Test
+    fun atRulesHoldRulesOnlyWhereTheyStandAmongRules() {
+        val style = """
+            a:hover { color: red; }
+            @media (min-width: 600px) { .card:hover { margin: 0; } }
+            @font-face { font-family: Cabin; }
+            @property --tone { syntax: '<color>'; inherits: false; }
+            @keyframes spin { from { rotate: 0turn; } }
+            .card { @media (width > 600px) { margin: 0; } }
+        """.trimIndent()
+        val tokens = Highlighter.spans(BlockKind.STYLE, style).map { style.substring(it.start, it.end) to it.token }
+        assertEquals(
+            listOf(
+                "a" to Token.TAG, "hover" to Token.TAG, "color" to Token.ATTRIBUTE,
+                "@media" to Token.KEYWORD, "600px" to Token.NUMBER, "card" to Token.TAG, "hover" to Token.TAG, "margin" to Token.ATTRIBUTE, "0" to Token.NUMBER,
+                "@font-face" to Token.KEYWORD, "font-family" to Token.ATTRIBUTE,
+                "@property" to Token.KEYWORD, "syntax" to Token.ATTRIBUTE, "'<color>'" to Token.STRING, "inherits" to Token.ATTRIBUTE,
+                "@keyframes" to Token.KEYWORD, "from" to Token.TAG, "rotate" to Token.ATTRIBUTE, "0turn" to Token.NUMBER,
+                "card" to Token.TAG, "@media" to Token.KEYWORD, "600px" to Token.NUMBER, "margin" to Token.ATTRIBUTE, "0" to Token.NUMBER,
+            ),
+            tokens,
+        )
+    }
+
+    @Test
+    fun colorsFoundBeforeAnEditStayOnTheirWords() {
+        fun typed(before: String, after: String) = styled(after, Highlighted(before, Highlighter.spans(BlockKind.SCRIPT, before)), Checked(after, emptyList()))
+
+        val renamed = "const ab = 'x';"
+        val grown = typed("const a = 'x';", renamed)
+        assertEquals(FontWeight.SemiBold, grown.styleAt(renamed.at("const")).fontWeight)
+        for (index in renamed.at("'x'") until renamed.at(";")) assertEquals(palette.codeString, grown.styleAt(index).color)
+        assertEquals(palette.ink, grown.styleAt(renamed.at(";")).color)
+
+        val inside = "'abXc' + 1"
+        val longer = typed("'abc' + 1", inside)
+        for (index in 0 until inside.at(" +")) assertEquals(palette.codeString, longer.styleAt(index).color)
+        assertEquals(palette.codeNumber, longer.styleAt(inside.at("1")).color)
+
+        val cut = "if (on)  1;"
+        val shorter = typed("if (on) return 1;", cut)
+        assertEquals(listOf(0, 1), cut.indices.filter { shorter.styleAt(it).fontWeight == FontWeight.SemiBold })
+        assertEquals(palette.codeNumber, shorter.styleAt(cut.at("1")).color)
+    }
+
+    @Test
+    fun problemsFoundBeforeAnEditStayOnTheirWords() {
+        val before = "ha.state('light.desk');"
+        val after = "const x = ha.state('light.desk');"
+        val at = before.at("light.desk")
+        val problem = Diagnostic(Severity.WARNING, Issue.UNKNOWN_ENTITY, "light.desk", range = TextRange(at, at + "light.desk".length))
+        val underline = styled(after, null, Checked(before, listOf(problem))).underline()
+        assertEquals(after.at("light.desk"), underline.start)
+        assertEquals(after.at("light.desk") + "light.desk".length, underline.end)
+        assertEquals(palette.warning, underline.item.color)
+        val gone = styled("ha.state();", null, Checked(before, listOf(problem)))
+        assertTrue(gone.spanStyles.none { it.item.textDecoration == TextDecoration.Underline })
+    }
+
+    @Test
+    fun aProblemWithoutLengthUnderlinesTheCharacterAfterIt() {
+        val code = "<button data-action=\"\">Go</button>"
+        val problem = Lint.check(BlockKind.MODULE, code, null).single { it.issue == Issue.ACTION_SHAPE }
+        val at = code.at("\"\"") + 1
+        assertEquals(TextRange(at), problem.range)
+        val underline = annotate(BlockKind.MODULE, code, problems = listOf(problem)).underline()
+        assertEquals(at, underline.start)
+        assertEquals(at + 1, underline.end)
+    }
+
+    @Test
+    fun aShiftKeepsWhatLiesBeforeAnEditAndMovesWhatLiesAfterIt() {
+        val typed = Shift("const a = 'x';", "const ab = 'x';")
+        assertEquals(TextRange(0, 5), typed.map(0, 5))
+        assertEquals(TextRange(11, 14), typed.map(10, 13))
+        assertEquals(TextRange(0, 6), Shift("'abc'", "'abXc'").map(0, 5))
+        val cut = Shift("a bc d", "a  d")
+        assertNull(cut.map(2, 4))
+        assertEquals(TextRange(0, 2), cut.map(0, 3))
+        assertEquals(TextRange(2, 4), cut.map(3, 6))
+        assertEquals(TextRange(2), cut.map(4, 4))
+        assertEquals(TextRange(4, 9), Shift(script, script).map(4, 9))
     }
 }

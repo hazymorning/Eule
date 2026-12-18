@@ -2,9 +2,6 @@ package io.github.hazymorning.malu.ui.editor
 
 import android.content.res.Resources
 import android.os.Build
-import android.os.SystemClock
-import android.view.ViewGroup
-import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -37,6 +34,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
@@ -48,12 +47,12 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -68,7 +67,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -79,9 +77,13 @@ import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.DiscardDialog
+import io.github.hazymorning.malu.ui.NameDialog
+import io.github.hazymorning.malu.ui.PageFrame
 import io.github.hazymorning.malu.ui.SaveBar
 import io.github.hazymorning.malu.ui.StateMessage
-import io.github.hazymorning.malu.ui.blocks.NameDialog
+import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.rememberPageHost
+import io.github.hazymorning.malu.ui.rememberToaster
 import io.github.hazymorning.malu.ui.dashboard.fromPage
 import io.github.hazymorning.malu.ui.dashboard.rememberProblemText
 import io.github.hazymorning.malu.ui.settings.copyToClipboard
@@ -94,13 +96,10 @@ import io.github.hazymorning.malu.web.PageBuilder
 import io.github.hazymorning.malu.web.PageFonts
 import io.github.hazymorning.malu.web.PageHost
 import io.github.hazymorning.malu.web.PageProblem
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.minutes
 
 @Composable
 fun EditorScreen(graph: AppGraph, id: String, onBack: () -> Unit) {
@@ -130,13 +129,10 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
     val palette = MaluTheme.palette
     val resources = LocalResources.current
     val context = LocalContext.current
-    var selectionStart by rememberSaveable { mutableIntStateOf(0) }
-    var selectionEnd by rememberSaveable { mutableIntStateOf(0) }
-    val state = remember {
-        val start = graph.drafts.get(id) ?: initial.content
-        EditorState(start, TextRange(selectionStart, selectionEnd).coerceTo(start))
-    }
-    val text = state.value.text
+    val toaster = rememberToaster()
+    fun draft() = graph.drafts.get(id) ?: initial.content
+    val state = rememberSaveable(saver = keepingSelection(::draft)) { TextFieldState(draft(), TextRange.Zero) }
+    val text = state.text.toString()
     val catalog by graph.catalog.catalog.collectAsStateWithLifecycle()
     val library by graph.library.library.collectAsStateWithLifecycle()
     val name = library[id]?.name ?: initial.name
@@ -147,32 +143,22 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
     BackHandler(enabled = dirty) { confirmDiscard = true }
     var showPreview by rememberSaveable { mutableStateOf(true) }
     var renaming by rememberSaveable { mutableStateOf(false) }
-    var renameText by rememberSaveable { mutableStateOf(name) }
     var problemsOpen by rememberSaveable { mutableStateOf(false) }
-    var lint by remember { mutableStateOf(emptyList<Diagnostic>()) }
+    var checked by remember { mutableStateOf(Checked("", emptyList())) }
     val runtime = remember { mutableStateListOf<Diagnostic>() }
     val focus = remember { FocusRequester() }
     val scroll = rememberScrollState()
 
-    LaunchedEffect(state.value.selection) {
-        selectionStart = state.value.selection.start
-        selectionEnd = state.value.selection.end
+    // The drafts hold every change, and when the app stops also the text as typed, which may not be composed yet: a
+    // recreated activity or a new process takes the text from there.
+    fun keepDraft() {
+        val now = state.text.toString()
+        if (now != saved) graph.drafts.put(id, now) else graph.drafts.remove(id)
     }
-    // Until saved, a change waits on disk as a draft, so that the end of the process does not lose it.
-    LaunchedEffect(text, saved) {
-        delay(DRAFT_DELAY)
-        withContext(Dispatchers.IO) { if (text != saved) graph.drafts.put(id, text) else graph.drafts.remove(id) }
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
-        val unsaved = state.text.takeIf { it != saved }
-        graph.scope.launch(Dispatchers.IO) { if (unsaved != null) graph.drafts.put(id, unsaved) }
-    }
+    LaunchedEffect(text, saved) { keepDraft() }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { keepDraft() }
     DisposableEffect(Unit) {
         onDispose { graph.following.closeDraft(DRAFT) }
-    }
-    fun save() {
-        graph.library.setContent(id, state.text)
-        graph.scope.launch(Dispatchers.IO) { graph.drafts.remove(id) }
     }
     LaunchedEffect(text, catalog) {
         delay(LINT_DELAY)
@@ -183,30 +169,25 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                 BlockKind.STYLE -> emptySet()
             }
         }
-        lint = found
+        checked = Checked(text, found)
         graph.following.draft(DRAFT, refs)
     }
-    LaunchedEffect(Unit) {
-        val now = SystemClock.elapsedRealtime()
-        val asked = catalogAsked
-        if (graph.catalog.catalog.value == null || asked == null || now - asked > CATALOG_AGE) {
-            catalogAsked = now
-            graph.catalog.refreshInBackground()
-        }
-    }
+    LaunchedEffect(Unit) { graph.catalog.refreshIfOlderThan(CATALOG_AGE) }
 
-    val problems = lint + runtime
-    val selection = state.value.selection
-    val suggestions by produceState(emptyList<Suggestion>(), text, selection, catalog) {
-        value = if (selection.collapsed) {
+    val problems = checked.problems + runtime
+    val selection = state.selection
+    val offered = produceState(Offered("", emptyList()), text, selection, catalog) {
+        val suggestions = if (selection.collapsed) {
             withContext(Dispatchers.Default) { Completion.suggest(kind, text, selection.start, catalog) }
         } else {
             emptyList()
         }
-    }
+        value = Offered(text, suggestions)
+    }.value
     val host = rememberPreviewHost(graph, id) { problem ->
         if (runtime.size < MAX_RUNTIME_PROBLEMS && runtime.none { it.argument == problem.argument }) runtime += problem
     }
+    LaunchedEffect(text) { runtime.clear() }
 
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(
@@ -221,10 +202,7 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
             Column(
                 Modifier
                     .weight(1f)
-                    .clickable(onClickLabel = stringResource(R.string.block_rename)) {
-                        renameText = name
-                        renaming = true
-                    }
+                    .clickable(onClickLabel = stringResource(R.string.block_rename)) { renaming = true }
                     .padding(horizontal = Spacing.afterControl, vertical = Spacing.reach),
             ) {
                 Text(name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -232,25 +210,24 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
             }
             IconButton(
                 onClick = {
-                    // From Android 13 on, the system confirms a copy itself.
                     val copied = copyToClipboard(context, name, text)
+                    // From Android 13 on, the system shows what was copied.
                     if (!copied || Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                        val said = if (copied) R.string.editor_copied else R.string.copy_failed
-                        Toast.makeText(context, said, Toast.LENGTH_SHORT).show()
+                        toaster.say(resources.getString(if (copied) R.string.editor_copied else R.string.copy_failed))
                     }
                 },
             ) {
                 Icon(Icons.Copy, contentDescription = stringResource(R.string.editor_copy))
             }
-            IconButton(onClick = state::undo, enabled = state.canUndo) {
+            IconButton(onClick = state.undoState::undo, enabled = state.undoState.canUndo) {
                 Icon(Icons.Undo, contentDescription = stringResource(R.string.editor_undo))
             }
-            IconButton(onClick = state::redo, enabled = state.canRedo) {
+            IconButton(onClick = state.undoState::redo, enabled = state.undoState.canRedo) {
                 Icon(Icons.Redo, contentDescription = stringResource(R.string.editor_redo))
             }
             IconToggleButton(checked = showPreview, onCheckedChange = { showPreview = it }) {
                 Icon(
-                    Icons.Preview,
+                    Icons.Show,
                     contentDescription = stringResource(R.string.editor_preview),
                     tint = if (showPreview) palette.accent else palette.inkFaint,
                 )
@@ -265,7 +242,7 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                     CodeEditor(
                         state = state,
                         kind = kind,
-                        problems = problems,
+                        checked = checked,
                         scroll = scroll,
                         focusRequester = focus,
                         placeholder = stringResource(kind.placeholder),
@@ -285,7 +262,6 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                     if (showPreview) preview(Modifier.weight(1f).fillMaxHeight())
                 }
             } else {
-                // On a phone the keyboard takes half the screen, so the preview steps aside while it is open.
                 val typing = WindowInsets.isImeVisible
                 Column(Modifier.fillMaxSize().padding(horizontal = Spacing.edge)) {
                     AnimatedVisibility(
@@ -301,54 +277,37 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
                     code(Modifier.fillMaxWidth().weight(1f))
                 }
             }
+            Toasts(toaster, Modifier.align(Alignment.BottomCenter))
         }
 
-        LaunchedEffect(text) { runtime.removeAll { it.issue == Issue.SCRIPT_ERROR || it.issue == Issue.PAGE_PROBLEM } }
         ProblemBar(
             problems = problems,
             text = text,
             open = problemsOpen,
             onToggle = { problemsOpen = !problemsOpen },
             onPick = { problem ->
-                if (problem.start >= 0) {
-                    state.select(problem.start, problem.end.coerceAtLeast(problem.start))
+                problem.rangeIn(state.text)?.let { range ->
+                    state.edit { this.selection = range }
                     focus.requestFocus()
                 }
             },
             describe = { describe(resources, it) },
         )
         SuggestionBar(
-            suggestions = suggestions,
+            suggestions = offered.suggestions,
             symbols = Completion.symbols(kind),
-            onSuggestion = { tapped ->
-                // Worked out away from the main thread, the bar may still show what fit before the last key.
-                val current = state.value
-                if (current.selection.collapsed) {
-                    Completion.suggest(kind, current.text, current.selection.start, catalog)
-                        .firstOrNull { it.insert == tapped.insert }
-                        ?.let { state.replace(it.start, it.end, it.insert) }
-                }
-            },
-            onSymbol = { symbol ->
-                val caret = when {
-                    symbol == "{{  }}" -> 3
-                    symbol.endsWith("\"\"") -> symbol.length - 1
-                    symbol.endsWith("(\"\")") -> symbol.length - 2
-                    symbol.endsWith("'{}'") -> symbol.length - 2
-                    symbol == "var(--)" -> symbol.length - 1
-                    else -> symbol.length
-                }
-                state.insert(symbol, caret)
-            },
+            onSuggestion = { if (state.text.contentEquals(offered.text)) state.complete(it) },
+            onSymbol = state::type,
         )
-        SaveBar(dirty, ::save, Modifier.navigationBarsPadding())
+        SaveBar(dirty, { graph.library.setContent(id, state.text.toString()) }, Modifier.navigationBarsPadding())
     }
 
     if (confirmDiscard) {
         DiscardDialog(
             onDiscard = {
                 confirmDiscard = false
-                graph.scope.launch(Dispatchers.IO) { graph.drafts.remove(id) }
+                state.setTextAndPlaceCursorAtEnd(saved)
+                graph.drafts.remove(id)
                 onBack()
             },
             onKeep = { confirmDiscard = false },
@@ -359,56 +318,41 @@ private fun Editor(graph: AppGraph, initial: Block, onBack: () -> Unit) {
         NameDialog(
             title = stringResource(R.string.block_rename),
             confirm = stringResource(R.string.action_rename),
-            initial = renameText,
-            onConfirm = { name ->
-                graph.library.rename(id, name)
+            initial = name,
+            onConfirm = { text ->
                 renaming = false
+                graph.library.rename(id, text)
             },
             onDismiss = { renaming = false },
         )
     }
 }
 
-/** The preview's page, kept while the editor is open: on a phone the preview leaves while the keyboard is up. */
 @Composable
 private fun rememberPreviewHost(graph: AppGraph, id: String, onProblem: (Diagnostic) -> Unit): PageHost? {
-    val context = LocalContext.current
-    val problem by rememberUpdatedState(onProblem)
+    val report by rememberUpdatedState(onProblem)
     val describe = rememberProblemText()
-    var generation by remember { mutableIntStateOf(0) }
-    val scope = remember(generation) { CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate) }
-    val host = remember(generation) {
-        PageHost.create(context, graph, scope, object : PageHost.Listener {
+    val listener = remember {
+        object : PageHost.Listener {
             override fun onProblem(problem: PageProblem) {
-                problem(previewDiagnostic(problem, id, describe))
+                report(previewDiagnostic(problem, id, describe))
             }
-
-            override fun onGone() {
-                generation += 1
-            }
-        })
-    }
-    DisposableEffect(host) {
-        onDispose {
-            scope.cancel()
-            host?.destroy()
         }
     }
-    return host
+    return rememberPageHost(graph, listener)
 }
 
 /**
  * What the editor shows of a [problem] the preview of block [id] reported: a script error in the draft at its line,
- * anything else as [describe] words it. The page names the error's source, line and text itself, so its text stays one
- * short line there too.
+ * anything else as [describe] words it.
  */
 internal fun previewDiagnostic(problem: PageProblem, id: String, describe: (PageProblem) -> String): Diagnostic {
     val line = problem.line
-    val inDraft = problem.source?.contains("${PageBuilder.SCRIPT_PATH}$id.js") == true
+    val inDraft = problem.script == id
     return if (problem.code == "script" && inDraft && line > 0) {
-        Diagnostic(-line, -line, Severity.ERROR, Issue.SCRIPT_ERROR, fromPage(problem.detail))
+        Diagnostic(Severity.ERROR, Issue.SCRIPT_ERROR, fromPage(problem.detail), line = line)
     } else {
-        Diagnostic(-1, -1, Severity.ERROR, Issue.PAGE_PROBLEM, describe(problem))
+        Diagnostic(Severity.ERROR, Issue.PAGE_PROBLEM, describe(problem))
     }
 }
 
@@ -437,17 +381,7 @@ private fun Preview(graph: AppGraph, host: PageHost?, draft: Block, modifier: Mo
                 icon = Icons.Warning,
             )
         } else {
-            key(host) {
-                AndroidView(
-                    factory = {
-                        host.webView.apply {
-                            (parent as? ViewGroup)?.removeView(this)
-                            layoutParams = ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
-                        }
-                    },
-                    modifier = Modifier.fillMaxSize().semantics { contentDescription = description },
-                )
-            }
+            PageFrame(host, Modifier.fillMaxSize().semantics { contentDescription = description })
         }
     }
 }
@@ -489,12 +423,11 @@ private fun ProblemBar(
         AnimatedVisibility(open) {
             LazyColumn(Modifier.fillMaxWidth().heightIn(max = Sizes.problems)) {
                 items(problems) { problem ->
-                    val line = lineOf(text, problem)
-                    // The message first, where it is read; its line under it, as every row's second line.
+                    val line = problem.lineIn(text)
                     Column(
                         Modifier
                             .fillMaxWidth()
-                            .clickable { onPick(problem.located(text)) }
+                            .clickable { onPick(problem) }
                             .padding(horizontal = Spacing.inset, vertical = Spacing.row),
                         verticalArrangement = Arrangement.spacedBy(Spacing.line),
                     ) {
@@ -503,7 +436,7 @@ private fun ProblemBar(
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (problem.severity == Severity.ERROR) palette.danger else palette.warning,
                         )
-                        if (line > 0) {
+                        if (line != null) {
                             Text(
                                 stringResource(R.string.editor_line, line),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -520,9 +453,9 @@ private fun ProblemBar(
 @Composable
 private fun SuggestionBar(
     suggestions: List<Suggestion>,
-    symbols: List<String>,
+    symbols: List<Symbol>,
     onSuggestion: (Suggestion) -> Unit,
-    onSymbol: (String) -> Unit,
+    onSymbol: (Symbol) -> Unit,
 ) {
     val palette = MaluTheme.palette
     Row(
@@ -562,7 +495,7 @@ private fun SuggestionBar(
                     modifier = Modifier.heightIn(min = Sizes.touch).widthIn(min = Sizes.touch),
                 ) {
                     Box(Modifier.padding(horizontal = Spacing.textButton, vertical = Spacing.line), contentAlignment = Alignment.Center) {
-                        Text(symbol, style = CodeStyle)
+                        Text(symbol.text, style = CodeStyle)
                     }
                 }
             }
@@ -570,21 +503,37 @@ private fun SuggestionBar(
     }
 }
 
-/** A problem known only by its line, kept as a negative start, gets that line's range. */
-private fun Diagnostic.located(text: String): Diagnostic {
-    if (start >= 0 || start == -1) return this
-    val line = -start
-    var offset = 0
-    repeat(line - 1) { offset = text.indexOf('\n', offset).let { if (it < 0) text.length else it + 1 } }
-    val end = text.indexOf('\n', offset).let { if (it < 0) text.length else it }
-    return copy(start = offset, end = end)
+internal fun Diagnostic.lineIn(text: String): Int? =
+    line ?: range?.let { range -> (0 until range.start.coerceAtMost(text.length)).count { text[it] == '\n' } + 1 }
+
+/** Where the problem lies in [text]: at its range, across its line, or nowhere. */
+internal fun Diagnostic.rangeIn(text: CharSequence): TextRange? {
+    range?.let { return TextRange(it.start.coerceAtMost(text.length), it.end.coerceAtMost(text.length)) }
+    val line = line ?: return null
+    var start = 0
+    repeat(line - 1) { start = text.indexOf('\n', start).let { if (it < 0) text.length else it + 1 } }
+    return TextRange(start, text.indexOf('\n', start).let { if (it < 0) text.length else it })
 }
 
-private fun lineOf(text: String, problem: Diagnostic): Int = when {
-    problem.start >= 0 -> text.substring(0, problem.start.coerceAtMost(text.length)).count { it == '\n' } + 1
-    problem.start < -1 -> -problem.start
-    else -> 0
+internal fun TextFieldState.type(symbol: Symbol) = edit {
+    val at = selection.min
+    replace(at, selection.max, symbol.text)
+    selection = TextRange(at + symbol.before.length)
 }
+
+private fun TextFieldState.complete(suggestion: Suggestion) = edit {
+    replace(suggestion.start, suggestion.end, suggestion.insert)
+    selection = TextRange(suggestion.start + suggestion.insert.length)
+}
+
+/** The suggestions for [text] as it was when they were made. */
+private class Offered(val text: String, val suggestions: List<Suggestion>)
+
+/** Keeps only the selection across a recreation: the text comes back from the drafts, which hold any size. */
+private fun keepingSelection(text: () -> String) = Saver<TextFieldState, IntArray>(
+    save = { intArrayOf(it.selection.start, it.selection.end) },
+    restore = { saved -> text().let { TextFieldState(it, TextRange(saved[0], saved[1]).coerceTo(it)) } },
+)
 
 private fun describe(resources: Resources, problem: Diagnostic): String {
     val argument = problem.argument
@@ -624,13 +573,9 @@ private val BlockKind.placeholder: Int
         BlockKind.SCRIPT -> R.string.editor_placeholder_script
     }
 
-/** When an editor last asked for the server's catalog; one opened soon after another does not ask again. */
-private var catalogAsked: Long? = null
-
 private const val DRAFT = "editor"
-private const val DRAFT_DELAY = 300L
 private const val LINT_DELAY = 250L
 private const val PREVIEW_DELAY = 450L
-private const val CATALOG_AGE = 60_000L
+private val CATALOG_AGE = 1.minutes
 private const val MAX_RUNTIME_PROBLEMS = 20
 private const val PREVIEW_SHARE = 0.42f

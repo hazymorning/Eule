@@ -10,7 +10,6 @@ import org.junit.Test
 class CoalescedTest {
     @Test
     fun manyChangesInARowEndInOneWrite() = runTest {
-        // A page that sends a new look with every frame, far faster than the disk writes.
         val writes = Coalesced(this)
         var latest = 0
         val written = mutableListOf<Int>()
@@ -29,7 +28,6 @@ class CoalescedTest {
         val written = mutableListOf<Int>()
         writes.launch {
             written += latest
-            // The value changes while the first write is under way.
             latest = 2
             writes.launch { written += latest }
         }

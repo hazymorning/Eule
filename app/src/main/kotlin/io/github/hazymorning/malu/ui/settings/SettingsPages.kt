@@ -2,10 +2,7 @@ package io.github.hazymorning.malu.ui.settings
 
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -16,30 +13,28 @@ import io.github.hazymorning.malu.content.Transfer
 import io.github.hazymorning.malu.ui.BandRow
 import io.github.hazymorning.malu.ui.GroupedPage
 import io.github.hazymorning.malu.ui.SettingsGroup
+import io.github.hazymorning.malu.ui.rememberToaster
+import io.github.hazymorning.malu.ui.succeeds
 import io.github.hazymorning.malu.ui.theme.Icons
-import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
+import java.io.OutputStream
 
 @Composable
 fun BackupScreen(graph: AppGraph, onBack: () -> Unit) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val toasts = remember { SnackbarHostState() }
-    val say = sayer(scope, toasts)
-    val transfer = rememberTransfer(graph, say)
+    val toaster = rememberToaster()
+    val transfer = rememberTransfer(graph, toaster)
     val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument(Transfer.BACKUP_MIME)) { uri ->
         if (uri != null) {
             scope.launch {
-                val saved = runCatching { Transfer.write(context, uri, everything(graph)) }.isSuccess
-                say(resources.getString(if (saved) R.string.backup_saved else R.string.file_write_failed), null) {}
+                val saved = succeeds { Transfer.write(context, uri, everything(graph)) }
+                toaster.say(resources.getString(if (saved) R.string.backup_saved else R.string.file_write_failed))
             }
         }
     }
-    GroupedPage(stringResource(R.string.settings_backup), onBack, hint = stringResource(R.string.backup_what), toasts = toasts) {
+    GroupedPage(stringResource(R.string.settings_backup), onBack, hint = stringResource(R.string.backup_what), toaster = toaster) {
         SettingsGroup {
             band {
                 BandRow(
@@ -55,13 +50,10 @@ fun BackupScreen(graph: AppGraph, onBack: () -> Unit) {
                     glyph = Icons.Share,
                     onClick = {
                         scope.launch {
-                            try {
+                            val shared = succeeds {
                                 context.startActivity(Transfer.shareIntent(context, Transfer.backupName(), Transfer.BACKUP_MIME, everything(graph)))
-                            } catch (e: CancellationException) {
-                                throw e
-                            } catch (e: Exception) {
-                                say(resources.getString(R.string.share_failed), null) {}
                             }
+                            if (!shared) toaster.say(resources.getString(R.string.share_failed))
                         }
                     },
                 )
@@ -76,17 +68,10 @@ fun BackupScreen(graph: AppGraph, onBack: () -> Unit) {
             }
         }
     }
-    BackupQuestion(transfer, graph, say)
+    BackupQuestion(transfer, graph, toaster)
 }
 
-internal fun sayer(scope: CoroutineScope, toasts: SnackbarHostState): Say = { text, action, onAction ->
-    scope.launch {
-        toasts.currentSnackbarData?.dismiss()
-        if (toasts.showSnackbar(text, actionLabel = action, withDismissAction = false) == SnackbarResult.ActionPerformed) onAction()
-    }
-}
-
-/** The whole library with the user's fonts, made away from the main thread: fonts can be large. */
-private suspend fun everything(graph: AppGraph): String = withContext(Dispatchers.IO) {
-    Transfer.backup(graph.library.library.value, graph.fonts.fonts.value.mapNotNull { font -> runCatching { font to graph.fonts.bytes(font) }.getOrNull() })
+/** The whole library with its fonts; a font that cannot be read fails the backup rather than going missing from it. */
+private fun everything(graph: AppGraph): (OutputStream) -> Unit = { out ->
+    Transfer.backup(out, graph.library.library.value, graph.fonts.fonts.value.associateWith(graph.fonts::file))
 }

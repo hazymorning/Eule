@@ -1,4 +1,4 @@
-package io.github.hazymorning.malu.ui.onboarding
+package io.github.hazymorning.malu.ha
 
 import android.content.Context
 import android.net.nsd.NsdManager
@@ -7,33 +7,23 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.RequiresApi
-import io.github.hazymorning.malu.ha.AddressPolicy
-import io.github.hazymorning.malu.ha.LocalAddress
-import io.github.hazymorning.malu.ha.await
-import io.github.hazymorning.malu.ha.normalizeServerUrl
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.withContext
-import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import java.io.IOException
 import java.net.Inet4Address
 import java.net.InetAddress
 import java.util.concurrent.Executor
 
+/** The Home Assistant servers that announce themselves on the network the phone is on. */
 class Discovery(context: Context) {
     data class Found(val key: String, val name: String, val url: String)
 
     private val nsd = context.getSystemService(NsdManager::class.java)
     private val main = Handler(Looper.getMainLooper())
-    private val executor = Executor { main.post(it) }
     private val queue = ArrayDeque<NsdServiceInfo>()
-    private val callbacks = mutableListOf<Any>()
+    private val watches = if (nsd != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) Watches(nsd) else null
     private var resolving = false
     private var listener: NsdManager.DiscoveryListener? = null
 
@@ -79,48 +69,22 @@ class Discovery(context: Context) {
         try {
             nsd?.stopServiceDiscovery(discovery)
         } catch (e: IllegalArgumentException) {
-            // Discovery never started.
+            // Android had stopped it already.
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            callbacks.forEach {
-                try {
-                    nsd?.unregisterServiceInfoCallback(it as NsdManager.ServiceInfoCallback)
-                } catch (e: IllegalArgumentException) {
-                    // Already gone with the service.
-                }
-            }
-        }
-        callbacks.clear()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) watches?.clear()
         queue.clear()
     }
 
     private fun resolve(info: NsdServiceInfo) {
         if (listener == null) return
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            watch(info)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && watches != null) {
+            watches.watch(info)
         } else {
             queue.add(info)
             resolveNext()
         }
     }
 
-    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
-    private fun watch(info: NsdServiceInfo) {
-        val callback = object : NsdManager.ServiceInfoCallback {
-            override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
-            override fun onServiceUpdated(serviceInfo: NsdServiceInfo) = add(serviceInfo, serviceInfo.hostAddresses)
-            override fun onServiceLost() = Unit
-            override fun onServiceInfoCallbackUnregistered() = Unit
-        }
-        try {
-            nsd?.registerServiceInfoCallback(info, executor, callback)
-            callbacks += callback
-        } catch (e: RuntimeException) {
-            // The same service was announced twice; the first callback already watches it.
-        }
-    }
-
-    /** Before Android 14 only one resolve may run at a time. */
     @Suppress("DEPRECATION")
     private fun resolveNext() {
         if (resolving || listener == null) return
@@ -156,48 +120,46 @@ class Discovery(context: Context) {
             else -> return
         }
         foundState.update { list ->
-            // Anyone may announce the same name: one that leads elsewhere gets a row of its own instead of taking this one.
+            // Anyone may announce the same name: one that leads elsewhere gets its own row instead of taking this one.
             (list.filterNot { it.key == info.serviceName && it.url == url } + Found(info.serviceName, name, url))
                 .sortedBy { it.name.lowercase() }
         }
     }
 
-    private companion object {
-        const val SERVICE_TYPE = "_home-assistant._tcp"
-    }
-}
+    /** Android 14 resolves services through callbacks that follow each service until they are unregistered. */
+    @RequiresApi(Build.VERSION_CODES.UPSIDE_DOWN_CAKE)
+    private inner class Watches(private val nsd: NsdManager) {
+        private val executor = Executor { main.post(it) }
+        private val callbacks = mutableListOf<NsdManager.ServiceInfoCallback>()
 
-/** Checks an address before the login page opens, so that a typo gets a clear answer instead of a broken page. */
-object ServerCheck {
-    enum class Problem { INVALID, INSECURE, UNREACHABLE, NOT_HOME_ASSISTANT }
-
-    sealed interface Result {
-        data class Ok(val url: HttpUrl) : Result
-        data class Failed(val problem: Problem, val host: String) : Result
-    }
-
-    suspend fun check(http: OkHttpClient, input: String): Result = withContext(Dispatchers.IO) {
-        val text = input.trim()
-        var url = normalizeServerUrl(text) ?: return@withContext Result.Failed(Problem.INVALID, text)
-        // Without a scheme, a name outside the home network most likely means https; decided without DNS, which may lie here.
-        if (!text.contains("://") && !LocalAddress.isLocalName(url.host)) {
-            url = normalizeServerUrl("https://$text") ?: url
+        fun watch(info: NsdServiceInfo) {
+            val callback = object : NsdManager.ServiceInfoCallback {
+                override fun onServiceInfoCallbackRegistrationFailed(errorCode: Int) = Unit
+                override fun onServiceUpdated(serviceInfo: NsdServiceInfo) = add(serviceInfo, serviceInfo.hostAddresses)
+                override fun onServiceLost() = Unit
+                override fun onServiceInfoCallbackUnregistered() = Unit
+            }
+            try {
+                nsd.registerServiceInfoCallback(info, executor, callback)
+                callbacks += callback
+            } catch (e: RuntimeException) {
+                // A service Android cannot follow is left out.
+            }
         }
-        if (!LocalAddress.allowed(url)) return@withContext Result.Failed(Problem.INSECURE, url.host)
-        val request = Request.Builder().url(url.newBuilder().encodedPath("/auth/providers").build()).build()
-        try {
-            http.newCall(request).await().use { response ->
-                val body = response.body.string()
-                if (response.isSuccessful && body.contains("\"providers\"")) {
-                    // A server whose proxy moves http to https under the same name is signed in to over https.
-                    val reached = response.request.url
-                    Result.Ok(if (AddressPolicy.isUpgrade(url, reached)) reached.newBuilder().encodedPath("/").query(null).build() else url)
-                } else {
-                    Result.Failed(Problem.NOT_HOME_ASSISTANT, url.host)
+
+        fun clear() {
+            callbacks.forEach {
+                try {
+                    nsd.unregisterServiceInfoCallback(it)
+                } catch (e: IllegalArgumentException) {
+                    // Android had dropped it already.
                 }
             }
-        } catch (e: IOException) {
-            Result.Failed(Problem.UNREACHABLE, url.host)
+            callbacks.clear()
         }
+    }
+
+    private companion object {
+        const val SERVICE_TYPE = "_home-assistant._tcp"
     }
 }

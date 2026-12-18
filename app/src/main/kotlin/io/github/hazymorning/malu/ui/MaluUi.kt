@@ -5,12 +5,13 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.Transition
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -18,7 +19,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -31,6 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -66,68 +67,102 @@ import io.github.hazymorning.malu.ui.theme.MaluTheme
 import io.github.hazymorning.malu.ui.theme.Motion
 import io.github.hazymorning.malu.ui.theme.SettingsTheme
 import io.github.hazymorning.malu.ui.theme.rememberSettingsPalette
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups.
- * With [openSettings], a first start shows Settings above it, as does each new count of [settingsAsked]. [opening]
- * says whether the app's window is still to show its first frame; [onDashboardReady] lets it.
- * [onScreenBackground] receives the background color of a screen shown above the dashboard, or null.
+ * The app's screens. [settingsAsked] holds an open request for the settings, which the screens of a signed-in account
+ * take; [onShown] is called whenever what the user sees has been drawn, first of all at the start.
  */
 @Composable
 fun MaluUi(
     graph: AppGraph,
-    openSettings: Boolean,
-    settingsAsked: StateFlow<Int>,
+    settingsAsked: MutableStateFlow<Boolean>,
     opening: () -> Boolean,
-    onDashboardReady: () -> Unit,
+    onShown: () -> Unit,
     onDashboardBackground: (Int?) -> Unit,
     onDashboardVisible: (Boolean) -> Unit,
     onScreenBackground: (Int?) -> Unit,
 ) {
     val signedIn by graph.signedIn.collectAsStateWithLifecycle()
-    val setup by graph.setup.collectAsStateWithLifecycle()
+    Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaluTheme.palette.canvas) {
+        // Each side keeps its state to itself, so nothing an account leaves open, such as a typed address, reaches the next.
+        if (signedIn) {
+            SignedIn(graph, settingsAsked, opening, onShown, onDashboardBackground, onDashboardVisible, onScreenBackground)
+        } else {
+            SignedOut(graph, onShown, onDashboardVisible, onScreenBackground)
+        }
+    }
+}
+
+@Composable
+private fun SignedOut(graph: AppGraph, onShown: () -> Unit, onDashboardVisible: (Boolean) -> Unit, onScreenBackground: (Int?) -> Unit) {
+    // The server whose login shows over the welcome.
+    var server by rememberSaveable { mutableStateOf<String?>(null) }
+    val screens = rememberSaveableStateHolder()
+    LaunchedEffect(Unit) {
+        onDashboardVisible(false)
+        onScreenBackground(null)
+        onShown()
+    }
+    val back = {
+        server?.let { screens.removeState(it) }
+        server = null
+    }
+    BackHandler(enabled = server != null, onBack = back)
+    AnimatedContent(server, transitionSpec = { fade() }) { url ->
+        screens.SaveableStateProvider(url ?: WELCOME) {
+            ReadingColumn {
+                if (url == null) {
+                    WelcomeScreen(graph, onServer = { server = it })
+                } else {
+                    LoginScreen(graph, url, onBack = back, onSignedIn = {})
+                }
+            }
+        }
+    }
+}
+
+/** The dashboard stays alive under the other screens, so coming back to it is instant and keeps open popups. */
+@Composable
+private fun SignedIn(
+    graph: AppGraph,
+    settingsAsked: MutableStateFlow<Boolean>,
+    opening: () -> Boolean,
+    onShown: () -> Unit,
+    onDashboardBackground: (Int?) -> Unit,
+    onDashboardVisible: (Boolean) -> Unit,
+    onScreenBackground: (Int?) -> Unit,
+) {
+    val setup by graph.onboarding.setup.collectAsStateWithLifecycle()
     val saveFailed by graph.library.saveFailed.collectAsStateWithLifecycle()
     val look = graph.settings.settings.collectAsStateWithLifecycle().value.dashboardLook(isSystemInDarkTheme())
     val stack = rememberSaveable(saver = RouteStackSaver) {
-        mutableStateListOf<Route>().apply { if (openSettings && graph.signedIn.value) add(Route.Settings) }
+        mutableStateListOf<Route>().apply { if (settingsAsked.value) add(Route.Settings) }
     }
-    var stackOwner by rememberSaveable { mutableStateOf(signedIn) }
     val asked by settingsAsked.collectAsStateWithLifecycle()
     LaunchedEffect(asked) {
-        if (asked > 0 && graph.signedIn.value && stack.lastOrNull() != Route.Settings) stack.add(Route.Settings)
+        if (!asked) return@LaunchedEffect
+        if (stack.lastOrNull() != Route.Settings) stack.add(Route.Settings)
+        settingsAsked.value = false
     }
     val screens = rememberSaveableStateHolder()
-    LaunchedEffect(signedIn) {
-        if (stackOwner != signedIn) {
-            stackOwner = signedIn
-            // The pages of the account that went keep nothing for the next, such as typed addresses or an open question.
-            (stack + Route.Connection).forEach { screens.removeState(it.encode()) }
-            stack.clear()
-        }
-        if (!signedIn) onDashboardReady()
-    }
-    // Until the effect above clears it, the stack still holds the screens from before signing in or out.
-    val top = stack.lastOrNull().takeIf { stackOwner == signedIn }
     val navigate: (Route) -> Unit = { stack.add(it) }
     val back: () -> Unit = {
         if (stack.isNotEmpty()) {
             val closed = stack.removeAt(stack.lastIndex)
             if (closed !in stack) screens.removeState(closed.encode())
-            // The list alone shows Home Assistant beside it without that page being in the stack.
             if (closed == Route.Settings && Route.Connection !in stack) screens.removeState(Route.Connection.encode())
         }
     }
-    BackHandler(enabled = stack.isNotEmpty()) { back() }
-    // Beside the list, back leaves the settings: the list and its page go together.
+    BackHandler(enabled = stack.isNotEmpty(), onBack = back)
     val closeSettings: () -> Unit = {
         val list = stack.lastIndexOf(Route.Settings)
         if (list < 0) back() else while (stack.size > list) back()
     }
-    // What the list does to the page beside it, the page may first ask about, as one with unsaved changes does.
     val guard = remember { LeaveGuard() }
-    // Beside the list, a page takes the place of the one shown: never deeper than the list and one page.
     val showBeside: (Route) -> Unit = { route ->
         if (route.besideList && stack.lastOrNull() != route) {
             val list = stack.lastIndexOf(Route.Settings)
@@ -140,7 +175,6 @@ fun MaluUi(
 
     var editing by rememberSaveable { mutableStateOf(false) }
     var added by rememberSaveable { mutableStateOf<String?>(null) }
-    LaunchedEffect(signedIn) { if (!signedIn) editing = false }
     val editDashboard: () -> Unit = {
         while (stack.isNotEmpty()) back()
         editing = true
@@ -158,96 +192,83 @@ fun MaluUi(
         back()
         navigate(Route.Editor(block.id))
     }
-    // The start's layer stays until the page has drawn what the start brought, so that no half-drawn page shows.
-    var revealing by remember { mutableStateOf(false) }
+    val moves = Moves(navigate, back, editDashboard, cardAdded, ownCard)
+
+    // The setup stays over the dashboard it made until that is drawn, or for a moment at most.
+    var shownSetup by remember { mutableStateOf(setup.takeIf { it != Setup.Done }) }
+    val dashboardShown = remember { MutableSharedFlow<Unit>(extraBufferCapacity = 1) }
     LaunchedEffect(setup) {
         if (setup != Setup.Done) {
-            revealing = true
-        } else if (revealing) {
-            if (graph.library.library.value.cards().isNotEmpty()) delay(REVEAL_WAIT)
-            revealing = false
+            shownSetup = setup
+        } else if (shownSetup != null) {
+            if (graph.library.library.value.cards().isNotEmpty()) withTimeoutOrNull(REVEAL_WAIT) { dashboardShown.first() }
+            shownSetup = null
         }
     }
-    // While the layer fades out, it keeps what it showed last.
-    var lastStart by remember { mutableStateOf<Setup>(Setup.Choose) }
-    SideEffect { if (setup != Setup.Done) lastStart = setup }
-    val layer = setup != Setup.Done || revealing
-    val covered = top != null || layer
-    LaunchedEffect(signedIn, covered) { onDashboardVisible(signedIn && !covered) }
-    // A screen above the dashboard may be darker or lighter than the app; the system's bars follow it.
+
+    val top = stack.lastOrNull()
+    val beside = if (top != null && LocalWindowInfo.current.containerDpSize.width >= Sizes.twoPanes) pageBeside(stack) else null
+    BackHandler(enabled = beside != null, onBack = closeSettings)
+    // A change between one pane and two shows the new layout at once.
+    val screen = key(beside != null) { updateTransition(top?.let { Shown(it, beside) }) }
+    val layer = updateTransition(shownSetup)
+    val covered = top != null || shownSetup != null
+    LaunchedEffect(covered) {
+        onDashboardVisible(!covered)
+        // What shows then is the screen on top, such as the settings the launcher's shortcut opens, not the page.
+        if (covered) onShown()
+    }
     val canvas = rememberSettingsPalette(look).canvas.toArgb()
-    val screenBackground = canvas.takeIf { signedIn && !layer && top != null }
+    val screenBackground = canvas.takeIf { shownSetup == null && top != null }
     LaunchedEffect(screenBackground) { onScreenBackground(screenBackground) }
 
-    Surface(Modifier.fillMaxSize().semantics { testTagsAsResourceId = true }, color = MaluTheme.palette.canvas) {
-        if (!signedIn) {
-            AnimatedContent(top, transitionSpec = { fade() }, contentKey = ::screenKey) { route ->
-                screens.SaveableStateProvider(route?.encode() ?: "welcome") {
-                    ReadingColumn {
-                        if (route is Route.Login) {
-                            LoginScreen(graph, route.url, onBack = back, onSignedIn = {})
-                        } else {
-                            WelcomeScreen(graph, onServer = { url -> navigate(Route.Login(url)) })
-                        }
-                    }
-                }
-            }
-        } else Box(Modifier.fillMaxSize()) {
-            DashboardScreen(
-                graph = graph,
-                covered = covered,
-                editing = editing,
-                onEditingChange = { editing = it },
-                focus = added,
-                onFocused = { added = null },
-                onNavigate = navigate,
-                opening = opening,
-                onReady = {
-                    if (graph.setup.value == Setup.Done) revealing = false
-                    onDashboardReady()
-                },
-                onBackground = onDashboardBackground,
-            )
-            AnimatedVisibility(layer, enter = fadeIn(Motion.enter()), exit = fadeOut(Motion.exit())) {
-                // Its own surface covers the dashboard; the column only holds its words.
+    Box(Modifier.fillMaxSize()) {
+        DashboardScreen(
+            graph = graph,
+            covered = covered,
+            hidden = screen.covers() || layer.covers(),
+            editing = editing,
+            onEditingChange = { editing = it },
+            focus = added,
+            onFocused = { added = null },
+            onNavigate = navigate,
+            opening = opening,
+            onShown = {
+                dashboardShown.tryEmit(Unit)
+                onShown()
+            },
+            onBackground = onDashboardBackground,
+        )
+        layer.AnimatedContent(transitionSpec = { fade() }, contentKey = { it != null }) { start ->
+            if (start != null) {
                 Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
-                    ReadingColumn { SetupScreen(graph, if (setup == Setup.Done) lastStart else setup, interactive = setup != Setup.Done) }
+                    ReadingColumn { SetupScreen(graph, start) }
                 }
             }
-            if (!layer) {
-                SettingsTheme(look) {
-                    // A wide window shows the list of settings and one page side by side.
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val beside = if (top != null && maxWidth >= Sizes.twoPanes) pageBeside(stack) else null
-                        BackHandler(enabled = beside != null, onBack = closeSettings)
-                        val moves = Moves(navigate, back, editDashboard, cardAdded, ownCard)
-                        // Between one pane and two, the screen changes at once: a fade would hold both, and both hold the
-                        // same pages, whose saved state can only be in one place at a time.
-                        key(beside != null) {
-                            AnimatedContent(top?.let { Shown(it, beside) }, transitionSpec = { fade() }, contentKey = { it?.key }) { shown ->
-                                if (shown != null) {
-                                    Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
-                                        val page = shown.beside
-                                        if (page == null) {
-                                            screens.SaveableStateProvider(shown.route.encode()) { Screen(graph, shown.route, moves) }
-                                        } else {
-                                            Panes(graph, page, screens, guard, moves, close = closeSettings, show = showBeside)
-                                        }
-                                    }
-                                }
+        }
+        if (shownSetup == null) {
+            SettingsTheme(look) {
+                screen.AnimatedContent(transitionSpec = { fade() }, contentKey = { it?.key }) { shown ->
+                    if (shown != null) {
+                        Surface(Modifier.fillMaxSize(), color = MaluTheme.palette.canvas) {
+                            val page = shown.beside
+                            if (page == null) {
+                                screens.SaveableStateProvider(shown.route.encode()) { Screen(graph, shown.route, moves) }
+                            } else {
+                                Panes(graph, page, screens, guard, moves, close = closeSettings, show = showBeside)
                             }
                         }
                     }
                 }
             }
-            AnimatedVisibility(
-                visible = saveFailed,
-                enter = fadeIn(),
-                exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Spacing.float),
-            ) {
-                SaveFailedNotice()
-            }
+        }
+        AnimatedVisibility(
+            visible = saveFailed,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier.align(Alignment.TopCenter).statusBarsPadding().padding(top = Spacing.float),
+        ) {
+            SaveFailedNotice()
         }
     }
 }
@@ -262,13 +283,6 @@ private fun SaveFailedNotice() {
     )
 }
 
-/** Keys the screens by text: some routes hash differently in each process, which would lose their saved state. */
-private fun screenKey(route: Route?): String? = route?.encode()
-
-/**
- * The list of settings and [page] beside it. Back on either leaves the settings; what the list does to the page goes
- * through [guard] first, so that a page with unsaved changes can ask.
- */
 @Composable
 private fun Panes(
     graph: AppGraph,
@@ -294,9 +308,7 @@ private fun Panes(
         page = {
             CompositionLocalProvider(LocalLeaveGuard provides guard) {
                 AnimatedContent(page, transitionSpec = { fade() }, contentKey = Route::encode) { shown ->
-                    screens.SaveableStateProvider(shown.encode()) {
-                        Page(graph, shown, Moves(moves.navigate, close, moves.editDashboard, moves.cardAdded, moves.ownCard))
-                    }
+                    screens.SaveableStateProvider(shown.encode()) { Page(graph, shown, moves.copy(back = close)) }
                 }
             }
         },
@@ -305,13 +317,15 @@ private fun Panes(
 
 private fun <S> AnimatedContentTransitionScope<S>.fade(): ContentTransform = (fadeIn(Motion.enter()) togetherWith fadeOut(Motion.exit())) using null
 
-/** What the settings layer shows: [route] on its own, or the list of settings with [beside] next to it. */
+/** Whether a screen is all the way over the dashboard: it has come in, and is not on its way out. */
+private fun Transition<*>.covers() = currentState != null && targetState != null
+
 private data class Shown(val route: Route, val beside: Route?) {
-    // The two panes stay one screen while the page beside the list changes.
     val key: String get() = if (beside != null) "panes" else route.encode()
 }
 
-private class Moves(
+/** Where a screen can go from where it shows. */
+private data class Moves(
     val navigate: (Route) -> Unit,
     val back: () -> Unit,
     val editDashboard: () -> Unit,
@@ -321,38 +335,29 @@ private class Moves(
 
 @Composable
 private fun Screen(graph: AppGraph, route: Route, moves: Moves) {
-    val navigate = moves.navigate
-    val back = moves.back
-    // Code reads better the wider it can be; every other screen keeps to a column.
-    if (route is Route.Editor) {
-        EditorScreen(graph, route.id, onBack = back)
-        return
-    }
-    ReadingColumn { Page(graph, route, moves) }
+    if (route is Route.Editor) Page(graph, route, moves) else ReadingColumn { Page(graph, route, moves) }
 }
 
 @Composable
 private fun Page(graph: AppGraph, route: Route, moves: Moves) {
-    val navigate = moves.navigate
-    val back = moves.back
     when (route) {
-        Route.Settings -> SettingsScreen(graph, onBack = back, onNavigate = navigate, onEditDashboard = moves.editDashboard)
-        Route.Backup -> BackupScreen(graph, onBack = back)
+        Route.Settings -> SettingsScreen(graph, onBack = moves.back, onNavigate = moves.navigate, onEditDashboard = moves.editDashboard)
+        Route.Backup -> BackupScreen(graph, onBack = moves.back)
         is Route.Blocks -> BlocksScreen(
             graph,
             route.kind,
-            onBack = back,
-            onOpen = { navigate(Route.Editor(it)) },
-            onAddCard = { navigate(Route.AddCard()) },
+            onBack = moves.back,
+            onOpen = { moves.navigate(Route.Editor(it)) },
+            onAddCard = { moves.navigate(Route.AddCard()) },
         )
-        is Route.AddCard -> AddCardScreen(graph, route.after, onBack = back, onAdded = moves.cardAdded, onOwn = moves.ownCard)
-        is Route.Editor -> Unit
-        Route.Connection -> ConnectionScreen(graph, onBack = back, onNavigate = navigate)
-        Route.Fonts -> FontsScreen(graph, onBack = back)
-        Route.Licences -> LicencesScreen(onBack = back)
-        is Route.Login -> LoginScreen(graph, route.url, onBack = back, onSignedIn = back)
+        is Route.AddCard -> AddCardScreen(graph, route.after, onBack = moves.back, onAdded = moves.cardAdded, onOwn = moves.ownCard)
+        is Route.Editor -> EditorScreen(graph, route.id, onBack = moves.back)
+        Route.Connection -> ConnectionScreen(graph, onBack = moves.back, onNavigate = moves.navigate)
+        Route.Fonts -> FontsScreen(graph, onBack = moves.back)
+        Route.Licences -> LicencesScreen(onBack = moves.back)
+        is Route.Login -> LoginScreen(graph, route.url, onBack = moves.back, onSignedIn = moves.back)
     }
 }
 
-// The page normally reports itself drawn sooner.
+private const val WELCOME = "welcome"
 private const val REVEAL_WAIT = 1_500L

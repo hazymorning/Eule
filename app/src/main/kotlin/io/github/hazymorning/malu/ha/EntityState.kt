@@ -33,32 +33,24 @@ data class EntityState(
 
     fun attribute(name: String): String? = (attributes[name] as? JsonPrimitive)?.contentOrNull
 
-    /**
-     * This entity as the phone may keep it for the next start: where a person, a tracker or a zone such as home is
-     * stays in memory, as do the address a phone's location is turned into, with all the phone tells along with it,
-     * and the token a camera's picture is read with. Only their values go; the names stay.
-     */
+    /** This entity as the phone may keep it for the next start: without whereabouts and tokens, names kept. */
     fun forStorage(): EntityState {
-        if (attributes.keys.none(::hidden)) return this
-        // Next to the address, the phone apps tell the place's phone number and website, or the zones the phone is in.
+        if (attributes.none { (name, value) -> hidden(name, value) }) return this
+        // Beside an address, the attributes may name the place in other ways, so only describing ones stay.
         val address = givesAddress()
-        fun kept(name: String) = !hidden(name) && (!address || name in DESCRIBING)
+        fun kept(name: String, value: JsonElement) = !hidden(name, value) && (!address || name in DESCRIBING)
         return copy(
             state = if (address) "" else state,
-            attributes = JsonObject(attributes.mapValues { (name, value) -> if (kept(name)) value else JsonNull }),
+            attributes = JsonObject(attributes.mapValues { (name, value) -> if (kept(name, value)) value else JsonNull }),
         )
     }
 
-    /**
-     * This entity as the stored catalog keeps it, for completion, the examples and the AI template: what it is, what it
-     * can do and the names of its other attributes, with no value and no time of change. A person, a tracker or a zone
-     * keeps no state, nor does a sensor whose state is not a number, as it may name the Wi-Fi a phone is on or a time;
-     * that Home Assistant has no state for an entity stays, as the examples leave such entities out.
-     */
+    /** This entity as the stored catalog keeps it: what it is and what it can do, values and times left out. */
     fun forCatalog(): EntityState = copy(
         state = when {
             state == UNAVAILABLE || state == UNKNOWN -> state
             domain in PLACES || givesAddress() -> ""
+            // A sensor's text may name the Wi-Fi a phone is on.
             domain == "sensor" && state.toDoubleOrNull() == null -> ""
             else -> state
         },
@@ -67,17 +59,14 @@ data class EntityState(
         lastUpdated = null,
     )
 
-    private fun hidden(name: String): Boolean =
-        spelled(name) in WHEREABOUTS || name == TOKEN || name == PICTURE && TOKEN in attributes
+    private fun hidden(name: String, value: JsonElement): Boolean =
+        spelled(name) in WHEREABOUTS || name == TOKEN ||
+            name in PICTURES && (value as? JsonPrimitive)?.contentOrNull?.contains("token=") == true
 
     /** A sensor with parts of an address, such as a phone's geocoded location, gives the whole address as its state. */
     private fun givesAddress(): Boolean = attributes.keys.any { spelled(it) in ADDRESS }
 }
 
-/**
- * Attributes that tell where someone is: coordinates, and the address a phone's location is turned into, by the names
- * the mobile apps give its parts.
- */
 private val WHEREABOUTS = setOf(
     "latitude", "longitude", "gps_accuracy", "altitude", "vertical_accuracy", "course", "speed", "location", "name",
     "address", "street", "city", "country", "locality", "sub_locality", "thoroughfare", "sub_thoroughfare", "premises",
@@ -85,18 +74,15 @@ private val WHEREABOUTS = setOf(
     "inland_water", "ocean",
 )
 
-/** The parts of a WHEREABOUTS address that nothing but an address has. */
 private val ADDRESS = setOf(
     "thoroughfare", "sub_thoroughfare", "premises", "postal_code", "sub_locality", "administrative_area",
     "sub_administrative_area", "iso_country_code", "areas_of_interest", "inland_water", "ocean",
 )
 
-/** Domains whose state says where someone is. */
 private val PLACES = setOf("person", "device_tracker", "zone")
 
-/** States that say nothing but that Home Assistant has no state for an entity; the examples leave such entities out. */
-private const val UNAVAILABLE = "unavailable"
-private const val UNKNOWN = "unknown"
+internal const val UNAVAILABLE = "unavailable"
+internal const val UNKNOWN = "unknown"
 
 /** What the stored catalog keeps of the attributes: what completion, the examples and the AI template read of them. */
 private val DESCRIBING = setOf(
@@ -104,9 +90,10 @@ private val DESCRIBING = setOf(
     "options", "source_list", "hvac_modes", "operation_list",
 )
 
-/** A camera's token for its picture, which the picture's address holds as well. */
 private const val TOKEN = "access_token"
-private const val PICTURE = "entity_picture"
+
+/** Pictures served through Home Assistant carry a token in their address. */
+private val PICTURES = setOf("entity_picture", "entity_picture_local")
 
 /** An attribute's name as the Android app writes it; the iOS app writes some with capitals and spaces. */
 private fun spelled(name: String) = name.lowercase().replace(' ', '_')
@@ -123,7 +110,7 @@ internal object CompactStates {
         val changed = timestamp(compact["lc"])
         return EntityState(
             entityId = id,
-            state = (compact["s"] as? JsonPrimitive)?.contentOrNull ?: "unknown",
+            state = (compact["s"] as? JsonPrimitive)?.contentOrNull ?: UNKNOWN,
             attributes = compact["a"] as? JsonObject ?: NoAttributes,
             lastChanged = changed,
             lastUpdated = timestamp(compact["lu"]) ?: changed,

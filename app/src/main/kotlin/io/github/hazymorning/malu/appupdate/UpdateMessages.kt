@@ -1,6 +1,5 @@
 package io.github.hazymorning.malu.appupdate
 
-import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
@@ -19,12 +18,7 @@ fun UpdateMessages(host: SnackbarHostState) {
     val message = pending.firstOrNull() ?: return
     LaunchedEffect(message, host) {
         val action = message.action
-        val result =
-            host.showSnackbar(
-                resources.getString(message.text, message.version),
-                actionLabel = action?.let { resources.getString(it.label) },
-                duration = if (action == null) SnackbarDuration.Short else SnackbarDuration.Long,
-            )
+        val result = host.showSnackbar(resources.getString(message.text, message.version), action?.let { resources.getString(it.label) })
         updates.seen(message)
         if (result == SnackbarResult.ActionPerformed) action?.run?.invoke()
     }

@@ -1,10 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The ground of the launcher icon and its shortcut, and the ink on it: aubergine and cream from the logo package. -->
     <color name="brand_aubergine">#FF3D2A36</color>
     <color name="brand_cream">#FFF6E2CF</color>
     <color name="canvas">#FFF7F5F1</color>
-    <!-- The page of the Malu style's dashboard, which the start screen gives way to. -->
     <color name="page">#FFF7F5F1</color>
     <string name="app_name" translatable="false">Malu</string>
 </resources>

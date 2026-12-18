@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The app allows plain http only for home-network hosts; user CAs cover self-signed home servers. -->
+<!-- Cleartext and user CAs for self-hosted servers; the app limits http to confirmed home networks. -->
 <network-security-config xmlns:tools="http://schemas.android.com/tools">
     <base-config
         cleartextTrafficPermitted="true"
@@ -11,16 +11,14 @@
                 tools:ignore="AcceptsUserCertificates" />
         </trust-anchors>
     </base-config>
-    <!-- Nabu Casa's addresses always carry a public certificate: no certificate the user added can stand in for it. -->
+    <!-- Nabu Casa always has a public certificate, so no certificate the user added may stand in for it. -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">ui.nabu.casa</domain>
         <trust-anchors>
             <certificates src="system" />
         </trust-anchors>
     </domain-config>
-    <!-- Updates read the release from api.github.com and download it from github.com, which sends them on to its file
-         host: release-assets.githubusercontent.com now, objects.githubusercontent.com before. Only the system's CAs
-         vouch for these, over https only: a certificate the user added for a home server has no say over updates. -->
+    <!-- Updates come from GitHub, over https and vouched for by the system's CAs only. -->
     <domain-config cleartextTrafficPermitted="false">
         <domain includeSubdomains="true">github.com</domain>
         <domain includeSubdomains="true">githubusercontent.com</domain>

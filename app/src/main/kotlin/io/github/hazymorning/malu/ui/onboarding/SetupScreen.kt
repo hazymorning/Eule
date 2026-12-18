@@ -18,7 +18,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -36,6 +35,7 @@ import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
 import io.github.hazymorning.malu.R
 import io.github.hazymorning.malu.Setup
@@ -45,69 +45,61 @@ import io.github.hazymorning.malu.design.Sizes
 import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ui.BandRow
 import io.github.hazymorning.malu.ui.QuietButton
+import io.github.hazymorning.malu.ui.Toaster
 import io.github.hazymorning.malu.ui.Toasts
+import io.github.hazymorning.malu.ui.rememberToaster
+import io.github.hazymorning.malu.ui.settings.failure
 import io.github.hazymorning.malu.ui.settings.installFonts
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import kotlinx.coroutines.launch
 
-/**
- * Asked once, after the first login: start with the ready Malu dashboard, with an empty one, or with a backup.
- * Everything can be made by hand, but nothing has to be. Once [interactive] is false, as while the screen fades out
- * after the start, it only shows what it showed last.
- */
+/** Asked once, after the first login: start with the ready Malu dashboard, with an empty one, or with a backup. */
 @Composable
-fun SetupScreen(graph: AppGraph, setup: Setup, interactive: Boolean = true) {
+fun SetupScreen(graph: AppGraph, setup: Setup) {
     val context = LocalContext.current
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val toasts = remember { SnackbarHostState() }
+    val toaster = rememberToaster()
     var importing by remember { mutableStateOf(false) }
+    // The screen fades out over the dashboard that the choice started and takes no other.
+    val chosen = graph.onboarding.setup.collectAsStateWithLifecycle().value == Setup.Done
     val pick = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri == null || importing) return@rememberLauncherForActivityResult
         importing = true
         scope.launch {
-            fun say(message: Int) {
-                scope.launch { toasts.showSnackbar(resources.getString(message)) }
-            }
-            try {
-                when (val imported = runCatching { Transfer.read(context, uri) }.getOrNull()) {
-                    null -> say(R.string.import_unknown)
-                    Imported.TooLarge -> say(R.string.import_too_large)
-                    is Imported.Everything -> when {
-                        imported.blocks.isEmpty() -> say(R.string.import_unknown)
-                        // The fonts come only with the blocks they belong to.
-                        graph.startWith(imported.blocks) -> installFonts(graph, imported)
-                    }
-                    is Imported.Single -> graph.startWith(listOf(imported.block))
+            val started = when (val imported = Transfer.read(context, uri)) {
+                is Imported.Everything -> graph.onboarding.startWith(imported.blocks, installFonts(graph.fonts, imported))
+                is Imported.Single -> graph.onboarding.startWith(listOf(imported.block))
+                else -> {
+                    toaster.say(resources.getString(imported.failure()))
+                    false
                 }
-            } finally {
-                importing = false
             }
+            // A started dashboard takes over the screen while this one fades, still busy.
+            if (!started) importing = false
         }
     }
     StartChoice(
         setup = setup,
-        onMalu = { if (interactive) graph.buildMaluDashboard() },
-        onEmpty = { if (interactive) graph.startEmpty() },
-        onImport = { if (interactive && !importing) pick.launch(arrayOf("*/*")) },
         importing = importing,
-        toasts = toasts,
+        chosen = chosen,
+        toaster = toaster,
+        onMalu = graph.onboarding::buildMaluDashboard,
+        onEmpty = graph.onboarding::startEmpty,
+        onImport = { pick.launch(arrayOf("*/*")) },
     )
 }
 
-/**
- * The choice itself, apart from what it does, so that each of its states can be looked at. While a file is [importing],
- * nothing else can be chosen.
- */
 @Composable
-fun StartChoice(
+private fun StartChoice(
     setup: Setup,
+    importing: Boolean,
+    chosen: Boolean,
+    toaster: Toaster,
     onMalu: () -> Unit,
     onEmpty: () -> Unit,
     onImport: () -> Unit,
-    importing: Boolean = false,
-    toasts: SnackbarHostState? = null,
 ) {
     val building = setup is Setup.Building
     Box(Modifier.fillMaxSize().testTag("setup")) {
@@ -123,19 +115,18 @@ fun StartChoice(
                     .padding(top = Spacing.top, bottom = Spacing.section),
             ) {
                 Column(verticalArrangement = Arrangement.spacedBy(Spacing.section)) { Question(setup, importing, onMalu, onEmpty) }
-                // The import waits at the bottom where there is room, and follows the choice where there is not.
                 Spacer(Modifier.weight(1f))
                 Spacer(Modifier.size(Spacing.section))
                 QuietButton(
                     stringResource(R.string.import_backup_title),
                     onClick = onImport,
-                    enabled = !building,
+                    enabled = !building && !chosen,
                     busy = importing,
                     modifier = Modifier.align(Alignment.CenterHorizontally).testTag("start-import"),
                 )
             }
         }
-        if (toasts != null) Toasts(toasts, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        Toasts(toaster, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
     }
 }
 

@@ -2,6 +2,8 @@ package io.github.hazymorning.malu.appupdate
 
 import androidx.annotation.StringRes
 import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.ha.HaJson
+import io.github.hazymorning.malu.ha.text
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -15,7 +17,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.Json
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -31,10 +32,8 @@ sealed interface UpdateState {
 
     data object Newest : UpdateState
 
-    /** [size] is 0 when GitHub does not say. */
     data class Available(val version: String, val url: String, val size: Long = 0) : UpdateState
 
-    /** [progress] runs from 0 to 1. */
     data class Downloading(val update: Available, val progress: Float) : UpdateState
 
     data object Failed : UpdateState
@@ -44,17 +43,13 @@ class UpdateMessage(@StringRes val text: Int, val version: String, val action: U
 
 class UpdateAction(@StringRes val label: Int, val run: () -> Unit)
 
-/**
- * Never in the background: only when asked in the settings, and once at the app's start if turned on. The client is
- * built on first use, as the app's others are, so that it costs the start nothing.
- */
+/** Never in the background: only when asked in the settings, and once at the app's start if turned on. */
 class UpdateController(
     private val http: Lazy<OkHttpClient>,
     private val current: String,
     private val scope: CoroutineScope,
     private val folder: File,
-    private val isOurs: (File) -> Boolean,
-    private val isUpgrade: (File) -> Boolean,
+    private val refusal: (File) -> Int?,
     private val installApk: (File, String) -> Unit,
 ) {
     private val _state = MutableStateFlow<UpdateState>(UpdateState.Unknown)
@@ -76,11 +71,11 @@ class UpdateController(
 
     fun seen(message: UpdateMessage) = _messages.update { it - message }
 
-    fun checkAtStart(enabled: suspend () -> Boolean) {
+    fun checkAtStart(enabled: Boolean) {
         if (!checkedAtStart.compareAndSet(false, true)) return
         scope.launch {
             withContext(Dispatchers.IO) { folder.deleteRecursively() }
-            if (!enabled()) return@launch
+            if (!enabled) return@launch
             val found = fetchLatest()
             if (found is UpdateState.Available) {
                 show(
@@ -130,7 +125,6 @@ class UpdateController(
         }
     }
 
-    /** Android blocks activity starts from the background. */
     fun confirm(version: String, open: () -> Boolean) {
         scope.launch {
             inFront.first { it }
@@ -144,14 +138,6 @@ class UpdateController(
     }
 
     private fun retry(update: UpdateState.Available) = UpdateAction(R.string.update_try_again) { install(update) }
-
-    /** What keeps [apk] from replacing this app, as the message that says so; null where nothing does. */
-    @StringRes
-    private fun refusal(apk: File): Int? = when {
-        !isOurs(apk) -> R.string.update_not_ours
-        !isUpgrade(apk) -> R.string.update_not_newer
-        else -> null
-    }
 
     private fun show(@StringRes text: Int, version: String, action: UpdateAction? = null) = synchronized(this) {
         if (inFront.value) _messages.update { (it + UpdateMessage(text, version, action)).takeLast(MAX_MESSAGES) }
@@ -204,7 +190,6 @@ class UpdateController(
 
     private suspend fun fetchLatest(): UpdateState {
         _state.value = UpdateState.Checking
-        // This may run at every start: whatever GitHub answers, or however it fails, must not take the app down.
         val found =
             try {
                 latest()
@@ -221,7 +206,7 @@ class UpdateController(
         val request = Request.Builder().url(LATEST).header("Accept", "application/vnd.github+json").build()
         http.value.newCall(request).execute().use { response ->
             if (!response.isSuccessful) throw IOException("GitHub answered ${response.code}")
-            val release = json.decodeFromString(Release.serializer(), text(response.body))
+            val release = HaJson.decodeFromString(Release.serializer(), response.body.text(MAX_RELEASE_BYTES))
             val version = release.tag.removePrefix("v")
             val apk = release.assets.firstOrNull { it.name.endsWith(".apk") }
             if (apk != null && isNewer(version, current)) {
@@ -241,10 +226,8 @@ class UpdateController(
     private companion object {
         const val LATEST = "https://api.github.com/repos/hazymorning/Malu/releases/latest"
 
-        // GitHub redirects these to its file host.
         val RELEASE_PATH = listOf("hazymorning", "Malu", "releases", "download")
 
-        // Compares parsed segments, so "../" cannot escape the prefix.
         fun isRelease(url: String): Boolean {
             val parsed = url.toHttpUrlOrNull() ?: return false
             return parsed.isHttps &&
@@ -252,21 +235,11 @@ class UpdateController(
                 parsed.pathSegments.take(RELEASE_PATH.size) == RELEASE_PATH
         }
 
-        // A release takes a few kilobytes; a longer answer is not read on, so that it cannot use up the memory.
-        fun text(body: ResponseBody): String {
-            val source = body.source()
-            if (body.contentLength() > MAX_RELEASE_BYTES || source.request(MAX_RELEASE_BYTES + 1)) {
-                throw IOException("Longer than any release")
-            }
-            return source.readUtf8()
-        }
-
         const val MAX_RELEASE_BYTES = 1024L * 1024
         const val MAX_BYTES = 64L * 1024 * 1024
         const val BUFFER_BYTES = 64 * 1024
         const val PROGRESS_STEP = 0.02f
         const val MAX_MESSAGES = 4
-        val json = Json { ignoreUnknownKeys = true }
     }
 }
 

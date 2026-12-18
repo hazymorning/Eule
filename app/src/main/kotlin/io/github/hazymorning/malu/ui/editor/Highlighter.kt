@@ -1,25 +1,25 @@
 package io.github.hazymorning.malu.ui.editor
 
-import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextDecoration
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.ui.theme.Palette
+import kotlin.math.min
 
 enum class Token { TAG, ATTRIBUTE, STRING, NUMBER, COMMENT, PLACEHOLDER, KEYWORD }
 
 data class Span(val start: Int, val end: Int, val token: Token)
 
-/** Colors HTML, CSS and JavaScript with a single pass each; good enough for the small files of a dashboard. */
+class Highlighted(val text: String, val spans: List<Span>)
+
 object Highlighter {
-    /** Marks whole placeholders; the editor draws their tone itself, as a span background would hide the selection. */
-    const val PLACEHOLDER_BACKGROUND = "placeholder"
+    private val rawTextElement = Regex("""<(style|script)(?=[\s/>])""", RegexOption.IGNORE_CASE)
 
-    // Longer drafts stay plain: a text field lays out and draws every span again on each key and cursor blink.
-    const val LIMIT = 10_000
-
-    private val styleOrScript = Regex("""<(style|script)\b[^>]*>""", RegexOption.IGNORE_CASE)
+    /** The at-rules whose block holds rules where they stand among rules; every other block holds declarations. */
+    private val ruleAtRules = setOf("media", "supports", "container", "layer", "scope", "starting-style", "keyframes")
 
     private val jsKeywords = setOf(
         "async", "await", "break", "case", "catch", "class", "const", "continue", "default", "delete", "do", "else",
@@ -28,40 +28,49 @@ object Highlighter {
         "void", "while", "yield",
     )
 
-    fun spans(kind: BlockKind, text: String): List<Span> = if (text.length > LIMIT) emptyList() else when (kind) {
+    fun spans(kind: BlockKind, text: String): List<Span> = when (kind) {
         BlockKind.MODULE -> html(text)
         BlockKind.STYLE -> css(text, 0, text.length)
         BlockKind.SCRIPT -> js(text, 0, text.length)
     }
 
-    fun annotate(text: String, spans: List<Span>, problems: List<Diagnostic>, palette: Palette): AnnotatedString {
-        val builder = AnnotatedString.Builder(text)
-        for (span in spans) {
-            val start = span.start.coerceIn(0, text.length)
-            val end = span.end.coerceIn(0, text.length)
-            val style = when (span.token) {
-                // Heavier than the text, so that they stand out where they share its color.
-                Token.TAG, Token.KEYWORD -> SpanStyle(color = palette.codeTag, fontWeight = FontWeight.SemiBold)
-                Token.ATTRIBUTE -> SpanStyle(color = palette.codeAttribute)
-                Token.STRING -> SpanStyle(color = palette.codeString)
-                Token.NUMBER -> SpanStyle(color = palette.codeNumber)
-                Token.COMMENT -> SpanStyle(color = palette.codeComment)
-                Token.PLACEHOLDER -> SpanStyle(color = palette.codePlaceholder)
-            }
-            builder.addStyle(style, start, end)
-            // An unfinished placeholder runs on to the end or the next one's close; its tone would cover all between.
-            if (span.token == Token.PLACEHOLDER && whole(text, start, end)) {
-                builder.addStringAnnotation(PLACEHOLDER_BACKGROUND, "", start, end)
+    /**
+     * Hands [add] the styles of [text] in the order they apply: ink for all of it, then the tokens of [highlighted] and
+     * the problems of [checked], both laid from the text they were found in onto this one.
+     */
+    fun styles(text: CharSequence, highlighted: Highlighted?, checked: Checked, palette: Palette, add: (SpanStyle, Int, Int) -> Unit) {
+        // The ink comes first and covers everything: the text field folds every later range into it, which keeps thousands of styles linear.
+        add(SpanStyle(color = palette.ink), 0, text.length)
+        if (highlighted != null) {
+            val shift = Shift(highlighted.text, text)
+            for (span in highlighted.spans) {
+                val range = shift.map(span.start, span.end)?.takeUnless { it.collapsed } ?: continue
+                val style = when (span.token) {
+                    Token.TAG, Token.KEYWORD -> SpanStyle(fontWeight = FontWeight.SemiBold)
+                    Token.ATTRIBUTE -> SpanStyle(color = palette.codeAttribute)
+                    Token.STRING -> SpanStyle(color = palette.codeString)
+                    Token.NUMBER -> SpanStyle(color = palette.codeNumber)
+                    Token.COMMENT -> SpanStyle(color = palette.codeComment)
+                    Token.PLACEHOLDER -> SpanStyle(color = palette.ink, background = if (whole(text, range)) palette.accentSoft else Color.Unspecified)
+                }
+                add(style, range.start, range.end)
             }
         }
-        for (problem in problems) {
-            val start = problem.start.coerceIn(0, text.length)
-            val end = problem.end.coerceIn(start, text.length).let { if (it == start && start < text.length) start + 1 else it }
-            if (end <= start) continue
+        val shift = Shift(checked.text, text)
+        for (problem in checked.problems) {
+            val range = problem.range?.let { shift.map(it.start, it.end) } ?: continue
+            // A problem without length, such as a missing value, underlines the character after it.
+            val end = if (range.collapsed) range.end + 1 else range.end
+            if (end > text.length) continue
             val color = if (problem.severity == Severity.ERROR) palette.danger else palette.warning
-            builder.addStyle(SpanStyle(textDecoration = TextDecoration.Underline, color = color), start, end)
+            add(SpanStyle(textDecoration = TextDecoration.Underline, color = color), range.start, end)
         }
-        return builder.toAnnotatedString()
+    }
+
+    /** A placeholder lies on its tone once it is closed and holds no brace; `ha` in a script always does. */
+    private fun whole(text: CharSequence, range: TextRange): Boolean {
+        if (!text.startsWith("{{", range.start)) return true
+        return range.length >= 4 && text.startsWith("}}", range.end - 2) && (range.start + 2 until range.end - 2).none { text[it] in "{}" }
     }
 
     private fun html(text: String): List<Span> {
@@ -76,19 +85,22 @@ object Highlighter {
                 }
                 text.startsWith("{{", i) -> i = placeholder(text, i, spans)
                 text[i] == '<' && i + 1 < text.length && (text[i + 1].isLetter() || text[i + 1] == '/') -> {
+                    val raw = rawTextElement.matchAt(text, i)?.groupValues?.get(1)?.lowercase()
                     i = tag(text, i, spans)
+                    if (raw != null) i = rawText(text, raw, i, spans)
                 }
                 else -> i++
             }
         }
-        styleOrScript.findAll(text).forEach { open ->
-            val name = open.groupValues[1].lowercase()
-            val start = open.range.last + 1
-            val close = text.indexOf("</$name", start, ignoreCase = true).let { if (it < 0) text.length else it }
-            spans.removeAll { it.start >= start && it.end <= close && it.token != Token.PLACEHOLDER }
-            spans += if (name == "style") css(text, start, close) else js(text, start, close)
-        }
         return spans
+    }
+
+    /** The text of a style or script element runs from [from] to its end tag and is code, not markup. */
+    private fun rawText(text: String, name: String, from: Int, spans: MutableList<Span>): Int {
+        val end = text.indexOf("</$name", from, ignoreCase = true).let { if (it < 0) text.length else it }
+        placeholders(text, from, end, spans)
+        spans += if (name == "style") css(text, from, end) else js(text, from, end)
+        return end
     }
 
     private fun tag(text: String, from: Int, spans: MutableList<Span>): Int {
@@ -110,12 +122,7 @@ object Highlighter {
                 c == '"' || c == '\'' -> {
                     val end = text.indexOf(c, i + 1).let { if (it < 0) text.length else it + 1 }
                     spans += Span(i, end, Token.STRING)
-                    var j = i
-                    while (j < end) {
-                        val open = text.indexOf("{{", j)
-                        if (open < 0 || open >= end) break
-                        j = placeholder(text, open, spans, end)
-                    }
+                    placeholders(text, i, end, spans)
                     i = end
                 }
                 c == '{' && text.startsWith("{{", i) -> i = placeholder(text, i, spans)
@@ -134,12 +141,6 @@ object Highlighter {
         return i
     }
 
-    /** Whether a placeholder is whole: a word such as `ha`, or `{{ }}` with no brace inside, as the page reads it. */
-    private fun whole(text: String, start: Int, end: Int): Boolean {
-        if (!text.startsWith("{{", start)) return true
-        return end - start >= 4 && text.startsWith("}}", end - 2) && (start + 2 until end - 2).none { text[it] in "{}" }
-    }
-
     private fun placeholder(text: String, from: Int, spans: MutableList<Span>, limit: Int = text.length): Int {
         val close = text.indexOf("}}", from + 2)
         val end = if (close < 0 || close >= limit) limit else close + 2
@@ -147,40 +148,54 @@ object Highlighter {
         return end
     }
 
+    private fun placeholders(text: String, from: Int, to: Int, spans: MutableList<Span>) {
+        var i = from
+        while (true) {
+            val open = text.indexOf("{{", i)
+            if (open < 0 || open >= to) return
+            i = placeholder(text, open, spans, to)
+        }
+    }
+
     private fun css(text: String, from: Int, to: Int): List<Span> {
         val spans = mutableListOf<Span>()
+        val holdsRules = ArrayDeque<Boolean>()
+        var atRule: String? = null
         var i = from
-        var depth = 0
         while (i < to) {
+            val quote = Syntax.quoteAt(text, i, script = false, from, to)
+            if (quote != null) {
+                spans += quote.span(i)
+                i = quote.end
+                continue
+            }
             val c = text[i]
+            val declarations = holdsRules.lastOrNull() == false
             when {
-                text.startsWith("/*", i) -> {
-                    val end = text.indexOf("*/", i + 2).let { if (it < 0 || it >= to) to else it + 2 }
-                    spans += Span(i, end, Token.COMMENT)
-                    i = end
+                c == '{' -> {
+                    holdsRules.addLast(!declarations && atRule in ruleAtRules)
+                    atRule = null
+                    i++
                 }
-                c == '"' || c == '\'' -> {
-                    val end = text.indexOf(c, i + 1).let { if (it < 0 || it >= to) to else it + 1 }
-                    spans += Span(i, end, Token.STRING)
-                    i = end
-                }
-                c == '{' || c == '}' -> {
-                    depth += if (c == '{') 1 else -1
+                c == '}' || c == ';' -> {
+                    if (c == '}') holdsRules.removeLastOrNull()
+                    atRule = null
                     i++
                 }
                 c == '@' -> {
                     val start = i
                     i++
                     while (i < to && (text[i].isLetter() || text[i] == '-')) i++
+                    atRule = text.substring(start + 1, i).lowercase()
                     spans += Span(start, i, Token.KEYWORD)
                 }
-                c == '#' && depth > 0 -> {
+                c == '#' && declarations -> {
                     val start = i
                     i++
                     while (i < to && text[i].isLetterOrDigit()) i++
                     spans += Span(start, i, Token.NUMBER)
                 }
-                c.isDigit() || (c == '.' && i + 1 < to && text[i + 1].isDigit() && depth > 0) -> {
+                c.isDigit() || (c == '.' && i + 1 < to && text[i + 1].isDigit() && declarations) -> {
                     val start = i
                     while (i < to && (text[i].isLetterOrDigit() || text[i] == '.' || text[i] == '%')) i++
                     spans += Span(start, i, Token.NUMBER)
@@ -190,8 +205,11 @@ object Highlighter {
                     while (i < to && (text[i].isLetterOrDigit() || text[i] == '-' || text[i] == '_')) i++
                     var j = i
                     while (j < to && text[j] == ' ') j++
-                    val property = depth > 0 && j < to && text[j] == ':'
-                    if (property) spans += Span(start, i, Token.ATTRIBUTE) else if (depth == 0) spans += Span(start, i, Token.TAG)
+                    when {
+                        atRule != null -> Unit
+                        !declarations -> spans += Span(start, i, Token.TAG)
+                        j < to && text[j] == ':' -> spans += Span(start, i, Token.ATTRIBUTE)
+                    }
                 }
                 else -> i++
             }
@@ -203,34 +221,14 @@ object Highlighter {
         val spans = mutableListOf<Span>()
         var i = from
         while (i < to) {
+            val quote = Syntax.quoteAt(text, i, script = true, from, to)
+            if (quote != null) {
+                spans += quote.span(i)
+                i = quote.end
+                continue
+            }
             val c = text[i]
             when {
-                text.startsWith("//", i) -> {
-                    val end = text.indexOf('\n', i).let { if (it < 0 || it > to) to else it }
-                    spans += Span(i, end, Token.COMMENT)
-                    i = end
-                }
-                text.startsWith("/*", i) -> {
-                    val end = text.indexOf("*/", i + 2).let { if (it < 0 || it >= to) to else it + 2 }
-                    spans += Span(i, end, Token.COMMENT)
-                    i = end
-                }
-                c == '"' || c == '\'' || c == '`' -> {
-                    var j = i + 1
-                    while (j < to && text[j] != c) {
-                        if (text[j] == '\\') j++
-                        if (c != '`' && j < to && text[j] == '\n') break
-                        j++
-                    }
-                    val end = (j + 1).coerceAtMost(to)
-                    spans += Span(i, end, Token.STRING)
-                    i = end
-                }
-                c == '/' && JsSyntax.regexAt(text, i, from) -> {
-                    val end = JsSyntax.regexEnd(text, i, to)
-                    spans += Span(i, end, Token.STRING)
-                    i = end
-                }
                 c.isDigit() -> {
                     val start = i
                     while (i < to && (text[i].isLetterOrDigit() || text[i] == '.' || text[i] == '_')) i++
@@ -247,5 +245,41 @@ object Highlighter {
             }
         }
         return spans
+    }
+
+    private fun Quote.span(start: Int) = Span(start, end, if (kind == Quote.Kind.STRING) Token.STRING else Token.COMMENT)
+}
+
+/** Lays ranges found in [before] onto [after], across the one stretch in which the two differ. */
+internal class Shift(before: CharSequence, after: CharSequence) {
+    private val head: Int
+    private val changedEnd: Int
+    private val insertedEnd: Int
+    private val delta = after.length - before.length
+
+    init {
+        val shorter = min(before.length, after.length)
+        var same = 0
+        while (same < shorter && before[same] == after[same]) same++
+        var tail = 0
+        while (tail < shorter - same && before[before.length - 1 - tail] == after[after.length - 1 - tail]) tail++
+        head = same
+        changedEnd = before.length - tail
+        insertedEnd = after.length - tail
+    }
+
+    /** Where [start] to [end] of `before` lies in `after`, or null once the edit took all of it. */
+    fun map(start: Int, end: Int): TextRange? {
+        val from = when {
+            start >= changedEnd -> start + delta
+            start <= head -> start
+            else -> insertedEnd
+        }
+        val to = when {
+            end <= head -> end
+            end >= changedEnd -> end + delta
+            else -> head
+        }
+        return if (from < to || (from == to && start == end)) TextRange(from, to) else null
     }
 }

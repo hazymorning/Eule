@@ -31,7 +31,6 @@ class HomeReadsTest {
 
     @Test
     fun aLongPastOfNumbersKeepsItsHighsLowsAndGaps() {
-        // Every two seconds for a day, with one spike, one dip and one gap.
         val states = List(43_200) { i ->
             val word = when (i) {
                 20_000 -> "990.5"
@@ -57,7 +56,6 @@ class HomeReadsTest {
 
     @Test
     fun aLongPastOfNumbersThatOftenDropOutStaysWithinTheMost() {
-        // Every ten seconds for a week, unavailable every other time, with one spike, one dip and a six-hour outage.
         val states = List(60_480) { i ->
             val word = when {
                 i == 20_000 -> "990.5"
@@ -82,7 +80,6 @@ class HomeReadsTest {
 
     @Test
     fun aLongPastOfNumbersKeepsEveryGapEdgeThatFits() {
-        // 375 short drop-outs make 750 gap edges, the most that can all stay in a past thinned to 1500 states.
         val dropOuts = (0 until 375).map { 3_001 + it * 2 }.toSet()
         val states = List(6_048) { i ->
             state(if (i in dropOuts) "unavailable" else (20 + 5 * sin(i / 300.0)).toString(), 1_700_000_000.0 + i * 100)
@@ -106,7 +103,6 @@ class HomeReadsTest {
 
     @Test
     fun aPastOfWordsThatChangedTooOftenKeepsEachBurstAndTheCalmBetween() {
-        // A week in which a motion sensor flickers thirty times at the start of every hour and then stays off.
         val start = 1_700_000_000.0
         val states = List(168 * 30) { i -> state(if (i % 2 == 0) "on" else "off", start + i / 30 * 3600 + i % 30 * 2) }
         val kept = thinned("binary_sensor.motion", states)
@@ -120,5 +116,60 @@ class HomeReadsTest {
             assertTrue(past.any { (at, word) -> word == "on" && at >= from && at < from + 60 })
             assertEquals("off", past.last { it.first <= from + 1800 }.second)
         }
+    }
+
+    @Test
+    fun aLongPastOfNumbersComesFromTheStatisticsAsMeansAndMeterReadings() {
+        val statistics = HaJson.parseToJsonElement(
+            """
+            {"sensor.kitchen":[{"start":1700000000000,"end":1700000300000,"mean":21.25},{"start":1700000300000,"end":1700000600000,"mean":null}],
+             "sensor.energy":[{"start":1700000000000,"end":1700003600000,"state":1520.5}],
+             "sensor.words":[]}
+            """,
+        ).jsonObject
+        fun mean(value: Double) = buildJsonObject {
+            put("s", value)
+            put("lu", 1_700_000_000.0)
+        }
+        assertEquals(
+            mapOf("sensor.kitchen" to JsonArray(listOf(mean(21.25))), "sensor.energy" to JsonArray(listOf(mean(1520.5)))),
+            HomeReads.statesOf(statistics),
+        )
+        assertEquals(emptyMap<String, JsonArray>(), HomeReads.statesOf(null))
+    }
+
+    @Test
+    fun anAttributesPastHoldsEachOfItsChangesInPlaceOfTheState() {
+        fun heater(mode: String, action: String?, temperature: Double, at: Double, changed: Double? = null) = buildJsonObject {
+            put("s", mode)
+            put("a", buildJsonObject {
+                if (action != null) put("hvac_action", action)
+                put("current_temperature", temperature)
+            })
+            put("lu", at)
+            if (changed != null) put("lc", changed)
+        }
+        val answer = past(
+            "climate.bath",
+            listOf(
+                heater("heat", "idle", 19.5, 1.0),
+                heater("heat", "idle", 19.7, 2.0),
+                heater("heat", "heating", 19.7, 3.0),
+                buildJsonObject {
+                    put("s", "unavailable")
+                    put("a", buildJsonObject {})
+                    put("lu", 4.0)
+                },
+                heater("heat", "heating", 19.6, 5.0, changed = 4.5),
+                heater("off", null, 19.6, 6.0),
+            ),
+        )
+        val actions = HomeReads.pastOf("hvac_action", answer) as JsonObject
+        assertEquals(
+            past("climate.bath", listOf(state("idle", 1.0), state("heating", 3.0), state("unavailable", 4.0), state("heating", 5.0), state("unknown", 6.0))),
+            actions,
+        )
+        val temperatures = (HomeReads.pastOf("current_temperature", answer) as JsonObject)["climate.bath"] as JsonArray
+        assertEquals(listOf("19.5", "19.7", "unavailable", "19.6"), temperatures.map { it.jsonObject.getValue("s").jsonPrimitive.content })
     }
 }

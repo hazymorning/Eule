@@ -4,9 +4,13 @@ import io.github.hazymorning.malu.content.MaluStyle
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
 import io.github.hazymorning.malu.data.LegacyData
+import io.github.hazymorning.malu.data.Library
 import io.github.hazymorning.malu.data.Server
 import io.github.hazymorning.malu.ha.HaJson
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Rule
 import org.junit.Test
@@ -51,68 +55,69 @@ class FormerNameTest {
     fun entitiesAndOtherWordsStayAsTheyAre() {
         val text = "sensor.${old}_room light.${old}oral ${old}y \"${old}\" ${title}oral"
         assertSame(text, FormerName.rename(text))
-        assertSame(MaluStyle.STYLESHEET, FormerName.rename(MaluStyle.STYLESHEET))
+        for (part in MaluStyle.Part.entries) assertSame(part.content, FormerName.rename(part.content))
+    }
+
+    private fun write(file: File, text: String): File = file.apply {
+        parentFile?.mkdirs()
+        writeText(text)
     }
 
     @Test
-    fun theHomeNetworksFromBeforeTheRenameAreForgottenAndNothingElse() {
-        // server.json as the app kept it before the rename, with networks it took for home by itself.
-        val kept = """
-            {"url":"http://192.168.1.20:8123/","internalUrl":"http://192.168.1.20:8123/","externalUrl":"https://ha.example.org/",
-            "name":"Home","lastUrl":"http://192.168.1.20:8123/","homeNetworks":["a","b"],"addressesSet":true}
-        """.trimIndent()
-        val before = HaJson.decodeFromString(Server.serializer(), kept)
-        val after = HaJson.decodeFromString(Server.serializer(), HaJson.encodeToString(Server.serializer(), FormerName.withoutHomes(before)))
-        assertEquals(emptyList<String>(), after.homeNetworks)
-        assertEquals(before.url, after.url)
-        assertEquals(before.internalUrl, after.internalUrl)
-        assertEquals(before.externalUrl, after.externalUrl)
-        assertEquals(before.lastUrl, after.lastUrl)
-        assertEquals(before.name, after.name)
-        assertEquals(before.addressesSet, after.addressesSet)
+    fun anInstallUnderTheFormerNameMovesInWithTheNewNames() {
+        val files = folder.newFolder("files")
+        val noBackup = folder.newFolder("no_backup")
+        val cache = folder.newFolder("cache")
+        val block = Block(id = "b", kind = BlockKind.STYLE, name = "$title style", content = "a { color: var(--$old-ink) }")
+        write(File(files, "${old}2/library.json"), HaJson.encodeToString(Library.serializer(), Library(listOf(block))))
+        write(File(files, "${old}2/fonts/f.woff2"), "font")
+        val server = Server(url = "http://192.168.1.20:8123/", name = "Home", lastUrl = "http://192.168.1.20:8123/", homeNetworks = listOf("a"))
+        write(File(noBackup, "${old}2/server.json"), HaJson.encodeToString(Server.serializer(), server))
+        write(File(noBackup, "${old}2/drafts.json"), """{"b":"a { color: var(--$old-ink) }"}""")
+        for (name in listOf("login.bin", "states.json", "catalog.json", "settings.json")) write(File(noBackup, "${old}2/$name"), "{}")
+        write(File(cache, "${old}2-http/journal"), "")
+
+        FormerName.moveIn(files, noBackup, cache)
+
+        val shared = File(files, LegacyData.OWN)
+        val local = File(noBackup, LegacyData.OWN)
+        assertEquals(listOf(FormerName.rename(block)), HaJson.decodeFromString(Library.serializer(), File(shared, "library.json").readText()).blocks)
+        assertEquals("font", File(shared, "fonts/f.woff2").readText())
+        assertEquals(server.copy(homeNetworks = emptyList()), HaJson.decodeFromString(Server.serializer(), File(local, "server.json").readText()))
+        val drafts = HaJson.decodeFromString(MapSerializer(String.serializer(), String.serializer()), File(local, "drafts.json").readText())
+        assertEquals(mapOf("b" to "a { color: var(--malu-ink) }"), drafts)
+        assertEquals(listOf("drafts.json", "server.json", "settings.json"), local.list()?.sorted())
+        assertFalse(File(files, "${old}2").exists())
+        assertFalse(File(noBackup, "${old}2").exists())
+        assertFalse(File(cache, "${old}2-http").exists())
     }
 
     @Test
-    fun aServerWithoutHomeNetworksStaysAsItIs() {
-        val server = Server(url = "https://ha.example.org/", lastUrl = "https://ha.example.org/")
-        assertSame(server, FormerName.withoutHomes(server))
+    fun anInstallWithoutTheFormerFoldersKeepsEveryHomeConfirmedOnIt() {
+        val files = folder.newFolder("files")
+        val noBackup = folder.newFolder("no_backup")
+        val server = Server(url = "http://192.168.1.20:8123/", homeNetworks = listOf("c"))
+        val stored = write(File(noBackup, "${LegacyData.OWN}/server.json"), HaJson.encodeToString(Server.serializer(), server))
+        FormerName.moveIn(files, noBackup, folder.newFolder("cache"))
+        assertEquals(server, HaJson.decodeFromString(Server.serializer(), stored.readText()))
     }
 
     @Test
-    fun theHomeNetworksAreForgottenOnceAlsoWhereTheFoldersMovedBefore() {
-        // No folder of before the rename: a release after it moved them, with homes it took for itself.
-        val local = folder.newFolder(LegacyData.OWN)
-        var stored: Server? = Server(url = "http://192.168.1.20:8123/", lastUrl = "http://192.168.1.20:8123/", homeNetworks = listOf("a", "b"))
-        fun start() = FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
-        start()
-        assertEquals(emptyList<String>(), stored?.homeNetworks)
-        assertEquals("http://192.168.1.20:8123/", stored?.lastUrl)
-        // The home the user confirms then stays.
-        stored = stored?.withHomeNetwork("c")
-        start()
-        assertEquals(listOf("c"), stored?.homeNetworks)
-    }
+    fun theFilesUnderTheCurrentNameStayAsTheyAreBesideAFormerInstall() {
+        val files = folder.newFolder("files")
+        val noBackup = folder.newFolder("no_backup")
+        val block = Block(id = "b", kind = BlockKind.STYLE, name = "Lemon $title", content = "a { color: var(--$old-ink) }")
+        val library = write(File(files, "${LegacyData.OWN}/library.json"), HaJson.encodeToString(Library.serializer(), Library(listOf(block))))
+        val login = write(File(noBackup, "${LegacyData.OWN}/login.bin"), "login")
+        write(File(files, "${old}2/library.json"), HaJson.encodeToString(Library.serializer(), Library()))
+        write(File(noBackup, "${old}2/login.bin"), "former login")
 
-    @Test
-    fun homesThatCouldNotBeForgottenAreForgottenAtTheNextStart() {
-        val local = folder.newFolder(LegacyData.OWN)
-        var stored: Server? = Server(url = "http://192.168.1.20:8123/", homeNetworks = listOf("a"))
-        FormerName.forgetHomesOnce(local, { stored }, { false })
-        assertEquals(listOf("a"), stored?.homeNetworks)
-        FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
-        assertEquals(emptyList<String>(), stored?.homeNetworks)
-    }
+        FormerName.moveIn(files, noBackup, folder.newFolder("cache"))
 
-    @Test
-    fun aNewInstallKeepsEveryHomeConfirmedOnIt() {
-        // At the first start of a new install the folder is not there yet.
-        val local = File(folder.root, LegacyData.OWN)
-        var stored: Server? = null
-        fun start() = FormerName.forgetHomesOnce(local, { stored }, { stored = it; true })
-        start()
-        stored = Server(url = "http://192.168.1.20:8123/", homeNetworks = listOf("c"))
-        start()
-        assertEquals(listOf("c"), stored?.homeNetworks)
+        assertEquals(listOf(block), HaJson.decodeFromString(Library.serializer(), library.readText()).blocks)
+        assertEquals("login", login.readText())
+        assertFalse(File(files, "${old}2").exists())
+        assertFalse(File(noBackup, "${old}2").exists())
     }
 
     @Test

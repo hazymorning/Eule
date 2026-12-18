@@ -1,0 +1,173 @@
+/*
+ * Malu style: basics. The colors, the type, the spacing, the corners and the shadows of the default dashboard: the
+ * place to change how it looks.
+ */
+
+/* Cabin © The Cabin Project Authors, under the SIL Open Font License 1.1. */
+@font-face {
+  font-family: Cabin;
+  font-weight: 400 700;
+  src: url("/_malu/cabin.woff2") format("woff2");
+}
+
+:root {
+  --page: #F7F5F1;
+  --ink: #1F1D1A;
+  --ink-muted: #66615A;
+  --accent: #94701F;
+  --on: #FFFFFF;
+  --off: #EFEAE2;
+  /* The surface of the mini player */
+  --float: #FFFFFF;
+  --ink-muted-float: var(--ink-muted);
+  /* Check circles; in dark mode a step above --on, also for lit keys */
+  --raised: #FFFFFF;
+  --lamp: var(--accent);
+  --media: #47433D;
+  /* Text and glyphs on a --media or tint fill */
+  --on-media: #FFFFFF;
+  --air: #4B7B96;
+  --heat: #A5563F;
+  --life: #5E7E54;
+  --menu: #ECE7DE;
+  --avatar: #E4DCCD;
+  --avatar-figure: #9C8C72;
+  --track: rgb(31 29 26 / .1);
+  --scrim: rgb(31 29 26 / .32);
+  /* A key's face: --key, --key-deep on a tile that is off, --lit while pressed or open */
+  --key: var(--off);
+  --key-deep: color-mix(in srgb, var(--ink) 6%, var(--off));
+  --lit: var(--on);
+  /* A paused mini player */
+  --tray: var(--menu);
+  /* Small menus that open over everything */
+  --popup: color-mix(in srgb, var(--ink) 4%, var(--menu));
+  --popup-chosen: var(--on);
+  --popup-well: color-mix(in srgb, var(--ink) 10%, var(--menu));
+  --shadow-on: 0 1px 2px rgb(31 29 26 / .05), 0 6px 16px rgb(31 29 26 / .07);
+  --shadow-lit: var(--shadow-on);
+  --shadow-float: 0 0 12px rgb(31 29 26 / .05), 0 1px 3px rgb(31 29 26 / .07), 0 14px 34px rgb(31 29 26 / .12);
+  --shadow-menu: 0 -1px 2px rgb(90 74 50 / .05), 0 -12px 28px -10px rgb(90 74 50 / .16);
+  --shadow-rail: 1px 0 2px rgb(90 74 50 / .05), 12px 0 28px -10px rgb(90 74 50 / .16);
+  --shadow-popup: 0 2px 8px rgb(31 29 26 / .1), 0 18px 40px rgb(31 29 26 / .2);
+  --shadow-art: 0 2px 6px rgb(31 29 26 / .06), 0 20px 44px rgb(31 29 26 / .16);
+  --shadow-dot: 0 1px 3px rgb(31 29 26 / .16);
+  /* How far the cover's color reaches into the media view's background */
+  --tint-share: 24%;
+  --picture-filter: brightness(.84) saturate(.9);
+  /* How much tint the area under a chart's line takes at its top */
+  --chart-fill: 30%;
+  --press-scale: .97;
+  --press-filter: none;
+  --press-tone: brightness(.96);
+  /* Temperature colors of the greeting, picked by name in the script */
+  --temp-cold: #4B7897;
+  --temp-mild: #5B8250;
+  --temp-warm: #A0782A;
+  --temp-hot: #AE5A3A;
+  /* Tones for rooms without a picture, picked by number in the markup */
+  --room-1: #E7E0D3;
+  --room-2: #E8DDD6;
+  --room-3: #DFE2D8;
+  --room-4: #DADFE0;
+  --room-5: #E9E1C9;
+  --room-6: #E0DBE2;
+  /* Tones of the scene dots, picked by number in the markup (data-tone) */
+  --scene-1: #E3B866;
+  --scene-2: #C99A4E;
+  --scene-3: #D7A56B;
+  --scene-4: #B98A8F;
+  --scene-5: #8A7E8F;
+  --scene-6: #6B6478;
+  --radius: 24px;
+  --edge: 24px;
+  --gap: 12px;
+}
+
+/* Read by the app to give its own screens the dashboard's colors and corners */
+:root {
+  --malu-page: var(--page);
+  --malu-surface: var(--off);
+  --malu-raised: var(--on);
+  --malu-ink: var(--ink);
+  --malu-ink-muted: var(--ink-muted);
+  --malu-radius: var(--radius);
+}
+
+@media (max-width: 389px) {
+  :root {
+    --edge: 20px;
+  }
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: #1A1918;
+    --ink: #E4DFD8;
+    --ink-muted: #9C968D;
+    --accent: #CDAE6E;
+    --on: #312E2A;
+    --off: #252422;
+    --float: #3D3934;
+    --ink-muted-float: #A8A298;
+    --raised: #47433D;
+    --media: #E6E0D7;
+    --on-media: #312E2A;
+    --air: #93B6C9;
+    --heat: #D9967F;
+    --life: #A5C099;
+    --menu: #201F1D;
+    --avatar: #3A3631;
+    --avatar-figure: #9C9282;
+    --track: rgb(255 255 255 / .12);
+    --scrim: rgb(0 0 0 / .5);
+    --key-deep: var(--page);
+    --lit: var(--raised);
+    --tray: var(--off);
+    --popup: var(--float);
+    --popup-chosen: color-mix(in srgb, var(--ink) 12%, var(--float));
+    --popup-well: var(--page);
+    --shadow-on: none;
+    --shadow-float: 0 0 14px rgb(0 0 0 / .26), 0 1px 3px rgb(0 0 0 / .28), 0 16px 38px rgb(0 0 0 / .42);
+    --shadow-menu: 0 -1px 3px rgb(0 0 0 / .2), 0 -14px 32px -8px rgb(0 0 0 / .55);
+    --shadow-rail: 1px 0 3px rgb(0 0 0 / .2), 14px 0 32px -8px rgb(0 0 0 / .55);
+    --shadow-popup: 0 2px 8px rgb(0 0 0 / .32), 0 18px 40px rgb(0 0 0 / .5);
+    --shadow-art: 0 2px 6px rgb(0 0 0 / .24), 0 20px 44px rgb(0 0 0 / .42);
+    --shadow-dot: none;
+    --tint-share: 18%;
+    --picture-filter: brightness(.6) saturate(.85);
+    --chart-fill: 24%;
+    --press-tone: brightness(1.12);
+    --temp-cold: #8FB2CA;
+    --temp-mild: #A8C59A;
+    --temp-warm: #D5B46E;
+    --temp-hot: #DE9877;
+    --room-1: #38332C;
+    --room-2: #3A322E;
+    --room-3: #31352F;
+    --room-4: #2F3436;
+    --room-5: #3A3629;
+    --room-6: #35313A;
+  }
+}
+
+/* Where less motion is wanted, a press darkens instead of shrinking */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --press-scale: 1;
+    --press-filter: var(--press-tone);
+  }
+}
+
+@media (min-width: 600px) {
+  :root {
+    --rail: 96px;
+    --gap: 16px;
+  }
+}
+
+@media (min-width: 1200px) {
+  :root {
+    --edge: 32px;
+  }
+}

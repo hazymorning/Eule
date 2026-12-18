@@ -1,7 +1,7 @@
-/* Base styles for every dashboard. Its stylesheets load after this file and override any of it. */
 :root {
   color-scheme: light dark;
   -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
 }
 
 *, *::before, *::after {
@@ -15,13 +15,10 @@ html, body {
 body {
   min-height: 100vh;
   padding: var(--malu-inset-top, 0) var(--malu-inset-right, 0) var(--malu-inset-bottom, 0) var(--malu-inset-left, 0);
-  -webkit-tap-highlight-color: transparent;
-  /* The app makes room for its bar above the page while the dashboard is edited; only that top padding animates. */
-  transition: padding-top 220ms ease-out;
 }
 
 [data-malu-root] {
-  transition: opacity 180ms ease-out, row-gap 220ms ease-out, column-gap 220ms ease-out, margin-top 220ms ease-out;
+  transition: opacity 180ms ease-out;
 }
 
 html:not(.malu-ready) [data-malu-root] {
@@ -47,7 +44,6 @@ html:not(.malu-ready) [data-malu-root] {
   touch-action: manipulation;
 }
 
-/* Only an action that takes long dims its element, so that quick ones do not flicker. */
 :where([data-pending]) {
   opacity: 0.72;
   transition: opacity 160ms ease-out 600ms;
@@ -61,40 +57,31 @@ html:not(.malu-ready) [data-malu-root] {
   animation: malu-refuse 320ms ease-in-out;
 }
 
-.malu-popover-fallback [popover]:not(.malu-popover-open) {
+malu-shield {
   display: none;
 }
 
-.malu-popover-fallback [popover].malu-popover-open {
+html:has(:popover-open:is([popover=""], [popover="auto" i])) > malu-shield {
   position: fixed;
   inset: 0;
-  z-index: 100;
-  width: fit-content;
-  height: fit-content;
-  max-width: calc(100vw - 2rem);
-  max-height: calc(100vh - 2rem);
-  margin: auto;
-  overflow: auto;
+  z-index: 2147483647;
+  display: block;
 }
 
-/* Room below the last card, so that it can scroll above the app's sheet while the dashboard is edited. */
 html.malu-editing body {
   padding-bottom: calc(var(--malu-inset-bottom, 0px) + 50vh);
 }
 
-/* Holding or dragging a card while editing never selects text, whatever a module sets. */
 html.malu-editing,
 html.malu-editing * {
   -webkit-user-select: none !important;
   user-select: none !important;
 }
 
-/* While editing, the dashboard's controls keep still: no slider moves and no list opens. */
 html.malu-editing [data-malu-root] :is(input, select, textarea, label) {
   pointer-events: none !important;
 }
 
-/* While editing, modules stand further apart, with room above each for its name, and are clipped to their frames. */
 html.malu-editing [data-malu-root] {
   row-gap: 72px !important;
   column-gap: 32px !important;
@@ -106,14 +93,11 @@ html.malu-editing [data-malu-root] > [data-module] {
   overflow-clip-margin: 8px;
 }
 
-/* While editing, fixed and sticky parts of modules, such as a bar at the bottom, lie in the page flow, so that no
-   module covers another. */
 html.malu-editing .malu-unpinned {
   position: relative !important;
   inset: auto !important;
 }
 
-/* The edit frames lie on the document, so that they scroll with the page as smoothly as the page itself. */
 #malu-edit {
   all: initial;
   position: absolute;
@@ -150,12 +134,12 @@ html.malu-editing .malu-unpinned {
   position: fixed;
 }
 
-/* A card being dragged; over the app's bin it fades. */
 .malu-lifted {
   position: relative;
   z-index: 2147483000;
   filter: drop-shadow(0 12px 24px rgb(0 0 0 / 0.22));
   transition: opacity 160ms ease-out;
+  will-change: translate;
 }
 
 .malu-lifted.malu-binned {
@@ -166,7 +150,6 @@ html.malu-editing .malu-unpinned {
   display: none;
 }
 
-/* The module's name above its frame. */
 .malu-frame > span {
   all: initial;
   position: absolute;

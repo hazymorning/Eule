@@ -4,24 +4,18 @@ import android.app.NotificationManager
 import android.app.job.JobScheduler
 import android.content.Context
 import android.content.pm.ShortcutManager
-import io.github.hazymorning.malu.FormerName
 import java.io.File
 import java.security.KeyStore
 
 /**
- * This app installs as an update over an older, unrelated app with the same ID. Whatever that app left behind is
- * removed once, before anything reads a file or starts a WebView; only the [OWN] directories stay, which a backup of
- * this app may have restored.
+ * This app installs as an update over an older, unrelated app with the same ID. [clear] removes whatever that app left
+ * behind; only the [OWN] directories stay, which a backup of this app may have restored.
  */
 object LegacyData {
     const val OWN = "malu"
     private val SYSTEM = setOf("lib", "code_cache")
 
-    fun removeOnce(context: Context) {
-        // To what follows, the folders of an install from before the rename would look left behind.
-        FormerName.moveIn(context)
-        val marker = File(File(context.noBackupFilesDir, OWN), ".legacy-removed")
-        if (marker.exists()) return
+    fun clear(context: Context) {
         clear(context.dataDir)
         clear(context.createDeviceProtectedStorageContext().dataDir)
         (context.externalCacheDirs + context.getExternalFilesDirs(null)).filterNotNull().forEach { dir ->
@@ -42,11 +36,9 @@ object LegacyData {
             shortcuts.disableShortcuts(shortcuts.pinnedShortcuts.map { it.id })
         }
         bestEffort { context.getSystemService(JobScheduler::class.java).cancelAll() }
-        marker.parentFile?.mkdirs()
-        marker.createNewFile()
     }
 
-    // Each step stands alone: one that fails must not keep the app from starting.
+    /** A step the system refuses is left out; what stays behind of the other app does no harm. */
     private inline fun bestEffort(step: () -> Unit) {
         try {
             step()

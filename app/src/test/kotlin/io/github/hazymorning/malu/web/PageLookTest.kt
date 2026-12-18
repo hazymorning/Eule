@@ -8,9 +8,7 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PageLookTest {
@@ -23,15 +21,15 @@ class PageLookTest {
 
     @Test
     fun aDeclaredLookIsReadAsColorsAndARadius() {
-        val look = PageHost.readLook(
+        val look = readLook(
             reported(
                 dark = true,
                 look = buildJsonObject {
-                    put("page", "rgb(26, 25, 24)")
-                    put("surface", "rgb(37, 36, 34)")
-                    put("raised", "rgb(49, 46, 42)")
-                    put("ink", "rgb(228, 223, 216)")
-                    put("inkMuted", "rgb(156, 150, 141)")
+                    put("page", "#1a1918")
+                    put("surface", "#252422")
+                    put("raised", "#312E2A")
+                    put("ink", "#e4dfd8ff")
+                    put("inkMuted", "#9c968d")
                     put("radius", 22.5)
                 },
             ),
@@ -48,61 +46,39 @@ class PageLookTest {
             ),
             look,
         )
-        assertTrue(look!!.colored)
     }
 
     @Test
     fun aPageThatDeclaresNoLookHasNone() {
-        assertNull(PageHost.readLook(reported(dark = false, look = null)))
-        assertNull(PageHost.readLook(reported(dark = false, look = JsonObject(emptyMap()))))
-        assertNull(PageHost.readLook(buildJsonObject { put("t", "look") }))
+        assertNull(readLook(reported(dark = false, look = null)))
+        assertNull(readLook(reported(dark = false, look = JsonObject(emptyMap()))))
+        assertNull(readLook(buildJsonObject { put("t", "look") }))
     }
 
     @Test
     fun whatTheAppCannotUseIsLeftOut() {
-        val look = PageHost.readLook(
+        val look = readLook(
             reported(
                 dark = false,
                 look = buildJsonObject {
-                    put("page", "rgb(247, 245, 241)")
+                    put("page", "#f7f5f1")
                     put("surface", "rgb(239, 234, 226)")
-                    put("raised", "a color of its own")
-                    put("ink", "rgb(31, 29, 26)")
-                    put("inkMuted", "rgba(0, 0, 0, 0.5)")
+                    put("raised", "#fff")
+                    put("ink", "#1f1d1a")
+                    put("inkMuted", "#00000080")
                     put("radius", -4)
                 },
             ),
         )
-        assertEquals(DashboardLook(page = 0xFFF7F5F1.toInt(), surface = 0xFFEFEAE2.toInt(), ink = 0xFF1F1D1A.toInt()), look)
-        assertTrue(look!!.colored)
+        assertEquals(DashboardLook(page = 0xFFF7F5F1.toInt(), ink = 0xFF1F1D1A.toInt()), look)
     }
 
     @Test
-    fun aLookColorsOnlyWithAPageASurfaceAndAnInk() {
-        val corners = PageHost.readLook(
-            reported(
-                dark = false,
-                look = buildJsonObject {
-                    put("page", "rgb(247, 245, 241)")
-                    put("surface", "rgba(255, 255, 255, 0.4)")
-                    put("ink", "rgb(31, 29, 26)")
-                    put("radius", 16)
-                },
-            ),
-        )
-        assertEquals(16f, corners!!.radius)
-        assertFalse(corners.colored)
-        assertNull(
-            PageHost.readLook(
-                reported(
-                    dark = false,
-                    look = buildJsonObject {
-                        put("page", "rgb(247, 245, 241)")
-                        put("raised", "rgb(255, 255, 255)")
-                    },
-                ),
-            ),
-        )
+    fun aPageColorAloneStillColorsTheWindow() {
+        val look = readLook(reported(dark = false, look = buildJsonObject { put("page", "#f7f5f1") }))
+        assertEquals(DashboardLook(page = 0xFFF7F5F1.toInt()), look)
+        assertEquals(0xFFF7F5F1.toInt(), Settings().withDashboardLook(look, dark = false).dashboardLook(dark = false)?.page)
+        assertNull(Settings().withDashboardLook(look, dark = false).dashboardLook(dark = true))
     }
 
     @Test
@@ -120,5 +96,11 @@ class PageLookTest {
         val cleared = kept.withDashboardLook(null, dark = true)
         assertEquals(day, cleared.dashboardLook(dark = false))
         assertNull(cleared.dashboardLook(dark = true))
+    }
+
+    @Test
+    fun settingsOfAnEarlierVersionStillRead() {
+        val stored = """{"dashboardBackground":-1,"dashboardBackgroundDark":true,"lookForUpdates":false}"""
+        assertEquals(Settings(lookForUpdates = false), HaJson.decodeFromString(Settings.serializer(), stored))
     }
 }

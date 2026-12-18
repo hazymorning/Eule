@@ -21,8 +21,16 @@ class RoomsTest {
         add(buildJsonObject { put("id", "gone"); put("area_id", "cellar") })
     }
 
-    private fun entry(id: String, area: String? = null, device: String? = null, category: Int? = null, hidden: Boolean = false) = buildJsonObject {
+    private fun entry(
+        id: String,
+        area: String? = null,
+        device: String? = null,
+        category: Int? = null,
+        hidden: Boolean = false,
+        platform: String = "demo",
+    ) = buildJsonObject {
         put("ei", id)
+        put("pl", platform)
         if (area != null) put("ai", area)
         if (device != null) put("di", device)
         if (category != null) put("ec", category)
@@ -54,7 +62,7 @@ class RoomsTest {
     }
 
     @Test
-    fun hiddenEntitiesAndThoseForConfigurationOrDiagnosticsAreLeftOut() {
+    fun hiddenEntitiesAndThoseForConfigurationOrDiagnosticsAreLeftOutButKeepTheirArea() {
         val rooms = Rooms.of(
             areas,
             devices,
@@ -66,7 +74,10 @@ class RoomsTest {
             ),
         )
         assertEquals(setOf("light.helper", "switch.child_lock", "sensor.signal"), rooms.leftOut)
-        assertEquals(mapOf("light.floor" to "living_room"), rooms.areaOf)
+        assertEquals(
+            mapOf("light.helper" to "kitchen", "switch.child_lock" to "living_room", "sensor.signal" to "living_room", "light.floor" to "living_room"),
+            rooms.areaOf,
+        )
     }
 
     @Test
@@ -88,9 +99,42 @@ class RoomsTest {
     }
 
     @Test
+    fun everyEntityKeepsItsDeviceAlsoWhenItIsLeftOut() {
+        val rooms = Rooms.of(
+            areas,
+            devices,
+            entities(
+                entry("vacuum.robot", device = "hub"),
+                entry("sensor.robot_battery", device = "hub", category = 1),
+                entry("image.robot_map", device = "hub", hidden = true),
+                entry("sensor.loose"),
+            ),
+        )
+        assertEquals(mapOf("vacuum.robot" to "hub", "sensor.robot_battery" to "hub", "image.robot_map" to "hub"), rooms.deviceOf)
+    }
+
+    @Test
+    fun aSpeakersMusicAssistantPlayerIsItsTwinWhereTheDeviceHasOneOfEach() {
+        val rooms = Rooms.of(
+            areas,
+            devices,
+            entities(
+                entry("media_player.kitchen", device = "kitchen_speaker", platform = "linkplay"),
+                entry("media_player.kitchen_2", device = "kitchen_speaker", platform = "music_assistant"),
+                entry("switch.kitchen_speaker_light", device = "kitchen_speaker", platform = "linkplay"),
+                entry("media_player.tv", device = "tv", platform = "webostv"),
+                entry("media_player.tv_cast", device = "tv", platform = "cast"),
+                entry("media_player.tv_2", device = "tv", platform = "music_assistant"),
+                entry("media_player.porch_2", platform = "music_assistant"),
+                entry("media_player.den", device = "den", platform = "sonos"),
+            ),
+        )
+        assertEquals(mapOf("media_player.kitchen" to "media_player.kitchen_2"), rooms.twins)
+    }
+
+    @Test
     fun answersThatAreMissingOrBrokenMakeNoRooms() {
         assertEquals(Rooms.NONE, Rooms.of(null, null, null))
-        val rooms = Rooms.of(JsonPrimitive("no"), buildJsonObject { }, buildJsonArray { })
-        assertTrue(rooms.areas.isEmpty() && rooms.areaOf.isEmpty() && rooms.leftOut.isEmpty())
+        assertEquals(Rooms.NONE, Rooms.of(JsonPrimitive("no"), buildJsonObject { }, buildJsonArray { }))
     }
 }

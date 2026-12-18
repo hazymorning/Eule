@@ -5,7 +5,6 @@
     <string name="action_create">Create</string>
     <string name="action_delete">Delete</string>
     <string name="action_dismiss">Dismiss</string>
-    <!-- What a screen reader says for the dim area behind a sheet, which closes it. -->
     <string name="close_sheet" tools:override="true" tools:ignore="UnusedResources">Close</string>
     <string name="action_rename">Rename</string>
     <string name="action_save">Save</string>
@@ -31,6 +30,9 @@
     <string name="address_insecure">This address needs https. Plain http only works at home.</string>
     <string name="address_unreachable">%1$s can’t be reached. Check the address and that you’re on the same network.</string>
     <string name="address_not_home_assistant">%1$s answers, but it isn’t Home\u00A0Assistant.</string>
+    <string name="certificate_title">Trust this certificate?</string>
+    <string name="certificate_message">No certificate authority vouches for the certificate of %1$s. Trust it only if your server shows the same fingerprint:</string>
+    <string name="certificate_trust">Trust</string>
     <string name="address_external_https">Addresses from outside need https.</string>
     <string name="address_required">Enter at least one address.</string>
 
@@ -50,10 +52,13 @@
     <string name="open_settings">Settings</string>
     <string name="hint_offline">Not connected · last known states</string>
     <string name="hint_login_required">Please sign in again</string>
+    <string name="hint_certificate_changed">Please check the server’s new certificate</string>
     <string name="hint_away">Not on your home network · last known states</string>
     <string name="webview_missing_title">WebView is missing</string>
     <string name="webview_missing_message">The dashboard needs an up-to-date Android System WebView.</string>
     <string name="webview_missing_action">Open in Play Store</string>
+    <string name="webview_old_title">WebView is out of date</string>
+    <string name="webview_old_message">The dashboard needs Android System WebView 117 or newer.</string>
     <string name="dashboard_empty_title">No cards yet</string>
     <string name="dashboard_empty_action">Add a card</string>
 
@@ -66,9 +71,8 @@
     <string name="problem_action">“%1$s” isn’t an action.</string>
     <string name="problem_action_empty">This element has data-action without an action.</string>
     <string name="problem_failed">%1$s didn’t work: %2$s</string>
-    <string name="problem_preview">The preview only runs %1$s after a tap.</string>
+    <string name="problem_preview">The preview doesn’t run %1$s.</string>
     <string name="problem_touch">It only runs right after a tap.</string>
-    <string name="problem_preview_home">The preview never runs what could switch locks, alarms, covers or valves.</string>
     <string name="problem_script">Script error: %1$s</string>
     <string name="problem_link">No app can open %1$s.</string>
     <string name="problem_not_connected">Not connected. Try again in a moment.</string>
@@ -147,13 +151,17 @@
         <item quantity="one">The backup holds %d entry. Add it, or replace everything with it?</item>
         <item quantity="other">The backup holds %d entries. Add them, or replace everything with them?</item>
     </plurals>
+    <plurals name="import_fonts_lost">
+        <item quantity="one">%1$s, but %2$d font couldn’t be added</item>
+        <item quantity="other">%1$s, but %2$d fonts couldn’t be added</item>
+    </plurals>
 
     <string name="status_connected">Connected to %1$s</string>
     <string name="status_connecting">Connecting</string>
     <string name="status_offline">Not connected</string>
     <string name="status_login_required">Sign-in needed</string>
+    <string name="status_certificate_changed">New certificate at %1$s</string>
     <string name="status_idle">Paused</string>
-    <string name="status_short_connected">Connected</string>
 
     <string name="kind_styles">Styles</string>
     <string name="kind_modules">Cards</string>
@@ -164,6 +172,7 @@
 
     <string name="connection_title">Home Assistant</string>
     <string name="connection_retry">Connect</string>
+    <string name="connection_certificate_check">Check</string>
     <string name="connection_internal">In your home network</string>
     <string name="connection_internal_placeholder" translatable="false">http://homeassistant.local:8123</string>
     <string name="connection_external">From outside</string>
@@ -185,6 +194,7 @@
     <string name="home_network_forget">Forget</string>
     <string name="home_network_confirm_title">Is this your home?</string>
     <string name="home_network_confirm_message">Malu will then use the local address here, unencrypted over http. Only confirm your own network.</string>
+    <string name="home_network_confirm_plain">Malu tells this network apart only by settings that many routers share. Another network with the same settings would count as home too.</string>
     <string name="home_network_confirm_vpn_title">Does this VPN lead home?</string>
     <string name="home_network_confirm_vpn_message">Malu will then use the local address through this VPN, unencrypted over http. Only confirm a VPN to your home, such as WireGuard or Tailscale.</string>
     <string name="home_network_others">Other home networks</string>
@@ -200,7 +210,7 @@
     <string name="logout_message">Your dashboard is kept.</string>
 
     <string name="library_unreadable">Your dashboard couldn’t be read</string>
-    <string name="library_unreadable_message">Malu started afresh and kept the old file. A backup brings everything back.</string>
+    <string name="library_unreadable_message">Malu started with an empty dashboard. A backup brings everything back.</string>
     <string name="library_loading">Opening</string>
 
     <string name="block_deleted">%1$s deleted</string>
@@ -252,6 +262,8 @@
     <string name="card_style_missing">Without it, these cards look plain.</string>
     <string name="card_style_add">Add the Malu style</string>
     <string name="card_style_added">Malu style added</string>
+    <string name="card_music_add">Add the music part</string>
+    <string name="card_music_added">Music part added</string>
     <string name="block_export">Save as file</string>
     <string name="block_share">Share</string>
     <string name="block_more">More for %1$s</string>
@@ -311,9 +323,23 @@
     <string name="examples_confirm">Load</string>
     <string name="examples_done">Malu dashboard loaded</string>
     <string name="examples_failed">This needs Malu to be connected</string>
-    <string name="example_style">Malu style</string>
-    <string name="example_script">Malu script</string>
     <string name="example_icons">Malu icons</string>
+    <string name="style_part_basics">Malu style · Basics</string>
+    <string name="style_part_parts">Malu style · Parts</string>
+    <string name="style_part_views">Malu style · Views</string>
+    <string name="style_part_music">Malu style · Music</string>
+    <string name="style_own">Your style</string>
+    <string name="style_own_hint">Your own rules. They come after the Malu style and win over it. App updates never change this stylesheet. For example, a white page:</string>
+    <string name="script_part_core">Malu script · Core</string>
+    <string name="script_part_views">Malu script · Views</string>
+    <string name="script_part_music">Malu script · Music</string>
+    <string name="block_part_current">Kept current by the app</string>
+    <string name="block_part_changed">Changed by you</string>
+    <string name="block_update_available">New version available</string>
+    <string name="block_update_take">Take the new version</string>
+    <string name="block_update_keep">Keep my version</string>
+    <string name="block_update_taken">%1$s is up to date</string>
+    <string name="block_update_kept">%1$s keeps your version</string>
     <string name="example_home">Home</string>
     <string name="example_back">Back</string>
     <string name="example_top">Top bar</string>
@@ -337,7 +363,6 @@
     <string name="example_main_menu">Main menu</string>
     <string name="example_settings">Settings</string>
     <string name="example_playback">Playback</string>
-    <string name="example_room_climate">Room climate</string>
     <string name="example_volume">Volume</string>
     <string name="example_edit">Edit</string>
     <string name="example_edit_favorites">Edit favorites</string>
@@ -355,4 +380,18 @@
     <string name="example_at_home">at home</string>
     <string name="example_nobody_home">Nobody at home</string>
     <string name="example_todo_list">To-do list</string>
+    <string name="example_player">Player</string>
+    <string name="example_source">Source</string>
+    <string name="example_bluetooth" translatable="false">Bluetooth</string>
+    <string name="example_group_speakers">Group speakers</string>
+    <string name="example_together">Together</string>
+    <string name="example_choose_speaker">Choose speaker</string>
+    <string name="example_party">Party mode</string>
+    <string name="example_shuffle">Shuffle</string>
+    <string name="example_previous">Previous</string>
+    <string name="example_play">Play</string>
+    <string name="example_next">Next</string>
+    <string name="example_repeat">Repeat</string>
+    <string name="example_quieter">Quieter</string>
+    <string name="example_louder">Louder</string>
 </resources>

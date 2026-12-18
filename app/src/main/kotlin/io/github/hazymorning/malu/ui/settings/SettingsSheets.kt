@@ -34,7 +34,6 @@ import io.github.hazymorning.malu.ui.ToggleRow
 import io.github.hazymorning.malu.ui.theme.Appearance
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 
-/** Light, dark or as the system is; a change redraws the app. */
 @Composable
 internal fun ThemeSheet(graph: AppGraph, onDismiss: () -> Unit) {
     val activity = LocalActivity.current
@@ -48,7 +47,6 @@ internal fun ThemeSheet(graph: AppGraph, onDismiss: () -> Unit) {
     )
 }
 
-/** The app's language, or the system's; a change redraws the app. */
 @Composable
 internal fun LanguageSheet(graph: AppGraph, onDismiss: () -> Unit) {
     val context = LocalContext.current
@@ -63,7 +61,6 @@ internal fun LanguageSheet(graph: AppGraph, onDismiss: () -> Unit) {
     )
 }
 
-/** Where updates stand, the one thing to do about them, and whether Malu looks for them at start. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun UpdatesSheet(graph: AppGraph, onDismiss: () -> Unit) {
@@ -98,12 +95,10 @@ internal fun UpdatesSheet(graph: AppGraph, onDismiss: () -> Unit) {
             checked = settings.lookForUpdates,
             onCheckedChange = { on -> graph.settings.update { it.copy(lookForUpdates = on) } },
             state = stringResource(R.string.updates_at_start_detail),
-            inBand = false,
         )
     }
 }
 
-/** Where updates stand, in one line: the row in the settings and the sheet say the same. */
 @Composable
 internal fun updateLine(state: UpdateState, version: String): String = when (state) {
     UpdateState.Unknown -> stringResource(R.string.updates_version, version)
@@ -114,13 +109,11 @@ internal fun updateLine(state: UpdateState, version: String): String = when (sta
     UpdateState.Failed -> stringResource(R.string.updates_failed)
 }
 
-/** Malu is looking or loading, and a tap would do nothing. */
 internal val UpdateState.busy: Boolean
     get() = this == UpdateState.Checking || this is UpdateState.Downloading
 
 private const val PERCENT = 100
 
-/** The languages in the order they are offered: the system's first. */
 internal val LANGUAGES = listOf(LanguageChoice.SYSTEM, LanguageChoice.GERMAN, LanguageChoice.ENGLISH)
 
 val LanguageChoice.label: Int

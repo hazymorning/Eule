@@ -12,18 +12,22 @@ import com.android.tools.lint.detector.api.Severity
 import com.android.tools.lint.detector.api.SourceCodeScanner
 import com.intellij.psi.PsiMethod
 import org.jetbrains.uast.UBinaryExpression
+import org.jetbrains.uast.UBlockExpression
 import org.jetbrains.uast.UCallExpression
 import org.jetbrains.uast.UElement
 import org.jetbrains.uast.UExpression
+import org.jetbrains.uast.UExpressionList
+import org.jetbrains.uast.UIfExpression
 import org.jetbrains.uast.ULiteralExpression
 import org.jetbrains.uast.UPolyadicExpression
+import org.jetbrains.uast.UQualifiedReferenceExpression
 import org.jetbrains.uast.UReferenceExpression
+import org.jetbrains.uast.USwitchClauseExpressionWithBody
+import org.jetbrains.uast.USwitchExpression
+import org.jetbrains.uast.UYieldExpression
 import org.jetbrains.uast.UastBinaryOperator
+import org.jetbrains.uast.skipParenthesizedExprDown
 
-/**
- * Android lint finds hardcoded text only in layout XML. This flags string literals passed to text parameters of Compose
- * and Android UI calls, and literals assigned to semantics descriptions.
- */
 class HardcodedTextDetector : Detector(), SourceCodeScanner {
 
     override fun getApplicableUastTypes(): List<Class<out UElement>> =
@@ -48,29 +52,50 @@ class HardcodedTextDetector : Detector(), SourceCodeScanner {
     private fun isUserInterface(method: PsiMethod): Boolean {
         if (method.hasAnnotation("androidx.compose.runtime.Composable")) return true
         val owner = method.containingClass?.qualifiedName ?: return false
-        return UI_PACKAGES.any { owner.startsWith(it) }
+        return owner in UI_CLASSES || UI_PACKAGES.any { owner.startsWith(it) }
     }
 
     private fun check(context: JavaContext, argument: UExpression) {
-        val text = literalText(argument) ?: return
-        if (text.none { it.isLetter() }) return
-        context.report(
-            ISSUE,
-            argument,
-            context.getLocation(argument),
-            "User-facing text \"${text.take(40)}\" is hardcoded; move it to a string resource.",
-        )
+        for (value in values(argument)) {
+            val text = constantText(value) ?: continue
+            if (text.none { it.isLetter() }) continue
+            context.report(
+                ISSUE,
+                value,
+                context.getLocation(value),
+                "User-facing text \"${text.take(40)}\" is hardcoded; move it to a string resource.",
+            )
+        }
     }
 
-    // Searches operands in depth: Kotlin wraps literals in templates, and a label may come as `"text" to action`.
-    private fun literalText(expression: UExpression): String? = when (expression) {
-        is ULiteralExpression -> expression.value as? String
-        is UPolyadicExpression -> expression.operands.mapNotNull(::literalText).joinToString("")
-        else -> ConstantEvaluator.evaluateString(null, expression, false)
+    /** The expressions whose value [expression] takes: itself, each branch it chooses from, or the words of a pair. */
+    private fun values(expression: UExpression): List<UExpression> = when (val inner = expression.skipParenthesizedExprDown()) {
+        is UIfExpression -> listOfNotNull(inner.thenExpression, inner.elseExpression).flatMap(::values)
+        is USwitchExpression -> inner.body.expressions.filterIsInstance<USwitchClauseExpressionWithBody>()
+            .mapNotNull { it.body.expressions.lastOrNull() }
+            .flatMap(::values)
+        is UYieldExpression -> listOfNotNull(inner.expression).flatMap(::values)
+        is UBlockExpression -> listOfNotNull(inner.expressions.lastOrNull()).flatMap(::values)
+        is UExpressionList -> listOfNotNull(inner.expressions.lastOrNull()).flatMap(::values)
+        else -> wordsOfPair(inner)?.let(::values) ?: listOf(inner)
+    }
+
+    private fun constantText(expression: UExpression): String? = when (val inner = expression.skipParenthesizedExprDown()) {
+        is ULiteralExpression -> inner.value as? String
+        is UPolyadicExpression -> inner.operands.mapNotNull(::constantText).joinToString("")
+        else -> ConstantEvaluator.evaluateString(null, inner, false)
+    }
+
+    /** Words with their action, as `words to action`, `words.to(action)` or `Pair(words, action)`, are checked by their words. */
+    private fun wordsOfPair(expression: UExpression): UExpression? = when (expression) {
+        is UBinaryExpression -> expression.leftOperand.takeIf { expression.operatorIdentifier?.name == "to" }
+        is UQualifiedReferenceExpression ->
+            if ((expression.selector as? UCallExpression)?.methodName == "to") expression.receiver else wordsOfPair(expression.selector)
+        is UCallExpression -> expression.valueArguments.firstOrNull()?.takeIf { expression.resolve()?.containingClass?.qualifiedName == "kotlin.Pair" }
+        else -> null
     }
 
     companion object {
-        // Includes the text parameters of the app's own composables, such as subtitle, error, confirm and action.
         private val TEXT_PARAMETERS = setOf(
             "text", "contentDescription", "label", "title", "message", "placeholder", "actionLabel",
             "stateDescription", "onClickLabel", "onLongClickLabel", "supportingText", "hint",
@@ -78,6 +103,8 @@ class HardcodedTextDetector : Detector(), SourceCodeScanner {
         )
         private val SEMANTIC_PROPERTIES = setOf("contentDescription", "stateDescription", "paneTitle")
         private val UI_PACKAGES = listOf("androidx.compose.", "android.widget.", "android.app.")
+        // The app's own classes that put text in front of people outside of a composable.
+        private val UI_CLASSES = setOf("io.github.hazymorning.malu.ui.Toaster")
 
         val ISSUE: Issue = Issue.create(
             id = "ComposeHardcodedText",

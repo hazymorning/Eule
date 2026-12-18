@@ -49,7 +49,6 @@ class StoredStateTest {
         assertEquals(JsonNull, stored.attributes["latitude"])
         assertEquals(JsonNull, stored.attributes["gps_accuracy"])
         assertEquals("Anna", stored.friendlyName)
-        // The dashboard's first picture shows who is home.
         assertEquals("home", stored.state)
     }
 
@@ -80,9 +79,24 @@ class StoredStateTest {
         assertEquals(JsonNull, stored.attributes["entity_picture"])
         assertEquals("Acme", text(stored, "brand"))
         assertEquals("idle", stored.state)
-        // A picture without a token, such as a person's, stays for the first picture of the dashboard.
         val face = entity("person.sam", """{"friendly_name":"Sam","entity_picture":"/api/image/serve/sam/512x512"}""")
         assertSame(face, face.forStorage())
+    }
+
+    @Test
+    fun aPictureAddressWithATokenIsNeverStored() {
+        val player = entity(
+            "media_player.living_room",
+            """{"friendly_name":"Living Room","media_title":"Song",
+            "entity_picture":"/api/media_player_proxy/media_player.living_room?token=secret&cache=1",
+            "entity_picture_local":"/api/media_player_proxy/media_player.living_room?token=secret"}""",
+            state = "playing",
+        )
+        val stored = player.forStorage()
+        assertEquals(JsonNull, stored.attributes["entity_picture"])
+        assertEquals(JsonNull, stored.attributes["entity_picture_local"])
+        assertEquals("Song", text(stored, "media_title"))
+        assertEquals("playing", stored.state)
     }
 
     @Test
@@ -134,8 +148,6 @@ class StoredStateTest {
 
     @Test
     fun whatAPhoneTellsAlongWithAnAddressIsNeverStored() {
-        // The Android app adds the place's phone number and website; the iOS app the zones the phone is in, and the
-        // time zone.
         val pixel = entity(
             "sensor.pixel_geocoded_location",
             """{"friendly_name":"Pixel Geocoded Location","administrative_area":"Berlin","country":"Germany","iso_country_code":"DE",
@@ -161,7 +173,6 @@ class StoredStateTest {
 
     @Test
     fun theCatalogKeepsOfWhatASensorSaysOnlyANumber() {
-        // In words a sensor may tell where a phone is, by the Wi-Fi it is on or the access point, or when an alarm rings.
         val words = listOf(
             entity("sensor.pixel_wifi_connection", """{"friendly_name":"Pixel Wi-Fi Connection","icon":"mdi:wifi"}""", state = "PraxisMuster-Gast"),
             entity("sensor.pixel_wifi_bssid", """{"friendly_name":"Pixel Wi-Fi BSSID"}""", state = "aa:bb:cc:dd:ee:ff"),
@@ -175,7 +186,6 @@ class StoredStateTest {
 
     @Test
     fun theCatalogKeepsThatHomeAssistantHasNoStateForAnEntity() {
-        // The examples leave such entities out, such as a former housemate's.
         for (state in listOf("unavailable", "unknown")) {
             for (id in listOf("person.former_housemate", "device_tracker.old_phone", "sensor.pixel_wifi_connection")) {
                 assertEquals(id, state, entity(id, """{"friendly_name":"Gone"}""", state = state).forCatalog().state)
@@ -184,8 +194,7 @@ class StoredStateTest {
     }
 
     @Test
-    fun aCatalogAnOlderVersionStoredKeepsNothingOfWhereAnyoneIsOnceRead() {
-        // catalog.json as the first release kept it: every state and every attribute.
+    fun aStoredCatalogKeepsNothingOfWhereAnyoneIsAndStaysAsItIsWhenStoredAgain() {
         val old = """
             {"entities":[
             {"entity_id":"device_tracker.pixel","state":"Praxis","attributes":{"source_type":"gps","latitude":52.52,"longitude":13.4,"gps_accuracy":12}},
@@ -201,7 +210,6 @@ class StoredStateTest {
         assertEquals("21.4", stored.entity("sensor.kitchen_temperature")?.state)
         assertEquals("Anna", stored.entity("person.anna")?.friendlyName)
         assertEquals(read.actions, stored.actions)
-        // What is stored that way already stays as it is, so that the file is written again only once.
         assertEquals(stored, stored.forStorage())
     }
 }

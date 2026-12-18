@@ -17,8 +17,8 @@ android {
         applicationId = "io.github.hazymorning.zuhause"
         minSdk = 29
         targetSdk = 36
-        versionCode = 112
-        versionName = "0.1.1"
+        versionCode = 202
+        versionName = "0.2.1"
     }
 
     buildTypes {
@@ -35,15 +35,14 @@ android {
     }
 
     buildFeatures {
+        buildConfig = true
         compose = true
     }
 
-    // Lists the app's languages for the per-app language setting of Android 13 and newer.
     androidResources {
         generateLocaleConfig = true
     }
 
-    // Before Android 13 the app switches its language itself, so every language must ship in the base APK.
     bundle {
         language {
             enableSplit = false
@@ -54,7 +53,6 @@ android {
         abortOnError = true
         warningsAsErrors = true
         error += setOf("MissingTranslation", "ExtraTranslation", "HardcodedText", "SetTextI18n", "ComposeHardcodedText")
-        // Version reminders need the network and say nothing about the code.
         disable += setOf("GradleDependency", "NewerVersionAvailable", "AndroidGradlePluginVersion", "OldTargetApi")
     }
 
@@ -70,14 +68,12 @@ kotlin {
 }
 
 tasks.register<Exec>("jsTest") {
-    description = "Runs the dashboard format tests in Node."
+    description = "Runs the page tests in Node (jsdom and Chromium)."
     group = "verification"
     workingDir = file("src/test/js")
     commandLine("sh", "-c", "npm ci --ignore-scripts --no-audit --no-fund --silent && node --test")
 }
 
-// The connection tests talk to the Home Assistant that start.sh pins: another pin, or another server, runs them again
-// instead of taking their results from the build cache.
 tasks.withType<Test>().configureEach {
     inputs.file(rootProject.file("testing/home-assistant/start.sh"))
         .withPropertyName("homeAssistant")
@@ -85,7 +81,6 @@ tasks.withType<Test>().configureEach {
     inputs.property("homeAssistantUrl", providers.environmentVariable("HA_URL").orElse(""))
 }
 
-// Every gap and size is a role from :design; the app's own checks include that one.
 tasks.named("check") { dependsOn(":designCheck") }
 
 dependencies {
@@ -107,4 +102,6 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.okhttp.mockwebserver)
+    testImplementation(libs.okhttp.tls)
 }

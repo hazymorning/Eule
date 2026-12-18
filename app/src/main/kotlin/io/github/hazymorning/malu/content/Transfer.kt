@@ -1,5 +1,6 @@
 package io.github.hazymorning.malu.content
 
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -8,29 +9,34 @@ import androidx.core.content.FileProvider
 import io.github.hazymorning.malu.FormerName
 import io.github.hazymorning.malu.data.Block
 import io.github.hazymorning.malu.data.BlockKind
+import io.github.hazymorning.malu.data.CappedStream
 import io.github.hazymorning.malu.data.FontFile
+import io.github.hazymorning.malu.data.FontStore
 import io.github.hazymorning.malu.data.LegacyData
 import io.github.hazymorning.malu.data.Library
 import io.github.hazymorning.malu.data.withSafeIds
 import io.github.hazymorning.malu.ha.HaJson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import java.io.ByteArrayOutputStream
+import kotlinx.serialization.json.decodeFromStream
+import kotlinx.serialization.json.encodeToStream
 import java.io.File
+import java.io.FilterInputStream
 import java.io.IOException
+import java.io.InputStream
+import java.io.OutputStream
 import java.time.LocalDate
 import java.util.Base64
 import java.util.UUID
 
-/** A font file in a backup, its bytes in Base64. */
 @Serializable
 data class BackupFont(val family: String, val weight: Int = 400, val italic: Boolean = false, val format: String, val data: String)
 
 @Serializable
 data class Backup(
     val format: String = Transfer.FORMAT,
-    val version: Int = 1,
     val blocks: List<Block>,
     val fonts: List<BackupFont> = emptyList(),
 )
@@ -39,7 +45,6 @@ sealed interface Imported {
     data class Everything(val blocks: List<Block>, val fonts: List<BackupFont>) : Imported
     data class Single(val block: Block) : Imported
 
-    /** More than Malu takes in at once. */
     data object TooLarge : Imported
 }
 
@@ -47,25 +52,45 @@ sealed interface Imported {
 object Transfer {
     const val FORMAT = "malu-backup"
     const val BACKUP_MIME = "application/json"
-    // Backups carry their fonts in Base64, so they can be large.
-    private const val MAX_SIZE = 64 * 1024 * 1024
+    private const val MAX_SIZE = 64L * 1024 * 1024
 
-    // No dashboard's code comes near these; beyond them a file would only weigh on the app's memory and the page.
     internal const val MAX_BLOCK_TEXT = 2 * 1024 * 1024
     internal const val MAX_BLOCKS = 2_000
     internal const val MAX_BACKUP_TEXT = 16 * 1024 * 1024
     internal const val MAX_NAME = 200
 
-    fun backup(library: Library, fonts: List<Pair<FontFile, ByteArray>> = emptyList()): String {
-        val packed = fonts.map { (font, bytes) ->
-            BackupFont(font.family, font.weight, font.italic, font.format, Base64.getEncoder().encodeToString(bytes))
+    // Base64 takes four characters for every three bytes.
+    private const val MAX_FONT_DATA = (FontStore.MAX_SIZE + 2) / 3 * 4
+
+    // A backup nests three deep, and each of its blocks takes about twenty values.
+    private const val MAX_DEPTH = 8
+    private const val MAX_VALUES = 100_000
+
+    /** Writes a backup of [library] and [fonts] to [out], reading each font's file only as it is written. */
+    @OptIn(ExperimentalSerializationApi::class)
+    fun backup(out: OutputStream, library: Library, fonts: Map<FontFile, File> = emptyMap()) {
+        val files = fonts.entries.toList()
+        val packed = object : AbstractList<BackupFont>() {
+            override val size get() = files.size
+
+            override fun get(index: Int): BackupFont {
+                val (font, file) = files[index]
+                val data = Base64.getEncoder().encodeToString(file.readBytes())
+                return BackupFont(font.family, font.weight, font.italic, font.format, data)
+            }
         }
-        return HaJson.encodeToString(Backup.serializer(), Backup(blocks = library.blocks, fonts = packed))
+        HaJson.encodeToStream(Backup.serializer(), Backup(blocks = library.blocks, fonts = packed), out)
     }
 
-    fun unpack(fonts: List<BackupFont>): List<Pair<BackupFont, ByteArray>> = fonts.mapNotNull { font ->
-        runCatching { font to Base64.getDecoder().decode(font.data) }.getOrNull()
-    }
+    /** The fonts of a backup, each decoded only as it is taken; one larger than the app keeps is left out. */
+    fun unpack(fonts: List<BackupFont>): Sequence<Pair<BackupFont, ByteArray>> =
+        fonts.asSequence().filter { it.data.length <= MAX_FONT_DATA }.mapNotNull { font ->
+            try {
+                font to Base64.getDecoder().decode(font.data)
+            } catch (e: IllegalArgumentException) {
+                null
+            }
+        }
 
     fun backupName(): String = "malu-backup-${LocalDate.now()}.json"
 
@@ -74,76 +99,78 @@ object Transfer {
         return "${base.ifEmpty { block.kind.name.lowercase() }}.${block.kind.extension}"
     }
 
-    /** Reads a file the user picked; null when it is neither a backup nor a stylesheet, module or script. */
+    /** The file at [uri] as a block or a backup; null when it is neither or cannot be read. */
     suspend fun read(context: Context, uri: Uri): Imported? = withContext(Dispatchers.IO) {
         val resolver = context.contentResolver
-        val name = resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
-            if (cursor.moveToFirst()) cursor.getString(0) else null
+        try {
+            resolver.openInputStream(uri)?.use { parse(resolver.displayName(uri), resolver.getType(uri), it, Cards.Texts(context)) }
+        } catch (e: IOException) {
+            null
+        } catch (e: SecurityException) {
+            // A backup that waits across a restart of the app can have lost the permission to read it.
+            null
         }
-        val bytes = resolver.openInputStream(uri)?.use { stream ->
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(8192)
-            while (true) {
-                val count = stream.read(buffer)
-                if (count < 0) break
-                out.write(buffer, 0, count)
-                if (out.size() > MAX_SIZE) return@withContext Imported.TooLarge
-            }
-            out.toByteArray()
-        } ?: throw IOException("unreadable")
-        parse(name, resolver.getType(uri), bytes.decodeToString())
     }
 
-    /** What [read] makes of a file's text. */
-    internal fun parse(name: String?, mime: String?, text: String): Imported? {
+    internal fun parse(name: String?, mime: String?, input: InputStream, texts: Cards.Texts): Imported? {
         val extension = name?.substringAfterLast('.', "")?.lowercase().orEmpty()
         val kind = when {
             extension == "css" || mime == "text/css" -> BlockKind.STYLE
             extension in setOf("html", "htm") || mime == "text/html" -> BlockKind.MODULE
             extension in setOf("js", "mjs") || mime == "text/javascript" || mime == "application/javascript" -> BlockKind.SCRIPT
-            else -> null
+            else -> return readBackup(input, texts)
         }
-        // Files from before the rename use the app's former names for its styles, events and paths.
-        if (kind != null) {
-            if (text.length > MAX_BLOCK_TEXT) return Imported.TooLarge
-            val blockName = name?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: kind.name.lowercase()
-            return Imported.Single(FormerName.rename(Block(kind = kind, name = blockName, content = text)))
+        // UTF-8 takes at most three bytes for each character of the text.
+        val text = try {
+            CappedStream(input, MAX_BLOCK_TEXT * 3L).readBytes().decodeToString()
+        } catch (e: CappedStream.TooLong) {
+            return Imported.TooLarge
         }
-        val backup = runCatching { HaJson.decodeFromString(Backup.serializer(), text) }.getOrNull() ?: return null
-        if (backup.format != FORMAT && backup.format != FormerName.BACKUP_FORMAT) return null
-        val blocks = backup.blocks
+        if (text.length > MAX_BLOCK_TEXT) return Imported.TooLarge
+        val blockName = name?.substringBeforeLast('.')?.takeIf { it.isNotBlank() } ?: kind.name.lowercase()
+        return Imported.Single(Block(kind = kind, name = blockName, content = text))
+    }
+
+    @OptIn(ExperimentalSerializationApi::class)
+    private fun readBackup(input: InputStream, texts: Cards.Texts): Imported? {
+        val backup = try {
+            val limited = JsonLimits(CappedStream(input, MAX_SIZE), MAX_DEPTH, MAX_VALUES, MAX_FONT_DATA.toLong())
+            HaJson.decodeFromStream(Backup.serializer(), limited)
+        } catch (e: CappedStream.TooLong) {
+            return Imported.TooLarge
+        } catch (e: IllegalArgumentException) {
+            return null
+        }
+        val former = backup.format == FormerName.BACKUP_FORMAT
+        if (backup.format != FORMAT && !former) return null
+        val blocks = backup.blocks.ifEmpty { return null }
         if (blocks.size > MAX_BLOCKS || blocks.any { it.content.length > MAX_BLOCK_TEXT || it.name.length > MAX_NAME }) {
             return Imported.TooLarge
         }
         if (blocks.sumOf { it.content.length.toLong() + it.name.length } > MAX_BACKUP_TEXT) return Imported.TooLarge
-        // A hand-edited backup may repeat an ID or hold one that is no ID at all; lists and the page need proper ones.
-        return Imported.Everything(blocks.withSafeIds().map(FormerName::rename), backup.fonts)
+        // A backup in the former format uses the app's former names for its styles, events and paths.
+        val named = blocks.withSafeIds().map { if (former) FormerName.rename(it) else it }
+        return Imported.Everything(MaluStyle.renewed(Library(named), texts).blocks, backup.fonts)
     }
 
-    /** New IDs for blocks added next to existing ones, so that nothing collides. */
     fun fresh(blocks: List<Block>): List<Block> = blocks.map { it.copy(id = UUID.randomUUID().toString()) }
 
-    suspend fun write(context: Context, uri: Uri, content: String) = withContext(Dispatchers.IO) {
-        context.contentResolver.openOutputStream(uri, "wt")?.use { it.write(content.encodeToByteArray()) }
-            ?: throw IOException("unwritable")
+    suspend fun write(context: Context, uri: Uri, content: (OutputStream) -> Unit) = withContext(Dispatchers.IO) {
+        context.contentResolver.openOutputStream(uri, "wt")?.use(content) ?: throw IOException("unwritable")
     }
 
-    /**
-     * Removes what was shared, such as the last backup. Not when the share sheet closes: the app it went to may read it
-     * later, and that reading may even be what starts this app's process.
-     */
     fun forgetShared(cacheDir: File) {
         shareFolder(cacheDir).deleteRecursively()
     }
 
     private fun shareFolder(cacheDir: File) = File(cacheDir, "${LegacyData.OWN}-share")
 
-    suspend fun shareIntent(context: Context, fileName: String, mime: String, content: String): Intent =
+    suspend fun shareIntent(context: Context, fileName: String, mime: String, content: (OutputStream) -> Unit): Intent =
         withContext(Dispatchers.IO) {
             val folder = shareFolder(context.cacheDir).apply { mkdirs() }
             folder.listFiles()?.forEach { it.delete() }
             val file = File(folder, fileName)
-            file.writeText(content)
+            file.outputStream().use(content)
             val uri = FileProvider.getUriForFile(context, "${context.packageName}.files", file)
             val send = Intent(Intent.ACTION_SEND)
                 .setType(mime)
@@ -152,3 +179,54 @@ object Transfer {
             Intent.createChooser(send, fileName)
         }
 }
+
+/**
+ * Passes JSON text on while it nests at most [depth] deep, holds at most [values] values and no string longer than
+ * [string] bytes, so that a decoder builds no more from it than the largest file allowed needs.
+ */
+internal class JsonLimits(input: InputStream, private val depth: Int, private val values: Int, private val string: Long) :
+    FilterInputStream(input) {
+    private var level = 0
+    private var count = 0
+    private var inString = false
+    private var escaped = false
+    private var stringBytes = 0L
+
+    override fun read(): Int = super.read().also { if (it >= 0) check(it) }
+
+    override fun read(buffer: ByteArray, offset: Int, length: Int): Int =
+        super.read(buffer, offset, length).also { read -> for (i in offset until offset + read) check(buffer[i].toInt()) }
+
+    private fun check(byte: Int) {
+        if (inString) {
+            when {
+                escaped -> escaped = false
+                byte == '\\'.code -> escaped = true
+                byte == '"'.code -> inString = false
+            }
+            if (inString && ++stringBytes > string) throw CappedStream.TooLong()
+            return
+        }
+        when (byte) {
+            '"'.code -> {
+                inString = true
+                stringBytes = 0
+                counted()
+            }
+            '{'.code, '['.code -> {
+                if (++level > depth) throw IOException("Nested deeper than $depth")
+                counted()
+            }
+            '}'.code, ']'.code -> level--
+            ','.code -> counted()
+        }
+    }
+
+    private fun counted() {
+        if (++count > values) throw CappedStream.TooLong()
+    }
+}
+
+/** The file's name as the app that holds it gives it. */
+internal fun ContentResolver.displayName(uri: Uri): String? =
+    query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { if (it.moveToFirst()) it.getString(0) else null }

@@ -10,8 +10,8 @@
 
 **No tracking.** No analytics, no ads, no crash reports. The web view sends no usage data to Google either.
 
-**Stored locally.** Your sign-in (encrypted with a key in Android's keystore), the server's address, your dashboard, fonts, settings and your devices' last states for a quick start. Only the dashboard goes into Android's backups.
+**Stored locally.** Your sign-in (encrypted with a key in Android's keystore), the server's address and a certificate you trusted for it, your dashboard, fonts and settings, and for a quick start your devices' last states and a picture of the start view. Only the dashboard goes into Android's backups.
 
 **AI template.** The template lists your devices and the states they can take, never what they show right now. Malu copies it only when you tap it; where you paste it is up to you.
 
-**When you sign out.** Malu signs out on the server and deletes your sign-in, the server's address, the kept device states and stored pictures. Your dashboard, fonts and settings stay.
+**When you sign out.** Malu signs out on the server and deletes your sign-in, the server's address and certificate, the kept device states and stored pictures. Your dashboard, fonts and settings stay.

@@ -5,47 +5,72 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
-/** What the app knows about the entities it follows. */
 data class EntitySnapshot(
     val entities: Map<String, EntityState> = emptyMap(),
-    /** Followed IDs that the server does not know. */
     val missing: Set<String> = emptySet(),
-    /** True while the values come live from the server, false while they are the last known ones. */
     val live: Boolean = false,
-)
+) {
+    /** Every http and https address that the entities' attributes name, such as their pictures. */
+    val addresses: Set<HttpUrl> by lazy { buildSet { entities.values.forEach { addAddresses(it.attributes) } } }
+}
 
+private fun MutableSet<HttpUrl>.addAddresses(value: JsonElement) {
+    when (value) {
+        is JsonObject -> value.values.forEach { addAddresses(it) }
+        is JsonArray -> value.forEach { addAddresses(it) }
+        // Most values are no address, and parsing one that is not costs an exception.
+        is JsonPrimitive -> if (value.isString && value.content.trimStart().startsWith("http", ignoreCase = true)) {
+            value.content.toHttpUrlOrNull()?.let(::add)
+        }
+    }
+}
+
+/** The followed entities as Home Assistant last told them, and the followed IDs it does not know. */
 class EntityStore {
     private val state = MutableStateFlow(EntitySnapshot())
     val snapshot: StateFlow<EntitySnapshot> = state.asStateFlow()
+
     /** Whether Home Assistant runs; while it starts, its integrations may still add entities it lacks. */
     private var settled = true
+
     /** Followed IDs that a starting Home Assistant did not know yet; they keep their last values until it runs. */
     private var pending: Set<String> = emptySet()
 
-    /** Last known values from an earlier run; ignored once live values arrived. */
     @Synchronized
     fun seed(entities: Map<String, EntityState>, missing: Set<String>) {
         state.update { if (it.live || it.entities.isNotEmpty()) it else it.copy(entities = entities, missing = missing) }
     }
 
-    /** Applies the first message of a subscription, the complete state of [requested] once Home Assistant runs. */
+    /**
+     * Takes the first event of a subscription to [ids], which holds each of them that Home Assistant knows. The first
+     * of a session passes every ID the session [subscribed], and whatever an earlier session left beyond them goes.
+     */
     @Synchronized
-    fun replace(requested: Set<String>, message: JsonObject) {
-        val added = (message["a"] as? JsonObject).orEmpty()
-            .mapValues { (id, compact) -> CompactStates.added(id, compact as JsonObject) }
-        val absent = requested - added.keys
+    fun announce(ids: Set<String>, event: JsonObject, subscribed: Set<String>? = null) {
+        val added = HashMap<String, EntityState>()
+        (event["a"] as? JsonObject)?.forEach { (id, compact) ->
+            if (compact is JsonObject) added[id] = CompactStates.added(id, compact)
+        }
         val old = state.value
+        val absent = ids - added.keys
         val missing = if (settled) absent else absent.intersect(old.missing)
-        pending = absent - missing
+        val kept = if (subscribed == null) old else EntitySnapshot(
+            entities = old.entities.filterKeys { it in subscribed },
+            missing = old.missing.intersect(subscribed),
+        )
+        pending = (if (subscribed == null) pending else pending.intersect(subscribed)) - ids + (absent - missing)
         state.value = EntitySnapshot(
-            entities = old.entities.filterKeys { it in pending } + added,
-            missing = missing,
+            entities = kept.entities - missing + added,
+            missing = kept.missing - ids + missing,
             live = true,
-        ).let { apply(it, JsonObject(message - "a")) }
+        )
     }
 
     /** Whether Home Assistant runs; once it does, what it still lacks is missing. */
@@ -58,38 +83,41 @@ class EntityStore {
         state.update { it.copy(entities = it.entities - gone, missing = it.missing + gone) }
     }
 
+    /** Applies the events after a subscription's first, in their order. */
     @Synchronized
-    fun apply(message: JsonObject) {
-        state.update { apply(it, message) }
+    fun apply(events: List<JsonObject>) {
+        if (events.isEmpty()) return
+        val old = state.value
+        val entities = old.entities.toMutableMap()
+        val missing = old.missing.toMutableSet()
+        for (event in events) {
+            (event["a"] as? JsonObject)?.forEach { (id, compact) ->
+                if (compact !is JsonObject) return@forEach
+                entities[id] = CompactStates.added(id, compact)
+                missing -= id
+                pending -= id
+            }
+            (event["c"] as? JsonObject)?.forEach { (id, diff) ->
+                val entity = entities[id]
+                if (entity != null && diff is JsonObject) entities[id] = CompactStates.changed(entity, diff)
+            }
+            (event["r"] as? JsonArray)?.forEach { element ->
+                val id = (element as? JsonPrimitive)?.contentOrNull ?: return@forEach
+                pending -= id
+                if (entities.remove(id) != null) missing += id
+            }
+        }
+        state.value = old.copy(entities = entities, missing = missing)
     }
 
+    @Synchronized
     fun offline() {
-        state.update { if (it.live) it.copy(live = false) else it }
+        state.update { it.copy(live = false) }
     }
 
     @Synchronized
     fun clear() {
         pending = emptySet()
         state.value = EntitySnapshot()
-    }
-
-    private fun apply(snapshot: EntitySnapshot, message: JsonObject): EntitySnapshot {
-        val entities = snapshot.entities.toMutableMap()
-        val missing = snapshot.missing.toMutableSet()
-        (message["a"] as? JsonObject)?.forEach { (id, compact) ->
-            entities[id] = CompactStates.added(id, compact as JsonObject)
-            missing -= id
-            pending -= id
-        }
-        (message["c"] as? JsonObject)?.forEach { (id, diff) ->
-            val old = entities[id] ?: return@forEach
-            entities[id] = CompactStates.changed(old, diff as JsonObject)
-        }
-        (message["r"] as? JsonArray)?.forEach { element ->
-            val id = (element as? JsonPrimitive)?.contentOrNull ?: return@forEach
-            pending -= id
-            if (entities.remove(id) != null) missing += id
-        }
-        return snapshot.copy(entities = entities, missing = missing)
     }
 }

@@ -1,8 +1,5 @@
 package io.github.hazymorning.malu.ui.settings
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,7 +14,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -32,10 +29,14 @@ import io.github.hazymorning.malu.ui.GroupedPage
 import io.github.hazymorning.malu.ui.MaluSheet
 import io.github.hazymorning.malu.ui.SettingsGroup
 import io.github.hazymorning.malu.ui.SheetTitle
+import io.github.hazymorning.malu.ui.openLink
+import io.github.hazymorning.malu.ui.rememberToaster
 import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/** Kept in step with NOTICE; [file] is in the assets. */
+/** Kept in step with NOTICE. */
 internal enum class ThirdParty(@StringRes val title: Int, @StringRes val licence: Int, val file: String) {
     Cabin(R.string.licence_cabin, R.string.licence_ofl, "web/cabin-OFL.txt"),
     Libraries(R.string.licence_libraries, R.string.licence_apache, "licences/Apache-2.0.txt"),
@@ -58,16 +59,17 @@ private const val SOURCE_URL = "https://github.com/hazymorning/Malu"
 @Composable
 fun LicencesScreen(onBack: () -> Unit) {
     val context = LocalContext.current
+    val toaster = rememberToaster()
     var reading by rememberSaveable { mutableStateOf<ThirdParty?>(null) }
-    // Words without glyphs: every band here says something, and only two of them go somewhere.
-    GroupedPage(stringResource(R.string.licences), onBack) {
+    val noApp = stringResource(R.string.problem_link, SOURCE_URL)
+    GroupedPage(stringResource(R.string.licences), onBack, toaster = toaster) {
         SettingsGroup(label = stringResource(R.string.app_name)) {
             band { BandRow(title = stringResource(R.string.licences_gpl), state = stringResource(R.string.licences_gpl_detail)) }
             band {
                 BandRow(
                     title = stringResource(R.string.licences_source),
                     state = SOURCE_URL.removePrefix("https://"),
-                    onClick = { open(context, SOURCE_URL) },
+                    onClick = { if (!context.openLink(SOURCE_URL.toUri())) toaster.say(noApp) },
                     trailing = {
                         Icon(Icons.OpenInNew, contentDescription = null, tint = MaluTheme.palette.inkMuted, modifier = Modifier.size(Sizes.glyph))
                     },
@@ -88,14 +90,14 @@ fun LicencesScreen(onBack: () -> Unit) {
     reading?.let { part -> LicenceSheet(part, onDismiss = { reading = null }) }
 }
 
-/** A licence to read in full: its name, then its paragraphs. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LicenceSheet(part: ThirdParty, onDismiss: () -> Unit) {
     val palette = MaluTheme.palette
     val assets = LocalContext.current.assets
-    // A few kilobytes, read at once, so that the sheet opens whole instead of growing when the text arrives.
-    val text = remember(part) { paragraphs(assets.open(part.file).bufferedReader().use { it.readText() }) }
+    val text by produceState(emptyList<String>(), part) {
+        value = withContext(Dispatchers.IO) { paragraphs(assets.open(part.file).bufferedReader().use { it.readText() }) }
+    }
     MaluSheet(onDismiss = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Spacing.heading)) {
             SheetTitle(stringResource(part.licence))
@@ -106,14 +108,5 @@ private fun LicenceSheet(part: ThirdParty, onDismiss: () -> Unit) {
     }
 }
 
-/** The files wrap at 80 columns; joining each paragraph's lines lets it wrap at any width and font size. */
 internal fun paragraphs(text: String): List<String> =
     text.trim().split(Regex("""\n\s*\n""")).map { paragraph -> paragraph.lines().joinToString(" ") { it.trim() } }
-
-private fun open(context: Context, url: String) {
-    try {
-        context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE))
-    } catch (e: ActivityNotFoundException) {
-        // Without a browser the band has nowhere to go.
-    }
-}

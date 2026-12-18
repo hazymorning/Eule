@@ -66,7 +66,7 @@ Everything else the format can do is described in the template, which you can co
 
 <br>
 
-Malu needs Android 10 or newer and a Home Assistant server. The dashboard runs in Android System WebView, which should be up to date.
+Malu needs Android 10 or newer and a Home Assistant server. The dashboard runs in Android System WebView, which needs to be version 117 or newer.
 
 You can download the APK from the [latest release](https://github.com/hazymorning/Malu/releases/latest). When you open the app for the first time, it looks for Home Assistant on your network and lets you sign in. After that you can start with the ready-made dashboard or with an empty one. Updates can be installed from within the app.
 
@@ -84,7 +84,7 @@ The app connects to your Home Assistant and to GitHub, where it checks for updat
 
 <br>
 
-A dashboard can run scripts and control your home, so you should only import modules and scripts you trust. Actions that could unlock a door, disarm an alarm or open a cover or valve only run right after a tap and never from a script on its own. Your Home Assistant login is stored encrypted and the dashboard can't read it. Plain http is only used on networks you confirmed as your home network, and everywhere else the app needs https. Updates are only installed if they are signed with the same key as the app.
+A dashboard can run scripts and control your home, so you should only import modules and scripts you trust. Anything that changes something in your home only runs right after a tap on the dashboard and never from a script on its own, and the editor's preview only reads. Your Home Assistant login is stored encrypted and the dashboard can't read it. Plain http is only used on networks you confirmed as your home network, and everywhere else the app needs https. A local address with its own certificate is only trusted once you confirm its fingerprint. Updates are only installed if they are signed with the same key as the app.
 
 If you find a security problem, please start a [discussion](https://github.com/hazymorning/Malu/discussions) and only mention that you found one, without the details.
 

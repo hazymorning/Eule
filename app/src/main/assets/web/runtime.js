@@ -5,8 +5,14 @@
   const ACTION = ENTITY_ID;
   const SEGMENT = /^[\w-]+$/;
   const PLACEHOLDER = /\{\{\s*([^{}]*?)\s*\}\}/g;
+  // The states that count as on, in any case, marked by data-active on each element of their entity unless the entity
+  // holds a choice or text, whose words are no on-state; a checkbox is checked unless its entity's state counts as off.
+  const ACTIVE = new Set(["on", "playing", "heat", "cool", "heat_cool", "auto", "dry", "fan_only", "cleaning", "returning",
+    "home", "open", "run"]);
   const INACTIVE = new Set(["off", "closed", "locked", "idle", "standby", "paused", "docked", "not_home",
     "disarmed", "unavailable", "unknown", "false", "0", ""]);
+  const CHOICE = /^(?:input_)?(?:select|text)\./;
+  const isActive = (state) => ACTIVE.has(String(state).toLowerCase());
   const SLIDER_INTERVAL = 250;
   const ECHO_GRACE = 1500;
   const OPTIMISTIC_TIMEOUT = 5000;
@@ -14,77 +20,44 @@
   const CONFIRM_WAIT = 6000;
   const ERROR_FLAG_TIME = 2500;
   const PENDING_LIMIT = 10000;
-  const OWN_ATTRIBUTES = new Set(["data-state", "data-pending", "data-error", "aria-pressed"]);
-  const READ_ONLY = new Set(["weather.get_forecasts", "calendar.get_events", "todo.get_items"]);
-  // The longest history a page may read at once, in hours (one week).
-  const HISTORY_HOURS = 168;
-  // Modules of hidden views are bound while the page is idle, as long as IDLE_LEFT ms of the idle period remain, and
-  // at the latest after IDLE_WAIT ms.
   const IDLE_LEFT = 4;
   const IDLE_WAIT = 600;
-  // Live values that arrive this many ms after the page appeared still only replace the last known ones.
   const SETTLING = 1500;
-  // How long the page stays hidden for pictures in sight that are still loading, so that it appears with them.
   const PICTURE_WAIT = 150;
 
+  const html = document.documentElement;
   const native = window.maluNative;
-  // A page being replaced may still send messages; the app accepts only those of the page it loaded last.
   const mark = document.querySelector('meta[name="malu-load"]');
-  const load = Number(mark?.content) || 0;
-  // The page the app opens with is uncovered by the system's start screen once it is drawn. It appears whole and at
-  // once: a fade of its own would leave that first frame empty.
-  const opening = mark?.dataset.opening !== undefined;
-  const send = (message) => native && native.postMessage(JSON.stringify({ ...message, load }));
+  const load = Number(mark.content);
+  const opening = mark.dataset.opening !== undefined;
+  const send = (message) => native.postMessage(JSON.stringify({ ...message, load }));
 
-  const boot = document.getElementById("malu-boot");
-  const initial = boot ? JSON.parse(boot.textContent) : {};
-  // What pages kept under the dashboard's former address, put where nothing is kept under the key yet.
-  try {
-    for (const [key, value] of Object.entries(initial.carry || {})) {
-      if (localStorage.getItem(key) === null) localStorage.setItem(key, value);
+  const initial = JSON.parse(document.getElementById("malu-boot").textContent);
+
+  // Scripts read the runtime's own entities, so that none can change what another one reads.
+  function frozen(value) {
+    if (value !== null && typeof value === "object" && !Object.isFrozen(value)) {
+      Object.freeze(value);
+      for (const inner of Object.values(value)) frozen(inner);
     }
-  } catch (error) {
-    // Without storage the page starts without it.
-  }
-  // What Home Assistant reports may come from anyone, such as a feed's title or a player's cover, and a script may show
-  // it; so no value ever holds "{{", and none becomes a template that reads other entities into the page or a URL. A
-  // brace is also each form that the URL parser turns into one in a server's name, and two braces are two even with
-  // what a parser drops between them: NUL in HTML; tabs, line breaks and invisible characters in a URL; a backslash
-  // before a line break in CSS. The first of them gets a ZWNJ, which none of these parsers drops: a server's name that
-  // holds it is invalid, and elsewhere in an address it is escaped. So does a brace at the end, so that two values side
-  // by side never meet as "{{", and a backslash that starts a CSS escape of a brace, also one that the value after it
-  // could complete; the backslash then escapes the ZWNJ instead.
-  const BRACE = /[{\ufe37\ufe5b\uff5b](?=(?:\\(?:[\n\r\f]|$)|(?!\u200c)[\0\t\n\r\p{Default_Ignorable_Code_Point}])*(?:[{\ufe37\ufe5b\uff5b]|$))/gu;
-  const ESCAPED_BRACE = /\\(?=\{|0{0,3}7b(?![\da-f])|00007b|0{0,4}7?$)/gi;
-  function inert(value) {
-    if (typeof value === "string") return value.replace(BRACE, "$&\u200c").replace(ESCAPED_BRACE, "\\\u200c");
-    if (value === null || typeof value !== "object") return value;
-    let touched = false;
-    const kept = (before, after) => {
-      if (after !== before) touched = true;
-      return after;
-    };
-    if (Array.isArray(value)) {
-      const items = value.map((item) => kept(item, inert(item)));
-      return touched ? items : value;
-    }
-    const entries = Object.entries(value).map(([key, inner]) => [kept(key, inert(key)), kept(inner, inert(inner))]);
-    return touched ? Object.fromEntries(entries) : value;
+    return value;
   }
 
-  const states = new Map(Object.entries(inert(initial.states || {})));
+  const states = new Map(Object.entries(initial.states || {}).map(([id, entity]) => [id, frozen(entity)]));
   const missing = new Set(initial.missing || []);
   const overlays = new Map();
   const requested = new Set();
-  const bindings = new Map();
+  const templates = new Map();
+  const bindingsOf = new WeakMap();
   const listeners = new Map();
-  const bound = new WeakSet();
-  const elementBindings = new WeakMap();
   const locks = new WeakMap();
   const pendingCalls = new Map();
+  const modules = [];
   let callId = 0;
   let root = null;
   let revealedAt = -Infinity;
+  let editing = null;
+  let lookSent = null;
 
   const current = (id) => (overlays.has(id) ? overlays.get(id).entity : states.get(id));
   // The attributes a device had when it was last on, which it returns to when switched on again.
@@ -137,12 +110,16 @@
   }
 
   const render = (template) => template.parts.map((part) => (typeof part === "string" ? part : resolve(part))).join("");
-  // In a style a value stays within its declaration: it can neither end it nor open or close a rule.
-  const renderStyle = (template) =>
-    template.parts.map((part) => (typeof part === "string" ? part : resolve(part).replace(/[;{}\\\n\r\f]/g, ""))).join("");
 
-  // In an action's parameters each value stays one value: escaped inside quotes, written as JSON outside them. So a
-  // name cannot add a key such as entity_id; a number in a state, such as "21.5", is still a number.
+  // A value in a style is one number, length, percentage or color: it neither ends its declaration nor loads anything.
+  const NUMERIC = /^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?(?:%|[a-z]+)?$/i;
+  const COLOR = /^(?:#[\da-f]+|[a-z]+|(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color)\([^()]*\))$/i;
+  const styled = (value) => (NUMERIC.test(value) || (COLOR.test(value) && CSS.supports("color", value)) ? value : "");
+  const renderStyle = (template) =>
+    template.parts.map((part) => (typeof part === "string" ? part : styled(resolve(part)))).join("");
+
+  // In an action's parameters each value stays one value, so a name cannot add a key such as entity_id; a number in a
+  // state, such as "21.5", is still a number.
   const LITERAL = /^(?:-?(?:0|[1-9]\d*)(?:\.\d+)?(?:[eE][+-]?\d+)?|true|false|null)$/;
 
   function renderParams(template) {
@@ -167,157 +144,84 @@
     return out;
   }
 
-  function attach(binding) {
-    binding.detached = false;
-    for (const id of binding.ids) {
-      if (!bindings.has(id)) bindings.set(id, new Set());
-      bindings.get(id).add(binding);
-      need(id);
-    }
-    update(binding);
-  }
-
-  function register(binding, ids) {
-    binding.ids = ids;
-    const node = binding.node;
-    if (!elementBindings.has(node)) elementBindings.set(node, []);
-    elementBindings.get(node).push(binding);
-    attach(binding);
-  }
-
-  function drop(binding) {
-    binding.dropped = true;
-    for (const id of binding.ids) bindings.get(id)?.delete(binding);
-    const list = elementBindings.get(binding.node);
-    if (list && list.includes(binding)) list.splice(list.indexOf(binding), 1);
-  }
-
-  function unregister(node) {
-    for (const binding of [...(elementBindings.get(node) || [])]) drop(binding);
-    elementBindings.delete(node);
-    bound.delete(node);
-  }
-
-  // A node that leaves the page keeps its templates, so that it is live again when a script puts it back.
-  function detach(node) {
-    bound.delete(node);
-    for (const binding of elementBindings.get(node) || []) {
-      binding.detached = true;
-      for (const id of binding.ids) bindings.get(id)?.delete(binding);
-    }
-  }
-
-  function bindText(node) {
-    if (bound.has(node)) return;
-    bound.add(node);
-    const kept = elementBindings.get(node);
-    if (kept && kept.length) {
-      for (const binding of [...kept]) if (binding.detached) attach(binding);
-      return;
-    }
-    const parent = node.parentNode;
-    if (!parent || parent.nodeName === "SCRIPT" || !node.data.includes("{{")) return;
-    const template = parse(node.data);
-    if (template && !namesServer(template)) register({ kind: "text", node, template }, template.ids);
-  }
-
-  // A placeholder never names the server of an address, as in "https://{{ … }}", wherever it stands. A script may
-  // reshape an address from elsewhere with new URL, whose parser turns what such a name spells, such as "%7B" or a
-  // full-width brace, into a real brace; the page would then load from a server named after what an entity holds.
+  // Entity values may come from anyone, such as a feed's link: they never become script, a bound address leads only to
+  // the web, to mail or to a phone, and a value never names the server of an address, as in "https://{{ … }}".
+  const SCRIPTED = /^(?:on|srcdoc$)/i;
+  const URL_ATTRIBUTES = new Set(["href", "xlink:href", "src", "action", "formaction", "data"]);
+  const LINKS = new Set(["http:", "https:", "mailto:", "tel:"]);
   const SERVER = /\/\/[^/?#\s]*$/;
   const namesServer = (template) => template.parts.some((part, index) => typeof part !== "string"
     && SERVER.test(template.parts.slice(0, index).map((before) => (typeof before === "string" ? before : "x")).join("")));
 
-  // Entity values may come from anyone, such as a feed's link, so they never become script.
-  const SCRIPTED = /^(?:on|srcdoc$)/i;
-  const URL_ATTRIBUTES = new Set(["href", "xlink:href", "src", "action", "formaction", "data"]);
-  // Read as the URL parser does: tabs and line breaks removed, leading controls and spaces ignored.
-  const runsScript = (url) => /^javascript:/i.test(url.replace(/[\t\n\r]/g, "").replace(/^[\u0000-\u0020]+/, ""));
-  const safe = (name, value) => (URL_ATTRIBUTES.has(name.toLowerCase()) && runsScript(value) ? "" : value);
-
-  function bindAttribute(element, name) {
-    if (SCRIPTED.test(name)) return;
-    const value = element.getAttribute(name);
-    if (value === null || !value.includes("{{")) return;
-    const template = parse(value);
-    if (template && !namesServer(template)) register({ kind: "attribute", node: element, name, template }, template.ids);
-  }
-
-  function bindElement(element) {
-    if (bound.has(element)) return;
-    bound.add(element);
-    const kept = [...(elementBindings.get(element) || [])];
-    for (const attribute of Array.from(element.attributes)) {
-      const binding = kept.find((candidate) => candidate.kind === "attribute" && candidate.name === attribute.name);
-      if (!binding) bindAttribute(element, attribute.name);
-      else if (binding.detached) attach(binding);
-    }
-    // An attribute a script removed while the element was away takes its template with it.
-    for (const binding of kept) if (binding.kind === "attribute" && binding.detached) drop(binding);
-    rebindEntity(element);
-    makeOperable(element);
-    if (element.hasAttribute("popovertarget")) linkPopover(element);
-  }
-
-  function makeOperable(element) {
-    if (!element.hasAttribute("data-action") || isNativelyInteractive(element)) return;
-    if (!element.hasAttribute("role")) element.setAttribute("role", "button");
-    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "0");
-  }
-
-  function bindTree(top) {
-    if (waitsUnbound(top)) return;
-    if (top.nodeType === Node.TEXT_NODE) return bindText(top);
-    if (top.nodeType !== Node.ELEMENT_NODE) return;
-    bindElement(top);
-    const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, waiting.size ? passWaiting : null);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-      if (node.nodeType === Node.TEXT_NODE) bindText(node);
-      else bindElement(node);
+  function schemeOf(address) {
+    try {
+      return new URL(address, document.baseURI).protocol;
+    } catch {
+      return "";
     }
   }
 
-  function unbindTree(top) {
-    detach(top);
-    if (top.nodeType !== Node.ELEMENT_NODE) return;
-    const walker = document.createTreeWalker(top, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
-    for (let node = walker.nextNode(); node; node = walker.nextNode()) detach(node);
+  // Placeholders count where an author wrote them: in a module's markup, bound once as the module goes into the page.
+  // What scripts write is never bound, and a value a script puts in place of a rendered one stays the script's. The
+  // section's own attributes are the app's.
+  const TEMPLATES = ".//text()[contains(., '{{')] | .//*/@*[contains(., '{{')]";
+
+  function bindTemplates(section) {
+    const found = document.evaluate(TEMPLATES, section, null, XPathResult.ORDERED_NODE_SNAPSHOT_TYPE, null);
+    for (let index = 0; index < found.snapshotLength; index += 1) {
+      const node = found.snapshotItem(index);
+      if (node.nodeType === Node.ATTRIBUTE_NODE) {
+        if (!SCRIPTED.test(node.name)) bind({ node: node.ownerElement, name: node.name, url: URL_ATTRIBUTES.has(node.name) }, node.value);
+      } else if (node.parentNode.localName !== "script") {
+        bind({ node }, node.data);
+      }
+    }
   }
 
-  // A value that differs from what was rendered last came from a script: the script's value wins.
+  function bind(binding, source) {
+    const template = parse(source);
+    if (!template || (binding.url && namesServer(template))) return;
+    binding.template = template;
+    for (const id of template.ids) {
+      if (!templates.has(id)) templates.set(id, new Set());
+      templates.get(id).add(binding);
+      need(id);
+    }
+    if (!bindingsOf.has(binding.node)) bindingsOf.set(binding.node, []);
+    bindingsOf.get(binding.node).push(binding);
+    update(binding);
+  }
+
+  function drop(binding) {
+    for (const id of binding.template.ids) templates.get(id).delete(binding);
+    const list = bindingsOf.get(binding.node);
+    list.splice(list.indexOf(binding), 1);
+  }
+
   function update(binding) {
-    if (binding.dropped || binding.detached) return;
     const node = binding.node;
-    if (binding.kind === "text") {
-      if (binding.rendered !== undefined && node.data !== binding.rendered) return textChanged(node);
-      const text = node.parentNode?.localName === "style" ? renderStyle(binding.template) : render(binding.template);
+    if (!binding.name) {
+      if (binding.rendered !== undefined && node.data !== binding.rendered) return drop(binding);
+      const parent = node.parentNode;
+      const sheet = parent?.localName === "style";
+      const text = sheet ? renderStyle(binding.template) : render(binding.template);
       binding.rendered = text;
-      if (node.data !== text) node.data = text;
-      if (node.parentNode && node.parentNode.nodeName === "TEXTAREA") syncControl(node.parentNode, "value", text);
-    } else if (binding.kind === "attribute") {
-      if (binding.rendered !== undefined && !holds(binding)) return attributeChanged(node, binding.name);
-      const rendered = binding.name === "data-params" ? renderParams(binding.template)
-        : binding.name.toLowerCase() === "style" ? renderStyle(binding.template) : render(binding.template);
-      const value = safe(binding.name, rendered);
-      writeAttribute(binding, value);
-      if (binding.name === "data-entity") rebindEntity(node);
-      else if (binding.name === "value") syncControl(node, "value", value);
-      else if (LIMITS.has(binding.name)) resyncValue(node);
-    } else {
-      const entity = current(binding.id);
-      const state = entity ? entity.state : absent(binding.id) ? "missing" : null;
-      if (state === null) node.removeAttribute("data-state");
-      else if (node.getAttribute("data-state") !== state) node.setAttribute("data-state", state);
-      if (entity) syncFromState(node, entity.state);
-      markPressed(node, state);
+      if (node.data !== text) {
+        node.data = text;
+        if (sheet) lookLater();
+      }
+      if (parent?.localName === "textarea") syncControl(parent, "value", text);
+      return;
     }
-  }
-
-  // A button that toggles its entity tells screen readers whether it is on.
-  function markPressed(element, state) {
-    if (isControl(element) || !/\.toggle$/.test(element.getAttribute("data-action") || "")) return;
-    if (state === "on" || state === "off") element.setAttribute("aria-pressed", String(state === "on"));
-    else element.removeAttribute("aria-pressed");
+    if (binding.rendered !== undefined && !holds(binding)) return drop(binding);
+    const name = binding.name;
+    const text = name === "data-params" ? renderParams(binding.template)
+      : name === "style" ? renderStyle(binding.template) : render(binding.template);
+    const value = binding.url && !LINKS.has(schemeOf(text)) ? "" : text;
+    writeAttribute(binding, value);
+    if (name === "data-entity") hookEntity(node);
+    else if (name === "value") syncControl(node, "value", value);
+    else if (LIMITS.has(name)) resync(node);
   }
 
   // Scripts may add classes and style properties of their own; only the template's part is compared and written.
@@ -334,12 +238,11 @@
     return found;
   }
 
-  // Whether the attribute still carries what the template wrote last.
   function holds(binding) {
     const element = binding.node;
     const value = element.getAttribute(binding.name);
     if (value === binding.rendered) return true;
-    if (value === null || value.includes("{{")) return false;
+    if (value === null) return false;
     if (binding.name === "class") return tokens(binding.rendered).every((token) => element.classList.contains(token));
     if (binding.name !== "style") return false;
     return [...declarations(binding.rendered)].every(([property, [text, priority]]) =>
@@ -370,40 +273,58 @@
     }
   }
 
-  function textChanged(node) {
-    const binding = (elementBindings.get(node) || []).find((candidate) => candidate.kind === "text");
-    if (binding && node.data === binding.rendered) return;
-    unregister(node);
-    bindText(node);
+  const hasTemplate = (element, name) => (bindingsOf.get(element) || []).some((binding) => binding.name === name);
+
+  // Hooks hold for every element, the scripts' own too: data-entity shows its entity's state, data-action acts on a tap,
+  // popovertarget opens the popup of its own module.
+  const HOOKS = "[data-entity], [data-action], [popovertarget]";
+  const entityOf = (element) => (element.getAttribute("data-entity") || "").trim();
+
+  function hook(element) {
+    if (element.hasAttribute("data-entity")) hookEntity(element);
+    if (element.hasAttribute("data-action")) makeOperable(element);
+    if (element.hasAttribute("popovertarget")) linkPopover(element);
   }
 
-  function attributeChanged(element, name) {
-    if (OWN_ATTRIBUTES.has(name) || !bound.has(element)) return;
-    const binding = (elementBindings.get(element) || [])
-      .find((candidate) => candidate.kind === "attribute" && candidate.name === name);
-    if (binding) {
-      if (holds(binding)) return;
-      drop(binding);
-    }
-    bindAttribute(element, name);
-    if (name === "data-entity") rebindEntity(element);
-    else if (name === "data-action") makeOperable(element);
+  function hookTree(top) {
+    hook(top);
+    for (const element of top.querySelectorAll(HOOKS)) hook(element);
   }
 
-  function rebindEntity(element) {
-    const id = (element.getAttribute("data-entity") || "").trim();
-    const old = (elementBindings.get(element) || []).find((binding) => binding.kind === "entity");
-    if (old && old.id === id) {
-      if (old.detached) attach(old);
+  function hookEntity(element) {
+    const id = entityOf(element);
+    if (!id) {
+      element.removeAttribute("data-state");
+      element.removeAttribute("data-active");
       return;
     }
-    if (old) drop(old);
-    if (id) register({ kind: "entity", node: element, id }, new Set([id]));
-    else if (old) element.removeAttribute("data-state");
+    need(id);
+    showState(element, id);
   }
 
-  const hasTemplate = (element, name) =>
-    (elementBindings.get(element) || []).some((binding) => binding.kind === "attribute" && binding.name === name);
+  function showState(element, id) {
+    const entity = current(id);
+    const state = entity ? entity.state : absent(id) ? "missing" : null;
+    if (state === null) element.removeAttribute("data-state");
+    else if (element.getAttribute("data-state") !== state) element.setAttribute("data-state", state);
+    const active = isActive(state) && !CHOICE.test(id);
+    if (element.hasAttribute("data-active") !== active) element.toggleAttribute("data-active");
+    if (entity) syncFromState(element, entity.state);
+    markPressed(element, state);
+  }
+
+  // A toggle says whether it is on; one with data-match says itself whether its match holds.
+  function markPressed(element, state) {
+    if (isControl(element) || element.hasAttribute("data-match") || !/\.toggle$/.test(element.getAttribute("data-action") || "")) return;
+    if (state === "on" || state === "off") element.setAttribute("aria-pressed", String(state === "on"));
+    else element.removeAttribute("aria-pressed");
+  }
+
+  function makeOperable(element) {
+    if (isNativelyInteractive(element)) return;
+    if (!element.hasAttribute("role")) element.setAttribute("role", "button");
+    if (!element.hasAttribute("tabindex")) element.setAttribute("tabindex", "0");
+  }
 
   function isControl(element) {
     if (element instanceof HTMLInputElement) return !["button", "submit", "reset", "image", "hidden"].includes(element.type);
@@ -420,25 +341,23 @@
     if (!isControl(element)) return;
     const checkable = element.type === "checkbox" || element.type === "radio";
     if (hasTemplate(element, checkable ? "checked" : "value")) return;
-    if (element.type === "checkbox") syncControl(element, "checked", !INACTIVE.has(state));
+    if (element.type === "checkbox") syncControl(element, "checked", !INACTIVE.has(String(state).toLowerCase()));
     else if (element.type === "radio") syncControl(element, "checked", element.value === state);
     else syncControl(element, "value", state);
   }
 
   const LIMITS = new Set(["min", "max", "step"]);
 
-  // A value written while min, max or step were missing got clamped to the defaults, so it is written again once they
-  // exist. A select whose options a script adds shows the state once they exist.
-  function resyncValue(element) {
-    if (!element || !isControl(element)) return;
-    for (const binding of elementBindings.get(element) || []) {
-      if (binding.detached || binding.dropped) continue;
-      if (binding.kind === "attribute" && binding.name === "value") syncControl(element, "value", binding.rendered);
-      else if (binding.kind === "entity" && current(binding.id)) syncFromState(element, current(binding.id).state);
+  function resync(element) {
+    if (!isControl(element)) return;
+    for (const binding of bindingsOf.get(element) || []) {
+      if (binding.name === "value") syncControl(element, "value", binding.rendered);
     }
+    const entity = current(entityOf(element));
+    if (entity) syncFromState(element, entity.state);
   }
 
-  // A control shows the state, but never while someone is using it; the update waits until the lock ends.
+  // A control shows the state, but never while someone is using it.
   function syncControl(element, property, value) {
     if (!isControl(element)) return;
     if (isLocked(element)) {
@@ -461,7 +380,6 @@
   function lock(element, duration) {
     const until = duration === Infinity ? Infinity : performance.now() + duration;
     const held = locks.get(element);
-    // A shorter grace period never ends a longer one early.
     if (held !== undefined && held !== Infinity && held > until) return;
     locks.set(element, until);
     if (duration !== Infinity) setTimeout(() => release(element), duration + 20);
@@ -472,8 +390,10 @@
     locks.delete(element);
     if (!element.maluDeferred) return;
     element.maluDeferred = false;
-    for (const binding of elementBindings.get(element) || []) update(binding);
-    for (const child of element.childNodes) for (const binding of elementBindings.get(child) || []) update(binding);
+    for (const binding of [...(bindingsOf.get(element) || [])]) update(binding);
+    for (const child of element.childNodes) for (const binding of [...(bindingsOf.get(child) || [])]) update(binding);
+    const id = entityOf(element);
+    if (id) showState(element, id);
   }
 
   let pressed = null;
@@ -496,7 +416,6 @@
   document.addEventListener("focusin", (event) => {
     if (isControl(event.target)) lock(event.target, Infinity);
   });
-  // After Enter in a text field the answer may still be on its way when the user leaves it.
   document.addEventListener("focusout", (event) => {
     if (isControl(event.target) && event.target !== pressed) lock(event.target, ECHO_GRACE);
   });
@@ -550,7 +469,6 @@
     return { params };
   }
 
-  // Only a code goes to the app, which words the problem in the user's language.
   function problem(element, code, detail, message) {
     element.setAttribute("data-error", code);
     clearTimeout(element.maluErrorTimer);
@@ -559,22 +477,24 @@
   }
 
   function invoke(element, tapped) {
-    // No action runs while the dashboard is edited, however the page was touched.
     if (editing) return;
     const action = (element.getAttribute("data-action") || "").trim();
-    const id = (element.getAttribute("data-entity") || "").trim();
     if (!ACTION.test(action)) return problem(element, "action", action);
-    if (id) {
-      if (absent(id)) return problem(element, "entity", id);
-      if (current(id)?.state === "unavailable") return problem(element, "unavailable", id);
-    }
     const read = readParams(element);
     if (read.problem) return problem(element, read.problem, action);
     const params = read.params;
+    const id = entityOf(element);
+    if (id && absent(id)) return problem(element, "entity", id);
+    // Without data-entity the parameters name the entities; Home Assistant also takes "all" and "none" there.
+    const ids = id ? [id] : [params.entity_id].flat().filter((each) => typeof each === "string");
+    for (const each of ids) {
+      if (missing.has(each)) return problem(element, "entity", each);
+      if (current(each)?.state === "unavailable") return problem(element, "unavailable", each);
+    }
     const target = id && !("entity_id" in params) && !("target" in params) ? { entity_id: id } : undefined;
     if (tapped) send({ t: "tap" });
     const done = busy(element);
-    const undo = predictAll(id ? [id] : params.entity_id, action, params);
+    const undo = predictAll(ids, action, params);
     call(action, params, target).then(
       () => {
         done();
@@ -583,7 +503,7 @@
       (error) => {
         done();
         undo.revert();
-        problem(element, "failed", action, error.message);
+        problem(element, error.code, action, failures.get(error).message);
       },
     );
   }
@@ -598,7 +518,6 @@
     };
   }
 
-  // Marks the element as pending at once, but for no longer than PENDING_LIMIT, however long the action runs.
   function busy(element) {
     element.maluBusy = (element.maluBusy || 0) + 1;
     element.setAttribute("data-pending", "");
@@ -615,12 +534,13 @@
     return done;
   }
 
-  // The expected entity after an action whose outcome is plain: switching, choosing a mode or an option, and setting a
-  // level. Other actions show nothing ahead of Home Assistant.
+  // The expected entity after an action whose outcome is plain: switching, choosing a mode or an option, setting a level,
+  // muting, shuffle and repeat. Other actions show nothing ahead of Home Assistant.
   function expect(entity, action, params) {
     const [domain, service] = action.split(".");
     const state = entity.state;
     const number = (key) => typeof params[key] === "number";
+    const flag = (key) => typeof params[key] === "boolean";
     if ((state === "on" || state === "off") && ["toggle", "turn_on", "turn_off"].includes(service)) {
       let next = service === "toggle" ? (state === "on" ? "off" : "on") : service === "turn_on" ? "on" : "off";
       // Home Assistant turns a light off when asked for a brightness of 0.
@@ -640,6 +560,9 @@
     }
     if (domain === "media_player") {
       if (service === "volume_set" && number("volume_level")) return { state, attributes: { volume_level: params.volume_level } };
+      if (service === "volume_mute" && flag("is_volume_muted")) return { state, attributes: { is_volume_muted: params.is_volume_muted } };
+      if (service === "shuffle_set" && flag("shuffle")) return { state, attributes: { shuffle: params.shuffle } };
+      if (service === "repeat_set" && typeof params.repeat === "string") return { state, attributes: { repeat: params.repeat } };
       if (service === "select_source" && typeof params.source === "string") return { state, attributes: { source: params.source } };
       const playing = state === "playing";
       if (service === "media_play_pause" && (playing || state === "paused")) {
@@ -649,8 +572,8 @@
     return null;
   }
 
-  // Shows the expected state at once and keeps it until Home Assistant reports it, so that older states still on their
-  // way cannot pull it back. Only a failed action, or a device that stays silent too long, ends it early.
+  // Shows the expected state at once and keeps it until Home Assistant reports it. Only a failed action, or a device
+  // that stays silent too long, ends it early.
   function predict(id, action, params) {
     const entity = current(id);
     const outcome = entity && expect(entity, action, params);
@@ -668,16 +591,16 @@
       attributes[key] = value;
       expected[key] = value;
     }
-    const overlay = { entity: { ...entity, state: outcome.state, attributes }, expected, timer: 0 };
+    const overlay = { entity: frozen({ ...entity, state: outcome.state, attributes }), expected, timer: 0 };
     const drop = () => {
       if (overlays.get(id) !== overlay) return;
       overlays.delete(id);
-      changed([id]);
+      changed(new Set([id]));
       notify(id, overlay.entity);
     };
     overlay.timer = setTimeout(drop, OPTIMISTIC_TIMEOUT);
     overlays.set(id, overlay);
-    changed([id]);
+    changed(new Set([id]));
     // Scripts see the expected state as the page shows it.
     notify(id, entity);
     return {
@@ -692,17 +615,32 @@
     };
   }
 
-  function request(message) {
+  // A failed request carries the app's code; one that a script leaves unhandled reaches the app as a problem.
+  const failures = new WeakMap();
+
+  function refused(error, code, detail, message = "") {
+    failures.set(error, { code, detail: String(detail), message: String(message) });
+    return Object.assign(error, { code });
+  }
+
+  function request(message, detail) {
     return new Promise((resolve, reject) => {
       const id = ++callId;
-      pendingCalls.set(id, { resolve, reject });
+      pendingCalls.set(id, { resolve, reject, detail });
       send({ ...message, id });
     });
   }
 
-  const call = (action, data, target) => request({ t: "call", action, data: data || {}, target: target || null });
-  // Reads what the states do not hold through the app: the areas, an entity's history, a scene's settings.
-  const read = (what, details) => request({ t: "read", what, ...details });
+  function settle(message) {
+    const pending = pendingCalls.get(message.id);
+    if (!pending) return;
+    pendingCalls.delete(message.id);
+    if (message.ok) pending.resolve(message.response ?? null);
+    else pending.reject(refused(new Error(`${pending.detail}: ${message.error}`), message.code, pending.detail, message.error));
+  }
+
+  const call = (action, data, target) => request({ t: "call", action, data: data || {}, target: target || null }, action);
+  const read = (what, details, detail = what) => request({ t: "read", what, ...details }, detail);
 
   const sliders = new WeakMap();
 
@@ -734,7 +672,9 @@
     invoke(element);
   }
 
-  document.addEventListener("click", (event) => {
+  // Listeners on the document and below hear a tap first, so that a script can stop it with preventDefault.
+  addEventListener("click", (event) => {
+    if (event.defaultPrevented) return;
     const element = event.target instanceof Element && event.target.closest("[data-action]");
     if (!element || isControl(element)) return;
     if (element instanceof HTMLAnchorElement || element.type === "submit") event.preventDefault();
@@ -768,21 +708,23 @@
   });
   document.addEventListener("submit", (event) => event.preventDefault());
 
-  // An element with the ID or class malu-settings opens the app's settings; while the page has one, the app shows no
-  // settings button of its own.
+  // An element with the ID or class malu-settings opens the app's settings; while the page has one, also in a module
+  // still to come, the app shows no settings button of its own.
   const SETTINGS = "#malu-settings, .malu-settings";
   let ownSettings = null;
-  // The body is searched again only once the element found last is gone, or when a change may add one.
   let settingsElement = null;
 
   function hasOwnSettings() {
-    settingsElement = document.body && document.body.querySelector(SETTINGS);
+    settingsElement = [document.body, ...modules.filter(pending).map((module) => module.fragment)]
+      .map((scope) => scope.querySelector(SETTINGS)).find(Boolean) || null;
     return Boolean(settingsElement);
   }
 
+  const kept = (element) => document.body.contains(element) || modules.some((module) => pending(module) && module.fragment.contains(element));
+
   function touchesSettings(records) {
     const found = settingsElement;
-    if (found) return !(document.body && document.body.contains(found) && found.matches(SETTINGS));
+    if (found) return !(kept(found) && found.matches(SETTINGS));
     const brings = (node) => node.nodeType === Node.ELEMENT_NODE && (node.matches(SETTINGS) || Boolean(node.querySelector(SETTINGS)));
     return records.some((record) => (record.type === "childList"
       ? [...record.addedNodes].some(brings)
@@ -804,261 +746,143 @@
   }, true);
 
   // A duplicated module repeats the IDs of its popups; its buttons open its own popups, not the first ones.
-  function popoverTarget(invoker) {
-    const id = invoker.getAttribute("popovertarget");
-    const first = id ? document.getElementById(id) : null;
-    const module = invoker.closest("[data-module]");
-    if (!first || !module || module.contains(first)) return first;
-    return Array.from(module.querySelectorAll("[id]")).find((element) => element.id === id) || first;
+  function popoverTarget(invoker, id) {
+    const own = id && invoker.closest("[data-module]")?.querySelector(`#${CSS.escape(id)}`);
+    return own || document.getElementById(id);
   }
 
   function linkPopover(invoker) {
-    if (!("popoverTargetElement" in invoker)) return;
-    const target = popoverTarget(invoker);
-    if (target && target !== document.getElementById(invoker.getAttribute("popovertarget"))) {
-      invoker.popoverTargetElement = target;
+    const id = invoker.getAttribute("popovertarget");
+    const own = popoverTarget(invoker, id);
+    if (own && own !== document.getElementById(id)) invoker.popoverTargetElement = own;
+  }
+
+  // The buttons that open a popup, or name it in aria-controls, say whether it is open. A button that linkPopover pointed
+  // at its own module's popup has an empty popovertarget, so the browser's popoverTargetElement tells which one it opens.
+  function markInvokers(event) {
+    const popup = event.target;
+    if (!(popup instanceof Element) || !popup.hasAttribute("popover")) return;
+    const open = String(event.newState === "open");
+    const opens = (invoker) => invoker.popoverTargetElement === popup && !invoker.matches('[popovertargetaction="hide" i]');
+    const names = (invoker) => Boolean(popup.id) && invoker.getAttribute("aria-controls")?.split(/\s+/).includes(popup.id)
+      && popoverTarget(invoker, popup.id) === popup;
+    for (const invoker of document.querySelectorAll("[popovertarget], [aria-controls]")) {
+      if (opens(invoker) || names(invoker)) invoker.setAttribute("aria-expanded", open);
     }
   }
 
-  // Older WebViews lack the popover attribute; this covers its declarative use.
-  if (!("popover" in HTMLElement.prototype)) {
-    document.documentElement.classList.add("malu-popover-fallback");
-    const shown = new Set();
-    const isAuto = (element) => element.getAttribute("popover") !== "manual";
-    const hide = (element) => {
-      element.classList.remove("malu-popover-open");
-      shown.delete(element);
-      reportPopups();
-    };
-    const show = (element) => {
-      for (const other of shown) if (isAuto(other) && isAuto(element) && !other.contains(element)) hide(other);
-      element.classList.add("malu-popover-open");
-      shown.add(element);
-      reportPopups();
-    };
-    document.addEventListener("click", (event) => {
-      const invoker = event.target instanceof Element && event.target.closest("[popovertarget]");
-      const target = invoker && popoverTarget(invoker);
-      if (target && target.hasAttribute("popover")) {
-        const action = invoker.getAttribute("popovertargetaction") || "toggle";
-        if (action === "hide" || (action === "toggle" && shown.has(target))) hide(target);
-        else show(target);
-        return;
-      }
-      for (const element of [...shown]) if (isAuto(element) && !element.contains(event.target)) hide(element);
-    });
-    document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape") for (const element of [...shown]) if (isAuto(element)) hide(element);
-    });
-  }
-
-  // While a popup is open, the app holds back its own gestures and its back key closes the popup.
+  // While a popup that closes on a tap beside it is open, base.css spreads the shield over the page to take that tap.
+  const shield = document.createElement("malu-shield");
   let popupsOpen = false;
 
-  function openPopups() {
-    const open = [...document.querySelectorAll(".malu-popover-open")];
-    try {
-      open.push(...document.querySelectorAll(":popover-open"));
-    } catch (error) {
-      // Older WebViews do not know :popover-open.
-    }
-    return open;
-  }
-
   function reportPopups() {
-    const open = openPopups().length > 0;
+    const open = document.querySelector(":popover-open") !== null;
     if (open === popupsOpen) return;
     popupsOpen = open;
     send({ t: "popups", open });
   }
 
   function closePopups() {
-    for (const popup of openPopups()) {
-      if (popup.classList.contains("malu-popover-open")) popup.classList.remove("malu-popover-open");
-      else popup.hidePopover();
-    }
+    for (const popup of document.querySelectorAll(":popover-open")) popup.hidePopover();
     reportPopups();
   }
 
   document.addEventListener("toggle", reportPopups, true);
+  document.addEventListener("toggle", markInvokers, true);
 
-  // The app's own screens, such as its settings, take the colors and card radius the page declares on :root. The page's
-  // engine resolves them, so any color it knows reaches the app as sRGB.
+  // The app's own screens, such as its settings, take the colors and card radius the page declares on :root.
   const LOOK_COLORS = [
     ["page", "--malu-page"], ["surface", "--malu-surface"], ["raised", "--malu-raised"],
     ["ink", "--malu-ink"], ["inkMuted", "--malu-ink-muted"],
   ];
-  // Inks and the page must be opaque, or text may be unreadable on them. WHOLE is the alpha the app treats as opaque.
+  // Inks and the page must be opaque, or text may be unreadable on them.
   const LOOK_INKS = new Set(["ink", "inkMuted"]);
   const WHOLE = 0.99;
-  // A script that switches the design changes it in bursts: the look is read LOOK_SETTLE ms after the first change, and
-  // at most that often while changes keep coming, as from a clock on the root.
   const LOOK_SETTLE = 200;
   const SHEETS = "style, link";
-  const RGB = /^rgba?\(\s*([\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*(?:[,/]\s*([\d.]+)(%?)\s*)?\)$/;
-  const SRGB = /^color\(\s*srgb\s+([\d.e+-]+)\s+([\d.e+-]+)\s+([\d.e+-]+)\s*(?:\/\s*([\d.]+)(%?)\s*)?\)$/;
-  let darkScheme = null;
-  try {
-    darkScheme = matchMedia("(prefers-color-scheme: dark)");
-  } catch (error) {
-    // Without matchMedia the page counts as light.
-  }
-  let lookSent = null;
+  const darkScheme = matchMedia("(prefers-color-scheme: dark)");
   let lookTimer = 0;
-  let canvas;
+  let canvas = null;
 
   function reportLook() {
     clearTimeout(lookTimer);
     lookTimer = 0;
-    let look = null;
-    try {
-      look = readLook();
-    } catch (error) {
-      // A look that cannot be read counts as none.
-    }
-    const dark = Boolean(darkScheme && darkScheme.matches);
+    const look = readLook();
+    const dark = darkScheme.matches;
     const text = JSON.stringify([dark, look]);
     if (text === lookSent) return;
     lookSent = text;
     send({ t: "look", dark, look });
   }
 
-  // Changes while a read is pending are covered by that read.
   function lookLater() {
-    if (!lookTimer) lookTimer = setTimeout(reportLook, LOOK_SETTLE);
+    if (lookSent !== null && !lookTimer) lookTimer = setTimeout(reportLook, LOOK_SETTLE);
   }
 
-  // Light and dark switch the look at once; whatever else may restyle :root is read after LOOK_SETTLE. Stylesheets in
-  // the body reach it through the binding observer (restyles); changes made only through the CSSOM go unseen.
+  // A change made through the CSSOM alone, or a stylesheet a script adds or removes, is read with the next of these.
   function watchLook() {
-    if (darkScheme && darkScheme.addEventListener) darkScheme.addEventListener("change", reportLook);
-    new MutationObserver(lookLater).observe(document.documentElement, { attributes: true });
-    new MutationObserver(lookLater).observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
-    if (document.head) {
-      new MutationObserver(lookLater).observe(document.head, { childList: true, subtree: true, characterData: true, attributes: true });
-    }
-    // The load event does not bubble, but a capturing listener on the document sees it.
+    darkScheme.addEventListener("change", reportLook);
+    const restyled = new MutationObserver(lookLater);
+    restyled.observe(html, { attributes: true });
+    restyled.observe(document.body, { attributes: true, attributeFilter: ["class", "style"] });
     document.addEventListener("load", (event) => {
       if (event.target instanceof Element && event.target.matches(SHEETS)) lookLater();
     }, true);
   }
 
-  const holdsSheets = (node) => node.nodeType === Node.ELEMENT_NODE && (node.matches(SHEETS) || Boolean(node.querySelector(SHEETS)));
-
-  function restyles(record) {
-    const target = record.target;
-    if (record.type === "characterData") return target.parentNode?.localName === "style";
-    if (record.type === "attributes") return target.matches(SHEETS);
-    return target.localName === "style" || [...record.addedNodes, ...record.removedNodes].some(holdsSheets);
-  }
-
   function readLook() {
-    const declared = getComputedStyle(document.documentElement);
+    const declared = getComputedStyle(html);
     const names = [...LOOK_COLORS, ["radius", "--malu-radius"]];
     const values = new Map(names.map(([key, name]) => [key, declared.getPropertyValue(name).trim()]));
-    // Most pages declare nothing and skip the probe.
     if (![...values.values()].some(Boolean)) return null;
-    // A hidden probe outside the board resolves each value; without transitions it reads final values at once.
     const probe = document.createElement("malu-probe");
     probe.style.cssText = "display:none!important;transition:none!important;animation:none!important";
-    document.documentElement.append(probe);
-    try {
-      const look = {};
-      let page = null;
-      for (const [key] of LOOK_COLORS) {
-        let color = colorOf(probe, values.get(key));
-        if (!color) continue;
-        // A translucent surface shows mixed with the page under it; a translucent page or ink is left out.
-        const alpha = color[3];
-        if (alpha < WHOLE) {
-          if (!page || LOOK_INKS.has(key)) continue;
-          const over = color;
-          color = page.map((under, index) => (index < 3 ? over[index] * alpha + under * (1 - alpha) : 1));
-        }
-        if (key === "page") page = color;
-        look[key] = `rgb(${color.slice(0, 3).map(Math.round).join(", ")})`;
+    html.append(probe);
+    const look = {};
+    let page = null;
+    for (const [key] of LOOK_COLORS) {
+      let color = colorOf(probe, values.get(key));
+      if (!color) continue;
+      const alpha = color[3];
+      if (alpha < WHOLE) {
+        if (!page || LOOK_INKS.has(key)) continue;
+        const over = color;
+        color = page.map((under, index) => (index < 3 ? over[index] * alpha + under * (1 - alpha) : 1));
       }
-      const radius = pixelsOf(probe, values.get("radius"));
-      if (radius !== null) look.radius = radius;
-      return Object.keys(look).length ? look : null;
-    } finally {
-      probe.remove();
+      if (key === "page") page = color;
+      look[key] = `#${color.slice(0, 3).map((channel) => Math.round(channel).toString(16).padStart(2, "0")).join("")}`;
     }
+    const radius = pixelsOf(probe, values.get("radius"));
+    if (radius !== null) look.radius = radius;
+    probe.remove();
+    return Object.keys(look).length ? look : null;
   }
 
-  // Red, green and blue from 0 to 255 and alpha from 0 to 1, or null for a color the page's engine does not know.
+  // The engine resolves the declared value, and painting it reads it in whatever color space it is written.
   function colorOf(probe, text) {
     if (!text) return null;
-    try {
-      probe.style.removeProperty("color");
-      probe.style.setProperty("color", text, "important");
-      if (!probe.style.getPropertyValue("color")) return null;
-      const resolved = getComputedStyle(probe).color;
-      return channels(resolved) || painted(resolved);
-    } catch (error) {
-      return null;
-    }
-  }
-
-  function channels(text) {
-    let match = RGB.exec(text);
-    let scale = 1;
-    if (!match) {
-      match = SRGB.exec(text);
-      scale = 255;
-    }
-    if (!match) return null;
-    const alpha = match[4] === undefined ? 1 : Number(match[4]) / (match[5] ? 100 : 1);
-    const color = [Number(match[1]) * scale, Number(match[2]) * scale, Number(match[3]) * scale, alpha];
-    if (!color.every(Number.isFinite)) return null;
-    return color.map((channel, index) => Math.min(Math.max(channel, 0), index < 3 ? 255 : 1));
-  }
-
-  // A color in another color space, such as oklch(), is painted on a 1×1 canvas and read back as sRGB.
-  function painted(text) {
-    if (canvas === undefined) {
-      canvas = null;
-      try {
-        const element = document.createElement("canvas");
-        element.width = 1;
-        element.height = 1;
-        canvas = element.getContext("2d", { willReadFrequently: true });
-      } catch (error) {
-        // Without a canvas such colors are left out.
-      }
-    }
-    if (!canvas) return null;
-    // An invalid color leaves fillStyle unchanged, which shows when it is set over two different colors.
-    canvas.fillStyle = "#000";
-    canvas.fillStyle = text;
-    const read = canvas.fillStyle;
-    canvas.fillStyle = "#fff";
-    canvas.fillStyle = text;
-    if (canvas.fillStyle !== read) return null;
+    probe.style.removeProperty("color");
+    probe.style.setProperty("color", text, "important");
+    if (!probe.style.getPropertyValue("color")) return null;
+    canvas ??= Object.assign(document.createElement("canvas"), { width: 1, height: 1 }).getContext("2d", { willReadFrequently: true });
     canvas.clearRect(0, 0, 1, 1);
+    canvas.fillStyle = getComputedStyle(probe).color;
     canvas.fillRect(0, 0, 1, 1);
     const [r, g, b, a] = canvas.getImageData(0, 0, 1, 1).data;
     return [r, g, b, a / 255];
   }
 
-  // A length in CSS pixels, or null where it is none or negative. Chrome writes a million pixels or more in exponent
-  // notation, such as 1e+06px.
   function pixelsOf(probe, text) {
     if (!text) return null;
-    try {
-      probe.style.removeProperty("width");
-      probe.style.setProperty("width", text, "important");
-      if (!probe.style.getPropertyValue("width")) return null;
-      const match = /^([\d.]+(?:e[+-]?\d+)?)px$/i.exec(getComputedStyle(probe).width);
-      return match ? Math.round(Number(match[1]) * 100) / 100 : null;
-    } catch (error) {
-      return null;
-    }
+    probe.style.removeProperty("width");
+    probe.style.setProperty("width", text, "important");
+    if (!probe.style.getPropertyValue("width")) return null;
+    const width = getComputedStyle(probe).width;
+    return width.endsWith("px") ? Math.round(parseFloat(width) * 100) / 100 : null;
   }
 
   let needQueue = null;
 
-  // Every ID in use is reported once per page, so that the app follows exactly what this page needs.
   function need(id) {
     if (requested.has(id) || !ENTITY_ID.test(id)) return;
     requested.add(id);
@@ -1074,10 +898,10 @@
   }
 
   function changed(ids) {
-    const due = new Set();
-    for (const id of ids) for (const binding of bindings.get(id) || []) due.add(binding);
-    for (const binding of due) {
-      if (binding.node.isConnected) update(binding);
+    for (const id of ids) for (const binding of templates.get(id) || []) update(binding);
+    for (const element of document.querySelectorAll("[data-entity]")) {
+      const id = entityOf(element);
+      if (ids.has(id)) showState(element, id);
     }
   }
 
@@ -1085,7 +909,7 @@
     const touched = new Set();
     const before = new Map();
     for (const [id, reported] of Object.entries(message.changed || {})) {
-      const entity = inert(reported);
+      const entity = frozen(reported);
       before.set(id, states.get(id));
       states.set(id, entity);
       remember(id, entity);
@@ -1112,43 +936,31 @@
     for (const id of touched) notify(id, before.get(id));
   }
 
-  // Devices round what they are sent: a brightness of 128 may come back as 127, a color a few steps off.
+  // A report that still carries the value from before an action, such as the target one step below, does not agree.
   function agrees(overlay, entity) {
     const expected = overlay.entity.state;
     const numeric = expected !== "" && entity.state !== "" && !Number.isNaN(Number(expected)) && !Number.isNaN(Number(entity.state));
-    if (numeric ? !near(Number(expected), Number(entity.state), 1) : expected !== entity.state) return false;
-    return Object.entries(overlay.expected).every(([key, value]) => near(value, entity.attributes[key], 1));
+    if (numeric ? !near("state", Number(expected), Number(entity.state)) : expected !== entity.state) return false;
+    return Object.entries(overlay.expected).every(([key, value]) => near(key, value, entity.attributes[key]));
   }
 
-  function near(expected, actual, steps) {
-    if (typeof expected === "number" && typeof actual === "number") {
-      return Math.abs(actual - expected) <= Math.max(Number.isInteger(expected) ? steps : 0, Math.abs(expected) * 0.02);
-    }
+  // Devices round what they are sent: a brightness to whole steps of 255, a color temperature to whole mireds. Any other
+  // number comes back as it was sent, but for the last digits of a float.
+  function near(key, expected, actual) {
     if (Array.isArray(expected) && Array.isArray(actual) && expected.length === actual.length) {
-      return expected.every((value, index) => near(value, actual[index], 3));
+      return expected.every((value, index) => near(key, value, actual[index]));
     }
-    return format(actual) === format(expected);
-  }
-
-  // Entities are replaced, never changed, so each is stringified once; every script still gets its own copy.
-  const texts = new WeakMap();
-
-  function copy(entity) {
-    if (!entity) return null;
-    let text = texts.get(entity);
-    if (text === undefined) {
-      text = JSON.stringify(entity);
-      texts.set(entity, text);
-    }
-    return JSON.parse(text);
+    if (typeof expected !== "number" || typeof actual !== "number") return format(actual) === format(expected);
+    const rounding = key === "brightness" ? 1 : key === "color_temp_kelvin" ? (expected * actual) / 1e6 : Math.abs(expected) * 1e-6;
+    return Math.abs(actual - expected) <= rounding;
   }
 
   function notify(id, previous) {
-    const entity = current(id);
+    const entity = current(id) ?? null;
     for (const key of [id, "*"]) {
       for (const callback of listeners.get(key) || []) {
         try {
-          callback(copy(entity), copy(previous));
+          callback(entity, previous ?? null);
         } catch (error) {
           reportError(error);
         }
@@ -1156,60 +968,78 @@
     }
   }
 
-  function settle(message) {
-    const pending = pendingCalls.get(message.id);
-    if (!pending) return;
-    pendingCalls.delete(message.id);
-    if (message.ok) pending.resolve(message.response === undefined ? null : inert(message.response));
-    else pending.reject(new Error(inert(message.error || "failed")));
-  }
-
   // Edit mode: a frame over each module chooses it with a tap, and nothing on the page itself reacts.
-  let editing = null;
+  const OUTSET = 8;
+  const NAME_ROOM = 32;
+  const HOLD_TO_DRAG = 380;
+  const EDGE = 72;
+  const EASE = "cubic-bezier(0.2, 0, 0, 1)";
 
   function edit(message) {
-    if (!message.on) {
-      if (!editing) return;
-      cancelAnimationFrame(editing.frame);
-      document.removeEventListener("touchmove", holdScroll);
-      editing.layer.remove();
-      for (const element of editing.unpinned) element.classList.remove("malu-unpinned");
-      editing = null;
-      document.documentElement.classList.remove("malu-editing");
-      return;
-    }
-    if (!editing) {
-      closePopups();
-      // Outside the body, so that the page's own rules and observers leave it alone, and positioned on the document, so
-      // that the frames scroll with the page as smoothly as the page itself.
-      const layer = document.createElement("div");
-      layer.id = "malu-edit";
-      layer.addEventListener("click", (event) => {
-        const frame = event.target instanceof Element && event.target.closest("[data-frame]");
-        if (frame && performance.now() > quietUntil) chooseModule(frame.dataset.frame);
-      });
-      layer.addEventListener("pointerdown", holdCard);
-      layer.addEventListener("keydown", (event) => {
-        if ((event.key === "Enter" || event.key === " ") && event.target.dataset.frame) {
-          event.preventDefault();
-          event.target.click();
-        }
-      });
-      document.documentElement.append(layer);
-      // Only while editing: a touch listener that may cancel makes every scroll wait for the page's script.
-      document.addEventListener("touchmove", holdScroll, { passive: false });
-      editing = { layer, frames: new Map(), frame: 0, selected: null, unpinned: new Set(), checked: new WeakSet() };
-      document.documentElement.classList.add("malu-editing");
-      getSelection()?.removeAllRanges();
-      follow();
-    }
+    if (!message.on) return stopEditing();
+    if (!editing) startEditing();
     const selected = message.selected || null;
     if (selected && selected !== editing.selected) bringIntoView(selected);
     editing.selected = selected;
+    follow();
   }
 
-  // The chosen module scrolls into view above the app's sheet, which covers the lower part of the page. A hidden page,
-  // such as one behind the card list, scrolls once it is visible again.
+  function startEditing() {
+    closePopups();
+    const layer = document.createElement("div");
+    layer.id = "malu-edit";
+    layer.addEventListener("pointerdown", holdCard);
+    // A pointer chooses a frame as it lifts; a click without one comes from a key or from assistive technology.
+    layer.addEventListener("click", (event) => {
+      const frame = event.target.closest("[data-frame]");
+      if (frame && !event.pointerType) chooseModule(frame.dataset.frame);
+    });
+    layer.addEventListener("keydown", (event) => {
+      if ((event.key === "Enter" || event.key === " ") && event.target.dataset.frame) {
+        event.preventDefault();
+        event.target.click();
+      }
+    });
+    const listening = new AbortController();
+    const signal = listening.signal;
+    addEventListener("pointermove", moveCard, { signal });
+    addEventListener("pointerup", (event) => dropCard(event, false), { signal });
+    addEventListener("pointercancel", (event) => dropCard(event, true), { signal });
+    addEventListener("contextmenu", (event) => event.preventDefault(), { signal });
+    document.addEventListener("selectstart", (event) => event.preventDefault(), { signal });
+    document.addEventListener("touchmove", holdScroll, { passive: false, signal });
+    // Insets change the body's content box or, on a page taller than the screen, the border box of the whole page.
+    const resizes = new ResizeObserver(followLater);
+    resizes.observe(html, { box: "border-box" });
+    resizes.observe(document.body);
+    for (const section of root.querySelectorAll(":scope > [data-module]")) resizes.observe(section, { box: "border-box" });
+    editing = { layer, listening, resizes, frames: new Map(), selected: null, unpinned: new Set(), checked: new WeakSet(), moves: new Map(), grab: null, step: 0 };
+    html.append(layer);
+    html.classList.add("malu-editing");
+    getSelection().removeAllRanges();
+  }
+
+  // The app keeps the order it saved, so a card still held when editing ends goes back to its place.
+  function stopEditing() {
+    if (!editing) return;
+    const held = editing.grab;
+    if (held) clearTimeout(held.timer);
+    if (held?.lifted) {
+      held.section.classList.remove("malu-lifted", "malu-binned");
+      held.section.style.translate = "";
+      root.insertBefore(held.section, held.home);
+      send({ t: "drag", phase: "end" });
+    }
+    for (const move of editing.moves.values()) move.cancel();
+    cancelAnimationFrame(editing.step);
+    editing.listening.abort();
+    editing.resizes.disconnect();
+    editing.layer.remove();
+    for (const element of editing.unpinned) element.classList.remove("malu-unpinned");
+    editing = null;
+    html.classList.remove("malu-editing");
+  }
+
   function bringIntoView(id) {
     if (document.hidden) {
       document.addEventListener("visibilitychange", () => editing && editing.selected === id && bringIntoView(id), { once: true });
@@ -1223,16 +1053,29 @@
     scrollBy({ top: box.top - top, behavior: "smooth" });
   }
 
-  // Frames stand OUTSET px outside their modules, with NAME_ROOM px above for the module's name.
-  const OUTSET = 8;
-  const NAME_ROOM = 32;
+  function followLater() {
+    if (!editing.step) editing.step = requestAnimationFrame(followFrame);
+  }
+
+  function followFrame() {
+    editing.step = 0;
+    const held = editing.grab;
+    if (held?.lifted && (glide(held) || held.dirty)) {
+      held.dirty = false;
+      placeCard(held);
+    }
+    follow();
+    if (held?.lifted || moving()) followLater();
+  }
+
+  function moving() {
+    for (const [section, move] of editing.moves) if (move.playState !== "running") editing.moves.delete(section);
+    return editing.moves.size > 0;
+  }
 
   function follow() {
-    if (!editing) return;
-    // Read all boxes first: a read after a frame moved would force another layout.
     const boxes = [];
-    for (const section of root.children) {
-      if (!section.hasAttribute("data-module")) continue;
+    for (const section of root.querySelectorAll(":scope > [data-module]")) {
       let box = bounds(section);
       if (box && !editing.checked.has(section)) {
         editing.checked.add(section);
@@ -1242,7 +1085,6 @@
     }
     const scrolledX = scrollX;
     const scrolledY = scrollY;
-    const seen = new Set();
     for (const [section, box] of boxes) {
       const id = section.id.replace(/^module-/, "");
       let frame = editing.frames.get(id);
@@ -1263,29 +1105,20 @@
         editing.layer.append(frame);
         editing.frames.set(id, frame);
       }
-      seen.add(id);
-      frame.hidden = false;
-      // A module fixed to the screen, such as a bar at its bottom, gets a fixed frame.
-      frame.classList.toggle("malu-fixed", box.fixed);
       const x = (box.fixed ? box.left : box.left + scrolledX) - OUTSET;
       const y = (box.fixed ? box.top : box.top + scrolledY) - OUTSET;
+      frame.hidden = false;
+      frame.classList.toggle("malu-fixed", box.fixed);
+      frame.classList.toggle("malu-selected", id === editing.selected);
       frame.style.transform = `translate(${x}px, ${y}px)`;
       frame.style.width = `${box.width + 2 * OUTSET}px`;
       frame.style.height = `${box.height + 2 * OUTSET}px`;
-      frame.classList.toggle("malu-selected", id === editing.selected);
     }
-    for (const [id, frame] of editing.frames) {
-      if (seen.has(id)) continue;
-      frame.remove();
-      editing.frames.delete(id);
-    }
-    editing.frame = requestAnimationFrame(follow);
   }
 
   const fixedToScreen = (element) => getComputedStyle(element).position === "fixed";
 
-  // While editing, a fixed or sticky module or child, such as a bar at the bottom, lies in the page flow so that it
-  // covers no other module. Returns whether anything was unpinned.
+  // While editing, a fixed or sticky module or child, such as a bar at the bottom, lies in the page flow.
   const PINNED = new Set(["fixed", "sticky"]);
 
   function unpin(section) {
@@ -1299,8 +1132,6 @@
     return any;
   }
 
-  // A module's box on the screen, or the box around its children where it has none itself, and whether it is fixed
-  // to the screen.
   function bounds(section) {
     const own = section.getBoundingClientRect();
     if (own.width && own.height) {
@@ -1327,13 +1158,11 @@
   // While editing, nothing on the page reacts to a finger or a key; a tap in a module chooses it. Links to the page's
   // views are listed by name in the app's module actions, and the page follows one only from there.
   const LEADS = "a[href^='#'], [data-view-link]";
-  // Gesture ends pass through while a card is held, so that the drag can end.
   const ENDS = new Set(["pointerup", "mouseup", "touchend"]);
   let leading = false;
 
   // Links hidden from view or from assistive technology are not offered.
-  const shown = (element) => (typeof element.checkVisibility === "function" ? element.checkVisibility() : !element.closest("[hidden]"))
-    && !element.closest("[aria-hidden='true']");
+  const shown = (element) => element.checkVisibility() && !element.closest("[aria-hidden='true']");
 
   function leadsOf(section) {
     const found = [];
@@ -1341,7 +1170,6 @@
     for (const lead of section.querySelectorAll(LEADS)) {
       if (lead.hasAttribute("data-action") || lead.closest(SETTINGS) || !shown(lead)) continue;
       const to = lead.dataset.viewLink ?? lead.getAttribute("href");
-      // The link's label, or else its first line of text, such as the name on a room's card.
       const text = lead.innerText ?? lead.textContent;
       const name = (lead.getAttribute("aria-label") || lead.title || text.split("\n").map((line) => line.trim()).find(Boolean) || "").trim();
       if (!name || seen.has(to)) continue;
@@ -1356,116 +1184,104 @@
     send({ t: "module", id, leads: section ? leadsOf(section).map((each) => each.name) : [] });
   }
 
-  // Follows a link chosen in the app's module actions, as a tap on it would.
   function lead(message) {
     const section = editing && document.getElementById(`module-${message.id}`);
     const chosen = section && leadsOf(section)[message.index];
     if (!chosen) return;
     leading = true;
-    try {
-      chosen.lead.click();
-    } finally {
-      leading = false;
-    }
+    chosen.lead.click();
+    leading = false;
   }
 
   function stillWhileEdited(event) {
-    if (!editing || !document.body || leading) return;
-    const target = event.target instanceof Element ? event.target : event.target && event.target.parentElement;
-    if (!target || !document.body.contains(target)) return;
-    if (ENDS.has(event.type) && grab) return;
+    const target = event.target;
+    if (!editing || leading || !(target instanceof Element) || !document.body.contains(target)) return;
+    if (ENDS.has(event.type) && editing.grab) return;
     event.stopImmediatePropagation();
-    // Also keeps the long-press menu away.
     if (event.type === "contextmenu") event.preventDefault();
     if (event.type !== "click") return;
     event.preventDefault();
     const section = target.closest("[data-module]");
-    if (section && section.parentElement === root && performance.now() > quietUntil) {
-      chooseModule(section.id.replace(/^module-/, ""));
-    }
+    if (section && section.parentElement === root) chooseModule(section.id.replace(/^module-/, ""));
   }
 
+  // Added before any script of the page runs, so that these come first.
   for (const type of ["click", "dblclick", "auxclick", "contextmenu", "pointerdown", "pointerup", "mousedown", "mouseup",
     "touchstart", "touchend", "keydown", "keyup", "input", "change"]) {
     addEventListener(type, stillWhileEdited, { capture: true, passive: type === "touchstart" || type === "touchend" });
   }
 
-  // Held for a moment, a card follows the finger and the others make room; dropped on the app's bin at the bottom, it
-  // is removed.
-  const HOLD_TO_DRAG = 380;
-  const EDGE = 72;
-  let grab = null;
-  let quietUntil = 0;
-
-  const inset = (side) => parseFloat(getComputedStyle(document.documentElement).getPropertyValue(`--malu-inset-${side}`)) || 0;
+  const inset = (side) => parseFloat(getComputedStyle(html).getPropertyValue(`--malu-inset-${side}`)) || 0;
   const binTop = () => innerHeight - inset("bottom");
 
   function holdCard(event) {
-    const frame = event.target instanceof Element && event.target.closest("[data-frame]");
-    if (!frame || !event.isPrimary || event.button > 0) return;
-    const held = { frame, id: frame.dataset.frame, pointer: event.pointerId, x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY };
+    const frame = event.target.closest("[data-frame]");
+    if (!frame || editing.grab || !event.isPrimary || event.button > 0) return;
+    const held = { frame, id: frame.dataset.frame, pointer: event.pointerId, x: event.clientX, y: event.clientY };
     held.timer = setTimeout(() => liftCard(held), HOLD_TO_DRAG);
-    grab = held;
+    editing.grab = held;
   }
 
   function liftCard(held) {
-    if (grab !== held || !editing) return;
     const section = document.getElementById(`module-${held.id}`);
-    const box = section && section.getBoundingClientRect();
-    // A module without a box of its own, such as a bar fixed to the screen, keeps its place.
-    if (!box || !box.width || !box.height) {
-      grab = null;
+    editing.moves.get(section)?.cancel();
+    const box = section.getBoundingClientRect();
+    if (!box.width || !box.height) {
+      editing.grab = null;
       return;
     }
-    Object.assign(held, { section, lifted: true, moved: false, bin: false, offsetX: held.x - box.left, offsetY: held.y - box.top });
+    Object.assign(held, {
+      section, home: section.nextElementSibling, lifted: true, moved: false, bin: false, dirty: false, dx: 0, dy: 0,
+      offsetX: held.x - box.left, offsetY: held.y - box.top,
+    });
     section.classList.add("malu-lifted");
-    getSelection()?.removeAllRanges();
-    try {
-      held.frame.setPointerCapture(held.pointer);
-    } catch (error) {
-      // The finger already left; the drop follows at once.
-    }
+    getSelection().removeAllRanges();
+    held.frame.setPointerCapture(held.pointer);
     send({ t: "tap" });
     send({ t: "drag", phase: "start" });
-    held.loop = requestAnimationFrame(() => glideCard(held));
+    followLater();
   }
 
-  // Where a card lies, without the shift that keeps it under the finger.
-  function layoutBox(section) {
-    const shift = section.style.translate;
-    section.style.translate = "";
-    const box = section.getBoundingClientRect();
-    section.style.translate = shift;
-    return box;
+  function moveCard(event) {
+    const held = editing.grab;
+    if (!held || event.pointerId !== held.pointer) return;
+    if (held.lifted) {
+      held.x = event.clientX;
+      held.y = event.clientY;
+      held.dirty = true;
+    } else if (Math.hypot(event.clientX - held.x, event.clientY - held.y) > 10) {
+      clearTimeout(held.timer);
+      editing.grab = null;
+    }
   }
 
   function cardAt(x, y, dragged) {
+    const wide = root.clientWidth * 0.6;
     for (const section of root.querySelectorAll(":scope > [data-module]:not([hidden])")) {
       if (section === dragged) continue;
       const box = section.getBoundingClientRect();
       if (!box.width || !box.height || x < box.left || x > box.right || y < box.top || y > box.bottom) continue;
-      const wide = box.width > root.clientWidth * 0.6;
-      return { section, after: wide ? y > box.top + box.height / 2 : x > box.left + box.width / 2 };
+      return { section, after: box.width > wide ? y > box.top + box.height / 2 : x > box.left + box.width / 2 };
     }
     return null;
   }
 
-  // The card moves in the document at once; the others animate from their old positions to their new ones.
   function reorderCards(held, before) {
     const others = Array.from(root.querySelectorAll(":scope > [data-module]:not([hidden])")).filter((section) => section !== held.section);
     const from = new Map(others.map((section) => [section, section.getBoundingClientRect()]));
-    for (const section of others) for (const animation of section.getAnimations()) animation.cancel();
+    for (const section of others) editing.moves.get(section)?.cancel();
     root.insertBefore(held.section, before);
     for (const section of others) {
       const was = from.get(section);
       const now = section.getBoundingClientRect();
       const dx = was.left - now.left;
       const dy = was.top - now.top;
-      if (dx || dy) section.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 200, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      if (dx || dy) editing.moves.set(section, section.animate([{ translate: `${dx}px ${dy}px` }, { translate: "0 0" }], { duration: 200, easing: EASE }));
     }
     held.moved = true;
   }
 
+  // The card's box includes its own shift, which is taken out to find where the page lays it.
   function placeCard(held) {
     const section = held.section;
     const target = cardAt(held.x, held.y, section);
@@ -1473,8 +1289,10 @@
       const before = target.after ? target.section.nextElementSibling : target.section;
       if (before !== section && section.nextElementSibling !== before) reorderCards(held, before);
     }
-    const box = layoutBox(section);
-    section.style.translate = `${held.x - held.offsetX - box.left}px ${held.y - held.offsetY - box.top}px`;
+    const box = section.getBoundingClientRect();
+    held.dx += held.x - held.offsetX - box.left;
+    held.dy += held.y - held.offsetY - box.top;
+    section.style.translate = `${held.dx}px ${held.dy}px`;
     const bin = held.y > binTop();
     if (bin !== held.bin) {
       held.bin = bin;
@@ -1483,170 +1301,113 @@
     }
   }
 
-  // Near the top or the bottom the page scrolls along, faster the closer the finger is to the edge.
-  function glideCard(held) {
-    if (grab !== held) return;
+  // A card held near the top or bottom edge scrolls the page.
+  function glide(held) {
     const top = inset("top") + EDGE;
     const bottom = binTop() - EDGE;
     let speed = 0;
     if (held.y < top) speed = -Math.ceil((top - held.y) / 5);
     else if (held.y > bottom && !held.bin) speed = Math.ceil((held.y - bottom) / 5);
-    if (speed) {
-      const before = scrollY;
-      scrollBy(0, speed);
-      if (scrollY !== before) placeCard(held);
-    }
-    held.loop = requestAnimationFrame(() => glideCard(held));
+    if (!speed) return false;
+    const before = scrollY;
+    scrollBy(0, speed);
+    return scrollY !== before;
   }
 
   function dropCard(event, cancelled) {
-    const held = grab;
+    const held = editing.grab;
     if (!held || event.pointerId !== held.pointer) return;
-    grab = null;
+    editing.grab = null;
     clearTimeout(held.timer);
-    if (!held.lifted) return;
-    cancelAnimationFrame(held.loop);
-    // The click that ends a drag does not open the card's actions.
-    quietUntil = performance.now() + 300;
+    if (!held.lifted) {
+      if (!cancelled) chooseModule(held.id);
+      return;
+    }
     const section = held.section;
     section.classList.remove("malu-lifted", "malu-binned");
+    section.style.translate = "";
     if (held.bin && !cancelled) {
       section.hidden = true;
-      section.style.translate = "";
       send({ t: "remove", id: held.id });
     } else {
-      const shift = section.style.translate;
-      section.style.translate = "";
-      if (shift) section.animate([{ translate: shift }, { translate: "0 0" }], { duration: 180, easing: "cubic-bezier(0.2, 0, 0, 1)" });
+      if (held.dx || held.dy) {
+        editing.moves.set(section, section.animate([{ translate: `${held.dx}px ${held.dy}px` }, { translate: "0 0" }], { duration: 180, easing: EASE }));
+      }
       if (held.moved) send({ t: "order", ids: Array.from(root.querySelectorAll(":scope > [data-module]"), (each) => each.id.replace(/^module-/, "")) });
     }
     send({ t: "drag", phase: "end" });
+    followLater();
   }
 
-  addEventListener("pointermove", (event) => {
-    const held = grab;
-    if (!held || event.pointerId !== held.pointer) return;
-    if (!held.lifted) {
-      // A finger that moves before the card lifts scrolls the page.
-      if (Math.hypot(event.clientX - held.startX, event.clientY - held.startY) > 10) {
-        clearTimeout(held.timer);
-        grab = null;
-      }
-      return;
-    }
-    held.x = event.clientX;
-    held.y = event.clientY;
-    placeCard(held);
-  });
-  addEventListener("pointerup", (event) => dropCard(event, false));
-  addEventListener("pointercancel", (event) => dropCard(event, true));
-  // A lifted card takes the finger: the page does not scroll under it, and no menu comes up.
   const holdScroll = (event) => {
-    if (grab && grab.lifted) event.preventDefault();
+    if (editing.grab?.lifted) event.preventDefault();
   };
-  addEventListener("contextmenu", (event) => {
-    if (editing) event.preventDefault();
-  });
-  // A long press must not start a text selection that the drag would stretch.
-  document.addEventListener("selectstart", (event) => {
-    if (editing) event.preventDefault();
-  });
 
-  if (native) {
-    native.onmessage = (event) => {
-      const message = JSON.parse(event.data);
-      if (message.t === "states") {
-        apply(message);
-        if (performance.now() - revealedAt < SETTLING) settleTransitions();
-      } else if (message.t === "result") settle(message);
-      else if (message.t === "editing") edit(message);
-      else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
-      else if (message.t === "close") closePopups();
-      else if (message.t === "back") back();
-      else if (message.t === "lead") lead(message);
-    };
-  }
+  native.onmessage = (event) => {
+    const message = JSON.parse(event.data);
+    if (message.t === "states") {
+      apply(message);
+      if (performance.now() - revealedAt < SETTLING) settleTransitions();
+    } else if (message.t === "result") settle(message);
+    else if (message.t === "editing") edit(message);
+    else if (message.t === "scroll") scrollTo({ top: message.top, behavior: "instant" });
+    else if (message.t === "close") closePopups();
+    else if (message.t === "back") back();
+    else if (message.t === "lead") lead(message);
+  };
 
-  // The app's back key while the page shows a view of its own: the page's script may handle it first, for example to
-  // return to the previous view; otherwise the page returns to its start.
+  // The app's back key returns to the start, unless a script takes malu-back first.
   function back() {
     if (dispatchEvent(new Event("malu-back", { cancelable: true }))) location.replace("#");
   }
 
   function reportError(error, source, line) {
-    const refusal = error && error.malu;
-    if (refusal) {
-      if (refusal.reported) return;
-      refusal.reported = true;
-      send({ t: "problem", code: refusal.code, detail: refusal.detail, message: refusal.message });
-      return;
-    }
-    send({
-      t: "error",
-      source: source || "",
-      line: line || 0,
-      message: String(error && error.message ? error.message : error),
-    });
+    const failure = failures.get(error);
+    if (failure) send({ t: "problem", ...failure });
+    else send({ t: "error", source: source || "", line: line || 0, message: String(error && error.message ? error.message : error) });
   }
 
-  window.addEventListener("error", (event) => {
-    if (event.target !== window) return;
-    reportError(event.error || event.message, event.filename, event.lineno);
-  });
-  window.addEventListener("unhandledrejection", (event) => reportError(event.reason));
-
-  // An error that also carries the problem the app shows, in the user's language, if no script catches it.
-  function refused(Type, text, code, detail, message) {
-    return Object.assign(new Type(text), { malu: { code, detail: String(detail), message: message || "", reported: false } });
-  }
+  addEventListener("error", (event) => reportError(event.error || event.message, event.filename, event.lineno));
+  addEventListener("unhandledrejection", (event) => reportError(event.reason));
 
   function checkId(id) {
-    if (typeof id !== "string" || !ENTITY_ID.test(id)) throw refused(TypeError, `Not an entity ID: ${id}`, "entity_id", id);
+    if (typeof id !== "string" || !ENTITY_ID.test(id)) throw refused(new TypeError(`Not an entity ID: ${id}`), "entity_id", id);
     need(id);
     return id;
   }
 
   window.ha = Object.freeze({
     state(id) {
-      const entity = current(checkId(id));
-      return entity ? entity.state : undefined;
+      return current(checkId(id))?.state;
     },
     attr(id, name) {
-      const entity = current(checkId(id));
-      return entity ? entity.attributes[name] : undefined;
+      return current(checkId(id))?.attributes[name];
     },
     entity(id) {
-      return copy(current(checkId(id)));
+      return current(checkId(id)) ?? null;
     },
-    // Text that does not come through ha, such as a feed's, may hold placeholders too; written into the page as
-    // returned here, it stays what it says.
+    active(state) {
+      return isActive(state);
+    },
+    // What a script writes is never bound, so text stays as it is.
     literal(text) {
-      return inert(String(text));
+      return String(text);
     },
-    // An address for src or href, from ha or from elsewhere, as literal gives it, if it leads to the web: any other,
-    // such as a javascript: address, would run in the page, an iframe's at once and a link's on a tap.
+    // An address for src or href, if it leads to the web.
     address(text) {
       const value = String(text);
-      let url;
-      try {
-        url = new URL(value, document.baseURI);
-      } catch (error) {
-        return "";
-      }
-      return url.protocol === "https:" || url.protocol === "http:" ? inert(value) : "";
+      const scheme = schemeOf(value);
+      return scheme === "https:" || scheme === "http:" ? value : "";
+    },
+    act(element) {
+      invoke(element, true);
     },
     call(action, data, target) {
       if (typeof action !== "string" || !ACTION.test(action)) {
-        return Promise.reject(refused(TypeError, `Not an action: ${action}`, "action", action));
+        return Promise.reject(refused(new TypeError(`Not an action: ${action}`), "action", action));
       }
-      // The preview reloads while the user types, so a script must not switch devices on every keystroke. Actions
-      // that only read, such as a forecast, may run.
-      if (initial.preview && !READ_ONLY.has(action) && !(navigator.userActivation && navigator.userActivation.isActive)) {
-        const error = refused(Error, `Runs in the preview only after a tap: ${action}`, "preview", action);
-        reportError(error);
-        return Promise.reject(error);
-      }
-      const params = data && typeof data === "object" && !Array.isArray(data) ? data : {};
+      // The prediction keeps a copy of its own, so that freezing it leaves the script's data alone.
+      const params = data && typeof data === "object" && !Array.isArray(data) ? JSON.parse(JSON.stringify(data)) : {};
       const undo = predictAll((target && target.entity_id) || params.entity_id, action, params);
       return call(action, data, target).then(
         (response) => {
@@ -1655,45 +1416,30 @@
         },
         (error) => {
           undo.revert();
-          throw refused(Error, `${action}: ${error.message}`, "failed", action, error.message);
+          throw error;
         },
       );
     },
     areas() {
-      return read("areas").then(
-        (areas) => (Array.isArray(areas) ? areas : []),
-        (error) => {
-          throw refused(Error, `areas: ${error.message}`, "failed", "areas", error.message);
-        },
-      );
+      return read("areas").then((areas) => (Array.isArray(areas) ? areas : []));
     },
-    history(ids, hours) {
+    history(ids, hours, attribute) {
       const list = (Array.isArray(ids) ? ids : [ids]).map(checkId);
-      const span = Math.min(Math.max(Number(hours) || 24, 1), HISTORY_HOURS);
-      return read("history", { ids: list, hours: span }).then(
-        (answer) => {
-          const past = {};
-          for (const id of list) {
-            past[id] = (Array.isArray(answer && answer[id]) ? answer[id] : []).map((entry) => ({
-              state: String(entry.s ?? entry.state ?? ""),
-              at: Math.round(Number(entry.lu ?? entry.lc ?? 0) * 1000),
-            }));
-          }
-          return past;
-        },
-        (error) => {
-          throw refused(Error, `history: ${error.message}`, "failed", "history", error.message);
-        },
-      );
+      return read("history", { ids: list, hours, attribute }).then((answer) => {
+        const past = {};
+        for (const id of list) {
+          past[id] = (Array.isArray(answer && answer[id]) ? answer[id] : []).map((entry) => ({
+            state: String(entry.s ?? entry.state ?? ""),
+            at: Math.round(Number(entry.lu ?? entry.lc ?? 0) * 1000),
+          }));
+        }
+        return past;
+      });
     },
     scene(id) {
-      if (!checkId(id).startsWith("scene.")) return Promise.reject(refused(TypeError, `Not a scene: ${id}`, "entity_id", id));
-      return read("scene", { scene: id }).then(
-        (entities) => (entities && typeof entities === "object" && !Array.isArray(entities) ? entities : null),
-        (error) => {
-          throw refused(Error, `${id}: ${error.message}`, "failed", id, error.message);
-        },
-      );
+      if (!checkId(id).startsWith("scene.")) return Promise.reject(refused(new TypeError(`Not a scene: ${id}`), "entity_id", id));
+      return read("scene", { scene: id }, id)
+        .then((entities) => (entities && typeof entities === "object" && !Array.isArray(entities) ? entities : null));
     },
     on(ids, callback) {
       const list = (Array.isArray(ids) ? ids : [ids]).map((id) => (id === "*" ? id : checkId(id)));
@@ -1703,142 +1449,160 @@
       }
       return () => list.forEach((id) => listeners.get(id)?.delete(callback));
     },
-    // The haptic tick of a tap on an action, for buttons the page's own script handles; only right after a touch, so
-    // that no script ticks on its own, and not while editing.
+    // The haptic tick of a tap, for buttons that the page's own script handles.
     haptic() {
-      if (!editing && (!navigator.userActivation || navigator.userActivation.isActive)) send({ t: "tap" });
+      if (!editing) send({ t: "tap" });
     },
   });
 
-  // Each module is parsed on its own, so that an unclosed comment or tag cannot swallow the modules after it.
-  function insertModules() {
+  // Each module is parsed on its own, so that an unclosed comment or tag cannot swallow the modules after it. A module
+  // whose first child with data-view names views other than the one shown stays out of the page until one of its views
+  // is shown or the page is idle.
+  const lessMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  let authored = [];
+  let view;
+  const pending = (module) => module.fragment !== null;
+  const shows = (module, name) => name === null || !module.views || module.views.includes(name);
+
+  function parseModules() {
     const sections = Array.from(root.children).filter((element) => element.hasAttribute("data-module"));
-    (initial.modules || []).forEach((html, index) => {
+    (initial.modules || []).forEach((source, index) => {
       const section = sections[index];
       if (!section) return;
       const range = document.createRange();
       range.selectNodeContents(section);
-      section.append(range.createContextualFragment(html));
+      const fragment = range.createContextualFragment(source);
+      const tagged = Array.from(fragment.children).find((child) => child.hasAttribute("data-view"));
+      modules.push({ section, source, fragment, views: tagged ? tagged.dataset.view.split(/\s+/) : null });
     });
+    const links = modules.flatMap((module) => Array.from(module.fragment.querySelectorAll("[data-view-link]")));
+    authored = [...new Set(links.map((link) => link.dataset.viewLink))];
   }
 
-  // Module scripts run after the page was parsed, where document.write would replace the whole dashboard.
-  const write = (text) => {
-    const script = document.currentScript;
-    if (script && root && root.contains(script)) script.insertAdjacentHTML("beforebegin", text);
-  };
-  document.write = (...parts) => write(parts.join(""));
-  document.writeln = (...parts) => write(`${parts.join("")}\n`);
+  // Listeners of malu-modules find the new modules bound and hooked. Chromium takes no fragment as the context of an
+  // XPath query, so the markup is bound once it is in its section.
+  function place(module) {
+    module.section.append(module.fragment);
+    module.fragment = null;
+    if (module.source.includes("{{")) bindTemplates(module.section);
+    for (const element of module.section.querySelectorAll(HOOKS)) hook(element);
+    markView(module.section);
+    if (module.section.querySelector(SHEETS)) lookLater();
+  }
+
+  function announce(list) {
+    if (list.length) dispatchEvent(new CustomEvent("malu-modules", { detail: { modules: list.map((module) => module.section) } }));
+  }
+
+  function insertWhenIdle() {
+    if (!modules.some(pending)) return;
+    requestIdleCallback((deadline) => {
+      const due = [];
+      for (const module of modules.filter(pending)) {
+        place(module);
+        due.push(module);
+        if (deadline.timeRemaining() < IDLE_LEFT) break;
+      }
+      announce(due);
+      insertWhenIdle();
+    }, { timeout: IDLE_WAIT });
+  }
+
+  function viewNames() {
+    const names = new Set(authored);
+    for (const link of document.querySelectorAll("[data-view-link]")) names.add(link.dataset.viewLink);
+    return [...names];
+  }
+
+  // #name picks the view, else the first view a link names.
+  function viewInSight() {
+    const names = viewNames();
+    let named = location.hash.slice(1);
+    try {
+      named = decodeURIComponent(named);
+    } catch {
+      named = "";
+    }
+    return names.includes(named) ? named : names[0] ?? null;
+  }
+
+  function markView(scope) {
+    for (const element of scope.querySelectorAll("[data-in]")) {
+      const hide = !element.dataset.in.split(/\s+/).includes(view);
+      if (element.hidden !== hide) element.hidden = hide;
+    }
+    for (const link of scope.querySelectorAll("[data-view-link]")) {
+      if (link.dataset.viewLink === view) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+  }
+
+  function showView() {
+    const name = viewInSight();
+    if (name === view) return;
+    const previous = view;
+    view = name;
+    closePopups();
+    if (name === null) delete html.dataset.view;
+    else html.dataset.view = name;
+    html.classList.toggle("at-start", name === null || name === viewNames()[0]);
+    for (const module of modules) {
+      const hide = !shows(module, name);
+      if (module.section.hidden !== hide) module.section.hidden = hide;
+    }
+    markView(document);
+    const due = modules.filter((module) => pending(module) && shows(module, name));
+    due.forEach(place);
+    announce(due);
+    if (previous !== undefined) dispatchEvent(new CustomEvent("malu-view", { detail: { view: name, previous } }));
+  }
+
+  const away = () => location.hash.length > 1;
+  addEventListener("hashchange", () => {
+    send({ t: "view", away: away() });
+    if (viewInSight() === view) return;
+    if (editing || lessMotion.matches) showView();
+    else document.startViewTransition(showView);
+  });
 
   const observer = new MutationObserver((records) => {
     for (const record of records) {
       if (record.type === "attributes") {
-        if (record.attributeName === "hidden" && waiting.has(record.target)) {
-          if (!record.target.hidden) wake(record.target);
-        } else if (record.target.isConnected) {
-          attributeChanged(record.target, record.attributeName);
-        }
-      } else if (record.type === "characterData") {
-        if (record.target.isConnected && bound.has(record.target)) textChanged(record.target);
-      } else {
-        for (const node of record.removedNodes) {
-          if (node.isConnected) continue;
-          waiting.delete(node);
-          unbindTree(node);
-        }
-        for (const node of record.addedNodes) if (node.isConnected) bindTree(node);
-        if (record.target instanceof Element && record.target.isConnected) resyncValue(record.target.closest("select"));
+        if (record.attributeName === "data-entity") hookEntity(record.target);
+        else if (record.attributeName === "data-action") makeOperable(record.target);
+        else if (record.attributeName === "popovertarget") linkPopover(record.target);
+        continue;
       }
+      for (const node of record.addedNodes) if (node.nodeType === Node.ELEMENT_NODE && node.isConnected) hookTree(node);
+      const select = record.target.closest("select");
+      if (select) resync(select);
     }
     if (ownSettings !== null && touchesSettings(records)) reportSettings();
-    // Once the look has been reported, a module's stylesheet may change it.
-    if (lookSent !== null && records.some(restyles)) lookLater();
+    // An open popup that leaves the page closes without a toggle event.
+    if (popupsOpen) reportPopups();
   });
 
-  // A module whose first element has data-view shows only in those views; #name picks the view, else the first link
-  // with data-view-link. Hidden modules stay unbound until shown or until the page is idle, so large pages open fast.
-  const waiting = new Set();
-  const passWaiting = (node) => (waiting.has(node) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT);
-
-  function waitsUnbound(node) {
-    if (!waiting.size) return false;
-    const element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-    const section = element && element.closest("[data-module]");
-    return Boolean(section) && waiting.has(section);
-  }
-
-  function wake(section) {
-    if (!waiting.delete(section)) return;
-    if (section.isConnected) bindTree(section);
-  }
-
-  function viewInSight() {
-    const names = [...new Set(Array.from(document.querySelectorAll("[data-view-link]"), (link) => link.dataset.viewLink))];
-    if (!names.length) return null;
-    let named = location.hash.slice(1);
-    try {
-      named = decodeURIComponent(named);
-    } catch (error) {
-      named = "";
-    }
-    return names.includes(named) ? named : names[0];
-  }
-
-  function showView(holding) {
-    const name = viewInSight();
-    if (name === null) return;
-    for (const section of root.querySelectorAll(":scope > [data-module]")) {
-      const tagged = section.querySelector(":scope > [data-view]");
-      const hide = Boolean(tagged) && !tagged.dataset.view.split(/\s+/).includes(name);
-      if (section.hidden !== hide) section.hidden = hide;
-      if (hide && holding) waiting.add(section);
-      else if (!hide) wake(section);
-    }
-  }
-
-  function wakeWhenIdle() {
-    if (!waiting.size) return;
-    const idle = window.requestIdleCallback || ((callback) => setTimeout(() => callback({ didTimeout: true, timeRemaining: () => 0 }), 100));
-    idle((deadline) => {
-      for (const section of waiting) {
-        wake(section);
-        if (deadline.timeRemaining() < IDLE_LEFT) break;
-      }
-      wakeWhenIdle();
-    }, { timeout: IDLE_WAIT });
-  }
-
-  // Binding starts once the document is parsed, ahead of deferred scripts, so that they find the page live.
   function start() {
-    if (root) return;
-    root = document.querySelector("[data-malu-root]") || document.body;
-    insertModules();
-    showView(true);
-    // What scripts add outside the board, such as a dialog on the body, follows the same rules as the modules.
-    bindTree(document.body);
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, characterData: true });
+    root = document.querySelector("[data-malu-root]");
+    html.append(shield);
+    parseModules();
+    observer.observe(document.body, {
+      childList: true, subtree: true, attributes: true, attributeFilter: ["data-entity", "data-action", "popovertarget", "class", "id"],
+    });
+    showView();
+    for (const module of modules.filter(pending)) {
+      for (const id of parse(module.source)?.ids || []) need(id);
+      for (const element of module.fragment.querySelectorAll("[data-entity]")) need(entityOf(element));
+    }
   }
 
-  // While the page shows a view of its own (#name), the app's back key returns it to its start before leaving.
-  const away = () => location.hash.length > 1;
-  addEventListener("hashchange", () => {
-    if (root) showView(false);
-    send({ t: "view", away: away() });
-  });
-
-  // A transition plays a change as it happens. What the first render and the first live values change is no change to
-  // watch: played as the page appears, it would look like a second load. Those transitions end at once; the board's
-  // own fade plays on, except on the page the app opens with.
   function settleTransitions(again = true) {
-    if (!document.getAnimations) return;
     for (const animation of document.getAnimations()) {
       if (animation instanceof CSSTransition && (opening || animation.effect?.target !== root)) animation.finish();
     }
-    // A script may draw what it was told in the next frame.
     if (again) requestAnimationFrame(() => settleTransitions(false));
   }
 
-  // The pictures in sight that are still on their way. A page that appeared without them would change a moment later.
   function picturesInSight() {
     return Array.from(document.images).filter((picture) => {
       if (picture.complete) return false;
@@ -1847,10 +1611,7 @@
     });
   }
 
-  // The page appears once the document and its scripts are through, and the pictures in sight with them, should they
-  // come within PICTURE_WAIT.
   function reveal() {
-    start();
     const pictures = picturesInSight();
     if (!pictures.length) return appear();
     let hidden = true;
@@ -1872,20 +1633,17 @@
   }
 
   function appear() {
-    document.documentElement.classList.add("malu-ready");
+    html.classList.add("malu-ready");
     revealedAt = performance.now();
     settleTransitions();
     ownSettings = hasOwnSettings();
-    send({ t: "ready", background: getComputedStyle(document.body).backgroundColor, away: away(), settings: ownSettings });
+    send({ t: "ready", away: away(), settings: ownSettings });
     reportLook();
     watchLook();
-    wakeWhenIdle();
+    insertWhenIdle();
   }
 
-  if (document.readyState === "loading") {
-    document.addEventListener("readystatechange", start, { once: true });
-    document.addEventListener("DOMContentLoaded", reveal, { once: true });
-  } else {
-    reveal();
-  }
+  // The modules go in before the page's deferred scripts run, and the page appears once they ran.
+  document.addEventListener("readystatechange", start, { once: true });
+  document.addEventListener("DOMContentLoaded", reveal, { once: true });
 })();

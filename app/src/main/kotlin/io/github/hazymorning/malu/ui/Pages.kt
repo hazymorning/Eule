@@ -1,10 +1,9 @@
 package io.github.hazymorning.malu.ui
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,17 +34,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetState
 import androidx.compose.material3.SheetValue
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.SideEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,10 +56,8 @@ import io.github.hazymorning.malu.ui.theme.Icons
 import io.github.hazymorning.malu.ui.theme.MaluTheme
 import kotlinx.coroutines.launch
 
-/** True for a page shown beside the list of settings: back closes the settings, so the page shows no way back. */
 val LocalBesideList = staticCompositionLocalOf { false }
 
-/** The top of a page: the way back, then its title and an optional sentence about it. */
 @Composable
 fun PageHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifier, hint: String? = null) {
     Column(modifier.fillMaxWidth()) {
@@ -86,28 +77,19 @@ fun PageHeader(title: String, onBack: (() -> Unit)?, modifier: Modifier = Modifi
     }
 }
 
-/**
- * A page of groups: the header, then each group a section apart, then what closes the page, such as the sign-off.
- * [bottomBar] stays below what scrolls while there is one, and slides in and out; toasts show above it.
- */
 @Composable
 fun GroupedPage(
     title: String,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier,
     hint: String? = null,
-    toasts: SnackbarHostState? = null,
+    toaster: Toaster? = null,
     bottomBar: (@Composable () -> Unit)? = null,
     foot: (@Composable () -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // The bar that slides away is the one shown last.
-    var lastBar by remember { mutableStateOf(bottomBar) }
-    SideEffect { if (bottomBar != null) lastBar = bottomBar }
-    // Below a bar, the bar keeps clear of the navigation bar; without one, the page does.
     val clear = if (bottomBar == null) Modifier.navigationBarsPadding() else Modifier
     Column(modifier.fillMaxSize()) {
-        // Toasts lie over the page, never over its bottom bar.
         Box(Modifier.weight(1f)) {
             Column(
                 Modifier
@@ -125,21 +107,19 @@ fun GroupedPage(
                 }
                 foot?.invoke()
             }
-            if (toasts != null) Toasts(toasts, Modifier.align(Alignment.BottomCenter).then(clear))
+            if (toaster != null) Toasts(toaster, Modifier.align(Alignment.BottomCenter).then(clear))
         }
-        AnimatedVisibility(visible = bottomBar != null, enter = expandVertically() + fadeIn(), exit = shrinkVertically() + fadeOut()) {
-            (bottomBar ?: lastBar)?.invoke()
+        AnimatedContent(bottomBar, contentKey = { it != null }, transitionSpec = { fadeIn() togetherWith fadeOut() }) { bar ->
+            bar?.invoke()
         }
     }
 }
 
-/** The state of a sheet that opens all the way, without a stop halfway. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun rememberSheetState(): SheetState =
     rememberBottomSheetState(initialValue = SheetValue.Hidden, enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded))
 
-/** A sheet from the bottom, a layer above the page, without a handle: back, the scrim and a swipe close it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MaluSheet(
@@ -159,18 +139,16 @@ fun MaluSheet(
         dragHandle = null,
         contentWindowInsets = { WindowInsets(0) },
     ) {
-        // A sheet as tall as the window stops below the status bar, and what scrolls in it ends above the navigation bar.
         val density = LocalDensity.current
         val window = LocalWindowInfo.current.containerSize.height
         val room = if (window > 0) with(density) { (window - WindowInsets.statusBars.getTop(density)).toDp() } else Dp.Unspecified
-        Column(Modifier.fillMaxWidth().heightIn(max = room).padding(top = Spacing.inset).padding(bottom = Spacing.inset)) {
+        Column(Modifier.fillMaxWidth().heightIn(max = room).padding(vertical = Spacing.inset)) {
             Column(Modifier.weight(1f, fill = false)) { content() }
             Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.navigationBars))
         }
     }
 }
 
-/** The title of a sheet. */
 @Composable
 fun SheetTitle(text: String) {
     Text(
@@ -180,7 +158,6 @@ fun SheetTitle(text: String) {
     )
 }
 
-/** A sheet of options of which one is chosen; choosing one closes it, and only a different one changes anything. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T> ChoiceSheet(title: String, options: List<Pair<T, String>>, selected: T, onChoose: (T) -> Unit, onDismiss: () -> Unit) {
@@ -196,7 +173,6 @@ fun <T> ChoiceSheet(title: String, options: List<Pair<T, String>>, selected: T, 
                         selected = value == selected,
                         inBand = false,
                         onSelect = {
-                            // Either choice may recreate the screen: it is made once the sheet is gone.
                             scope.launch { state.hide() }.invokeOnCompletion {
                                 onDismiss()
                                 if (value != selected) onChoose(value)
@@ -209,7 +185,6 @@ fun <T> ChoiceSheet(title: String, options: List<Pair<T, String>>, selected: T, 
     }
 }
 
-/** A band that says something needs a word from the person, with what they can do about it. */
 @Composable
 fun NoticeBand(title: String, message: String, actions: List<Pair<String, () -> Unit>>, modifier: Modifier = Modifier) {
     val palette = MaluTheme.palette
@@ -222,7 +197,6 @@ fun NoticeBand(title: String, message: String, actions: List<Pair<String, () -> 
                 Text(title, style = MaterialTheme.typography.titleMedium)
                 Text(message, style = MaterialTheme.typography.bodyMedium)
             }
-            // A button that does not fit beside the others goes to a line of its own.
             FlowRow(Modifier.align(Alignment.End), horizontalArrangement = Arrangement.spacedBy(Spacing.buttons, Alignment.End)) {
                 actions.forEach { (label, action) -> QuietButton(label, action) }
             }

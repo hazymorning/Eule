@@ -1,5 +1,6 @@
 package io.github.hazymorning.malu.data
 
+import androidx.core.util.AtomicFile
 import io.github.hazymorning.malu.content.FontInfo
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -7,17 +8,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 
-/** A font the user added: one file, one family at one weight and slant. */
 @Serializable
 data class FontFile(
     val id: String,
     val family: String,
     val weight: Int = 400,
     val italic: Boolean = false,
-    /** ttf, otf, woff or woff2: the file's ending, and what the page is told it is. */
     val format: String,
     /** The file's SHA-256, so that the same font is not added twice. */
     val hash: String,
@@ -26,55 +26,64 @@ data class FontFile(
 sealed interface FontAdded {
     data class New(val font: FontFile) : FontAdded
     data class Known(val font: FontFile) : FontAdded
+    data object TooLarge : FontAdded
     data object Unreadable : FontAdded
 }
 
 /** Fonts on the phone only: the dashboard's pages load them from here, never from the internet. */
 class FontStore(private val dir: File) {
-    private val index = JsonFile(File(dir, "fonts.json"), ListSerializer(FontFile.serializer()))
+    private val index = JsonFile(File(dir, INDEX), ListSerializer(FontFile.serializer()))
     private val state = MutableStateFlow<List<FontFile>>(emptyList())
 
     val fonts: StateFlow<List<FontFile>> = state.asStateFlow()
 
+    /** Reads the fonts and clears away every other file: those kept for an undo and those a write left unfinished. */
+    @Synchronized
     fun load() {
-        state.value = index.read().orEmpty().filter { file(it).exists() }
+        val fonts = index.read().orEmpty().filter { file(it).exists() }
+        val known = fonts.mapTo(HashSet()) { file(it).name } + INDEX
+        dir.listFiles()?.forEach { if (it.name !in known) it.delete() }
+        state.value = fonts
     }
 
     fun file(font: FontFile): File = File(dir, "${font.id}.${font.format}")
 
-    fun bytes(font: FontFile): ByteArray = file(font).readBytes()
-
     @Synchronized
     fun add(bytes: ByteArray, fileName: String?, known: FontInfo.Face? = null): FontAdded {
-        if (bytes.size > MAX_SIZE) return FontAdded.Unreadable
+        if (bytes.size > MAX_SIZE) return FontAdded.TooLarge
         val face = FontInfo.read(bytes, fileName, known) ?: return FontAdded.Unreadable
         val hash = MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
         state.value.firstOrNull { it.hash == hash }?.let { return FontAdded.Known(it) }
         val font = FontFile(UUID.randomUUID().toString(), face.family, face.weight, face.italic, face.format, hash)
-        dir.mkdirs()
-        file(font).writeBytes(bytes)
+        val file = AtomicFile(file(font))
+        val stream = file.startWrite()
+        try {
+            stream.write(bytes)
+            file.finishWrite(stream)
+        } catch (e: IOException) {
+            file.failWrite(stream)
+            throw e
+        }
         save(state.value + font)
         return FontAdded.New(font)
     }
 
-    /** Removes a font and returns what [restore] needs to put it back. */
+    /** Takes the font out; its file waits for [restore] until the next start. */
     @Synchronized
-    fun delete(id: String): Pair<FontFile, ByteArray>? {
+    fun delete(id: String): FontFile? {
         val font = state.value.firstOrNull { it.id == id } ?: return null
-        val bytes = runCatching { bytes(font) }.getOrNull() ?: return null
-        file(font).delete()
+        if (!file(font).renameTo(deleted(font))) return null
         save(state.value - font)
-        return font to bytes
+        return font
     }
 
     @Synchronized
-    fun restore(removed: Pair<FontFile, ByteArray>) {
-        val (font, bytes) = removed
-        if (state.value.any { it.hash == font.hash }) return
-        dir.mkdirs()
-        file(font).writeBytes(bytes)
+    fun restore(font: FontFile) {
+        if (state.value.any { it.hash == font.hash } || !deleted(font).renameTo(file(font))) return
         save(state.value + font)
     }
+
+    private fun deleted(font: FontFile) = File(dir, "${file(font).name}.deleted")
 
     private fun save(fonts: List<FontFile>) {
         state.value = fonts.sortedWith(compareBy({ it.family.lowercase() }, { it.weight }, { it.italic }))
@@ -84,5 +93,7 @@ class FontStore(private val dir: File) {
     companion object {
         /** Large enough for the fonts of whole scripts, such as Chinese. */
         const val MAX_SIZE = 32 * 1024 * 1024
+
+        private const val INDEX = "fonts.json"
     }
 }

@@ -1,0 +1,428 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { native, scriptPart, style } from "./page.mjs";
+import { board } from "./parts.mjs";
+
+const parts = [style, scriptPart("script-music.js")];
+
+const ALL = 1 | 4 | 8 | 16 | 32 | 128 | 2048 | 16384 | 32768 | 262144 | 524288;
+const HALL = "media_player.hall";
+const DEN = "media_player.den";
+const KITCHEN = "media_player.kitchen";
+const NAMES = { [HALL]: "Hall", [DEN]: "Den", [KITCHEN]: "Kitchen" };
+const speaker = (id, state, more = {}) => ({
+  entity_id: id, state, attributes: { friendly_name: NAMES[id] ?? id, supported_features: ALL, volume_level: 0.4, ...more },
+});
+const song = (title, more = {}) => ({ media_title: title, media_artist: "Band", ...more });
+
+const LINKS = `<a href="#home" data-view-link="home">Home</a><a href="#media" data-view-link="media">Media</a>`;
+const TOP = `<div class="top" data-view="media group"><a class="round key" href="#" data-view-link="start" data-back></a>
+  <button class="pick" popovertarget="speakers" data-in="media"><span class="name" data-picked></span></button>
+  <a class="round key" href="#group" data-view-link="group" data-in="media"><span class="badge" data-together></span></a></div>`;
+const player = (ids, { volumes = true } = {}) => `<section class="player" data-view="media" data-speakers="${ids.join(" ")}">
+  <span class="art" aria-hidden="true"><svg class="icon"><use href="#music"/></svg><img alt=""><img alt=""></span>
+  <div class="about"><div class="words"><h2 class="title"><span class="run"><span class="said">Nothing playing</span><span class="copy" aria-hidden="true"></span></span></h2>
+    <p class="artist"></p></div><button class="round key bluetooth" aria-pressed="false" hidden></button></div>
+  <div class="transport">
+    <button class="round shuffle" data-do="media_player.shuffle_set" aria-pressed="false"></button>
+    <button class="round" data-do="media_player.media_previous_track"></button>
+    <button class="round main" data-do="media_player.media_play_pause"><span class="ring" aria-hidden="true" data-idle><svg viewBox="0 0 84 84">
+      <circle class="track" cx="42" cy="42" r="40"/><circle class="done" cx="42" cy="42" r="40" pathLength="100"/></svg></span>
+      <svg class="icon when-paused"><use href="#play"/></svg><svg class="icon when-playing"><use href="#pause"/></svg><svg class="icon when-off"><use href="#power"/></svg></button>
+    <button class="round" data-do="media_player.media_next_track"></button>
+    <button class="round repeat" data-do="media_player.repeat_set" aria-pressed="false"><svg class="icon"><use href="#repeat"/></svg></button>
+  </div>
+  <div class="level-row"><button class="step-key" id="quieter" data-step="-1"></button>
+    <div class="tile meter media wide level" data-drag="volume" role="slider"${volumes ? ' aria-controls="volumes"' : ""}><span class="fill" style="--max: 1"></span>
+      <span class="text"><span class="name">Volume</span><span class="status"></span></span><svg class="icon chevron spread" hidden><use href="#down"/></svg></div>
+    <button class="step-key" id="louder" data-step="1"></button></div>
+  ${volumes ? '<div class="popup volumes" id="volumes" popover><div class="grid" data-volumes></div></div>' : ""}
+  <div class="popup speakers" id="speakers" popover>${ids.map((id) => `<button class="option" data-speaker="${id}"><span class="thumb" aria-hidden="true"><img alt=""></span>
+    <svg class="icon"><use href="#speaker"/></svg><span class="text"><span class="name">${NAMES[id]}</span><span class="status"></span></span></button>`).join("")}</div>
+</section>`;
+const GROUP = [
+  `<header class="greeting" data-view="group"><p data-together-line></p><h1>Group speakers</h1></header>`,
+  `<section data-view="group"><div class="grid"><button class="tile media wide" data-party><svg class="icon"><use href="#link"/></svg>
+    <span class="text"><span class="name">Party mode</span><span class="status"></span></span></button></div></section>`,
+  `<section data-view="group"><div class="section-head"><h2 data-together-title>Together</h2></div><div class="grid" data-joins></div></section>`,
+  `<section data-view="group"><div class="balance" data-balance><div class="grid"></div></div></section>`,
+];
+const MINI = `<aside class="mini" aria-label="Playback" hidden><div class="mini-track"></div><div class="mini-dots" hidden></div></aside>`;
+const HOME = `<div class="grid" data-view="home">${[HALL, DEN, KITCHEN].map((id) => `<button class="tile media" id="${NAMES[id].toLowerCase()}" data-entity="${id}" data-info>
+  <svg class="icon"><use href="#speaker"/></svg><span class="text"><span class="name">${NAMES[id]}</span></span></button>`).join("")}</div>`;
+
+async function home(t, states, { modules = [LINKS, TOP, player([HALL, DEN, KITCHEN]), ...GROUP, MINI, HOME], at = "#media", more = [], stub } = {}) {
+  const page = await board(t, modules, { parts: [...parts, ...more], states: Object.fromEntries(states.map((entity) => [entity.entity_id, entity])), stub });
+  page.window.location.hash = at;
+  await page.tick(60);
+  return page;
+}
+const key = (page, action) => page.$(`.player [data-do="media_player.${action}"]`);
+const calls = (page) => page.calls().map(({ action, data, target }) => [action, data, target?.entity_id]);
+const answer = (page) => page.calls().forEach(({ id }) => native(page, { t: "result", id, ok: true }));
+const changed = (page, ...entities) => page.push({ changed: Object.fromEntries(entities.map((entity) => [entity.entity_id, entity])) });
+const both = (more = {}) => ({ group_members: [HALL, DEN], ...more });
+
+test("the player shows the speaker that plays and only the keys it can use, on the entity that plays", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song", { shuffle: true, repeat: "one" })), speaker(DEN, "idle"), speaker(KITCHEN, "off")]);
+  assert.equal(page.$(".player .said").textContent, "Song", "the speaker that plays shows");
+  assert.equal(page.$(".player .artist").textContent, "Band");
+  assert.equal(page.$("[data-picked]").textContent, "Hall");
+  for (const action of ["shuffle_set", "media_previous_track", "media_next_track", "repeat_set"]) {
+    assert.ok(!key(page, action).classList.contains("away"), action);
+    assert.equal(key(page, action).dataset.entity, HALL);
+  }
+  assert.deepEqual(JSON.parse(key(page, "shuffle_set").dataset.params), { shuffle: false }, "shuffle turns off what is on");
+  assert.deepEqual(JSON.parse(key(page, "repeat_set").dataset.params), { repeat: "off" }, "repeat goes on to the next");
+  assert.equal(page.$(".player .repeat use").getAttribute("href"), "#repeat-one");
+  assert.equal(page.$(".player .shuffle").getAttribute("aria-pressed"), "true");
+  const main = page.$(".player .main");
+  assert.equal(main.dataset.action, "media_player.media_play_pause");
+  assert.equal(main.dataset.entity, HALL);
+  assert.equal(main.dataset.state, "playing", "the page shows the state of what the key plays");
+  assert.equal(main.getAttribute("aria-label"), "Pause");
+  assert.ok(page.$(".player > .art").classList.contains("playing"), "the cover lifts while it plays");
+  assert.equal(page.$(".player .level").dataset.entity, HALL);
+  assert.equal(page.$(".player .level .status").textContent, "40 %");
+  assert.ok(page.$(".mini").hidden, "the mini player rests in the player's own view");
+  assert.ok(page.document.documentElement.classList.contains("music"));
+
+  page.$(`[data-speaker="${KITCHEN}"]`).click();
+  await page.tick(40);
+  assert.equal(localStorage(page), KITCHEN, "a speaker chosen is kept");
+  assert.equal(page.$(".player .said").textContent, "Nothing playing");
+  assert.equal(page.$(".player .artist").textContent, "Off");
+  assert.ok(["shuffle_set", "media_previous_track", "media_next_track", "repeat_set"].every((action) => key(page, action).classList.contains("away")),
+    "a speaker that is off has nothing to skip");
+  assert.equal(main.dataset.action, "media_player.turn_on", "its main key switches it on");
+  assert.equal(main.dataset.mode, "power");
+  assert.ok(!page.$(".player > .art").classList.contains("playing"));
+  assert.equal(page.errors().length, 0);
+});
+const localStorage = (page) => page.window.localStorage.getItem("malu.music");
+
+test("a pause tap shows play at once and keeps it once the speaker reports it, after six seconds too", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "idle")]);
+  const main = page.$(".player .main");
+  main.click();
+  await page.tick(0);
+  assert.equal(main.dataset.state, "paused", "the play icon shows at once");
+  assert.deepEqual(calls(page), [["media_player.media_play_pause", {}, HALL]]);
+  await page.tick(40);
+  assert.equal(main.getAttribute("aria-label"), "Play");
+  answer(page);
+  changed(page, speaker(HALL, "paused", song("Song")));
+  await page.tick(6500, 100);
+  assert.equal(main.dataset.state, "paused", "and stays");
+  assert.equal(main.getAttribute("aria-label"), "Play");
+});
+
+test("shuffle shows at once and goes back when the speaker never reports it", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song", { shuffle: false, repeat: "off" })), speaker(DEN, "idle"), speaker(KITCHEN, "idle")]);
+  const shuffle = page.$(".player .shuffle");
+  shuffle.click();
+  await page.tick(40);
+  assert.deepEqual(calls(page), [["media_player.shuffle_set", { shuffle: true }, HALL]]);
+  assert.equal(shuffle.getAttribute("aria-pressed"), "true");
+  await page.tick(6500, 100);
+  assert.equal(shuffle.getAttribute("aria-pressed"), "false", "without an answer it goes back");
+  assert.deepEqual(JSON.parse(shuffle.dataset.params), { shuffle: true });
+});
+
+test("radio from Music Assistant has no shuffle, repeat or previous, and its twin plays while the device keeps its volume", async (t) => {
+  const twin = "media_player.hall_2";
+  const modules = [LINKS, TOP, player([HALL, DEN]).replace(`data-speaker="${HALL}"`, `data-speaker="${HALL}" data-twin="${twin}"`), MINI];
+  const page = await home(t, [
+    speaker(HALL, "idle", { volume_level: 0.3 }), speaker(DEN, "idle"),
+    speaker(twin, "playing", song("Morning show", { app_id: "music_assistant", media_content_id: "library://radio/7", media_duration: 0 })),
+  ], { modules });
+  assert.equal(page.$(".player .said").textContent, "Morning show");
+  for (const action of ["shuffle_set", "media_previous_track", "repeat_set"]) assert.ok(key(page, action).classList.contains("away"), action);
+  assert.equal(key(page, "media_next_track").dataset.entity, twin, "the twin skips");
+  assert.equal(page.$(".player .main").dataset.entity, twin);
+  assert.ok(page.$(".player .ring").hasAttribute("data-idle"), "a title without a length has no ring");
+  assert.equal(page.$(".player .level").dataset.entity, HALL, "the device keeps its volume");
+});
+
+test("the ring around the main key shows how far a title is", async (t) => {
+  const page = await home(t, [
+    speaker(HALL, "playing", song("Song", { media_duration: 200, media_position: 50, media_position_updated_at: new Date().toISOString() })),
+    speaker(DEN, "idle"), speaker(KITCHEN, "idle"),
+  ]);
+  assert.ok(!page.$(".player .ring").hasAttribute("data-idle"));
+});
+
+test("Bluetooth beside the title switches the source to Bluetooth and back to the first other", async (t) => {
+  const sources = { source_list: ["Spotify", "Bluetooth", "TV"], source: "Spotify" };
+  const page = await home(t, [speaker(HALL, "playing", song("Song", sources)), speaker(DEN, "idle"), speaker(KITCHEN, "idle")]);
+  const blue = page.$(".player .bluetooth");
+  assert.ok(!blue.hidden);
+  assert.equal(blue.getAttribute("aria-pressed"), "false");
+  assert.equal(blue.getAttribute("aria-label"), "Turn on Bluetooth");
+  blue.click();
+  await page.tick(40);
+  assert.deepEqual(calls(page), [["media_player.select_source", { source: "Bluetooth" }, HALL]]);
+  assert.equal(blue.getAttribute("aria-pressed"), "true", "it shows on at once");
+  assert.deepEqual(JSON.parse(blue.dataset.params), { source: "Spotify" }, "off goes back to the first other source");
+  assert.equal(blue.getAttribute("aria-label"), "Turn off Bluetooth");
+
+  page.$(`[data-speaker="${DEN}"]`).click();
+  await page.tick(40);
+  assert.ok(blue.hidden, "a speaker without Bluetooth has no key for it");
+});
+
+test("a speaker that plays from Bluetooth without a title shows Bluetooth in the place of its cover", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", { source: "Bluetooth" }), speaker(DEN, "idle"), speaker(KITCHEN, "idle")]);
+  const icon = () => page.$(".player > .art .icon use").getAttribute("href");
+  assert.equal(icon(), "#bluetooth");
+  changed(page, speaker(HALL, "playing", song("Song", { source: "Bluetooth" })));
+  await page.tick(40);
+  assert.equal(icon(), "#music", "a title it names plays as any other");
+});
+
+test("in a group the keys go to the leader, the volume is that of all, and a step moves all in proportion", async (t) => {
+  const page = await home(t, [
+    speaker(HALL, "playing", song("Song", both({ group_role: "master" }))),
+    speaker(DEN, "playing", song("Song", both({ volume_level: 0.2, is_volume_muted: true }))),
+    speaker(KITCHEN, "idle"),
+  ]);
+  page.$(`[data-speaker="${DEN}"]`).click();
+  await page.tick(40);
+  assert.equal(key(page, "media_next_track").dataset.entity, HALL, "the leader skips for the group");
+  const level = page.$(".player .level");
+  assert.equal(level.querySelector(".name").textContent, "All");
+  assert.equal(level.querySelector(".status").textContent, "30 %");
+  assert.equal(level.dataset.entity, undefined);
+  assert.equal(level.dataset.drag, "group");
+  assert.equal(page.$("[data-together]").textContent, "2");
+  assert.ok(page.$("[data-together]").closest("a").classList.contains("on"));
+  assert.ok(!level.querySelector(".spread").hasAttribute("hidden"), "the volume of all opens the volume of each");
+
+  page.$("#louder").click();
+  await page.tick(40);
+  assert.deepEqual(calls(page), [
+    ["media_player.volume_set", { volume_level: 0.41 }, HALL],
+    ["media_player.volume_mute", { is_volume_muted: false }, DEN],
+    ["media_player.volume_set", { volume_level: 0.21 }, DEN],
+  ], "louder by one percent for all, the muted one sounds again");
+
+  level.click();
+  await page.tick(40);
+  const popup = page.$("#volumes");
+  assert.ok(popup.matches(":popover-open"), "a tap on the volume of all opens the volume of each");
+  assert.deepEqual([...popup.querySelectorAll(".tile")].map((tile) => tile.dataset.entity), [HALL, DEN]);
+  assert.equal(popup.querySelector(`[data-entity="${DEN}"]`).getAttribute("aria-label"), "Volume of Den");
+});
+
+test("a speaker alone has its own volume, its steps, and no volumes of each", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "idle")]);
+  const level = page.$(".player .level");
+  assert.ok(level.querySelector(".spread").hasAttribute("hidden"));
+  level.click();
+  await page.tick(40);
+  assert.ok(!page.$("#volumes").matches(":popover-open"));
+  page.$("#quieter").click();
+  await page.tick(40);
+  assert.deepEqual(calls(page), [["media_player.volume_set", { volume_level: 0.39 }, HALL]]);
+});
+
+test("a join goes out at once and shakes when the speakers never report it", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "idle")], { at: "#group" });
+  assert.equal(page.$("[data-together-line]").textContent, "Only Hall");
+  const row = page.$(`[data-join="${DEN}"]`);
+  assert.equal(row.getAttribute("aria-pressed"), "false");
+  row.click();
+  await page.tick(40);
+  assert.deepEqual(calls(page), [["media_player.join", { group_members: [DEN] }, HALL]]);
+  assert.equal(row.getAttribute("aria-pressed"), "true", "it shows joined at once");
+  assert.ok(row.hasAttribute("data-pending"));
+  assert.equal(row.querySelector(".status").textContent, "Joining …");
+  answer(page);
+  await page.tick(15100, 100);
+  assert.equal(row.dataset.error, "failed", "it shakes");
+  assert.equal(row.getAttribute("aria-pressed"), "false", "and goes back");
+  assert.ok(!row.hasAttribute("data-pending"));
+});
+
+test("a speaker joins once the speakers report it; a quiet speaker alone joins the music of the one tapped", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "playing", song("Other"))], { at: "#group" });
+  page.$(`[data-join="${DEN}"]`).click();
+  await page.tick(40);
+  changed(page, speaker(HALL, "playing", song("Song", both())), speaker(DEN, "playing", song("Song", both())));
+  await page.tick(40);
+  const row = page.$(`[data-join="${DEN}"]`);
+  assert.equal(row.getAttribute("aria-pressed"), "true");
+  assert.equal(row.querySelector(".status").textContent, "Plays along");
+  assert.equal(page.$("[data-together-line]").textContent, "Hall and Den");
+  assert.deepEqual([...page.document.querySelectorAll("[data-balance] .level-row [data-entity]")].map((tile) => tile.dataset.entity), [HALL, DEN],
+    "one volume for each of the group");
+
+  page.$(`[data-join="${DEN}"]`).click();
+  await page.tick(40);
+  assert.deepEqual(calls(page).at(-1), ["media_player.unjoin", {}, DEN], "a tap lets it go");
+
+  page.window.localStorage.setItem("malu.music", DEN);
+  changed(page, speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"));
+  await page.tick(40);
+  page.$(`[data-join="${KITCHEN}"]`).click();
+  await page.tick(40);
+  assert.deepEqual(calls(page).at(-1), ["media_player.join", { group_members: [DEN] }, KITCHEN], "the quiet one joins the music");
+});
+
+test("party mode brings every speaker to the music with one call, and parts them all at once", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "idle")], { at: "#group" });
+  const party = page.$("[data-party]");
+  assert.equal(party.querySelector(".name").textContent, "Party mode");
+  assert.equal(party.querySelector(".status").textContent, "All speakers together");
+  party.click();
+  await page.tick(40);
+  assert.deepEqual(calls(page), [["media_player.join", { group_members: [DEN, KITCHEN] }, HALL]]);
+  assert.ok(party.classList.contains("busy"));
+  assert.equal(party.getAttribute("aria-disabled"), "true");
+  assert.equal(party.querySelector(".status").textContent, "Grouping …");
+  const all = { group_members: [HALL, DEN, KITCHEN] };
+  changed(page, speaker(HALL, "playing", song("Song", all)), speaker(DEN, "playing", song("Song", all)), speaker(KITCHEN, "playing", song("Song", all)));
+  await page.tick(40);
+  assert.ok(!party.classList.contains("busy"));
+  assert.equal(party.querySelector(".name").textContent, "Ungroup");
+  assert.equal(party.querySelector(".status").textContent, "3 speakers play together");
+  assert.equal(party.querySelector("use").getAttribute("href"), "#unlink");
+
+  page.window.localStorage.setItem("malu.music", KITCHEN);
+  party.click();
+  await page.tick(0);
+  assert.deepEqual(calls(page).slice(1), [["media_player.unjoin", {}, DEN], ["media_player.unjoin", {}, KITCHEN]], "every call of the tap leaves at once");
+  assert.equal(localStorage(page), HALL, "the player stays with the music");
+});
+
+test("the mini player shows one card for each group that plays, names its rooms, and a tap opens its speaker", async (t) => {
+  const page = await home(t, [
+    speaker(HALL, "playing", song("Song", both({ entity_picture: "/api/media_player_proxy/media_player.hall?token=a" }))),
+    speaker(DEN, "playing", song("Song", both())),
+    speaker(KITCHEN, "paused", song("Other")),
+  ], { at: "#home", modules: [LINKS, TOP, player([HALL, DEN, KITCHEN]), ...GROUP, MINI, HOME] });
+  const cards = () => [...page.document.querySelectorAll(".mini-card")];
+  assert.ok(!page.$(".mini").hidden);
+  assert.deepEqual(cards().map((card) => card.dataset.hold), [HALL, KITCHEN], "the group that plays first, then the paused one");
+  assert.equal(cards()[0].querySelector(".name").textContent, "Song");
+  assert.equal(cards()[0].querySelector(".status").textContent, "Hall and Den", "the rooms that play it");
+  assert.ok(!cards()[0].querySelector(".group").hidden);
+  assert.equal(cards()[0].querySelector(".cover img").getAttribute("src"), "/api/media_player_proxy/media_player.hall?token=a");
+  assert.ok(cards()[0].classList.contains("active") && !cards()[1].classList.contains("active"), "a paused one rests");
+  assert.equal(cards()[0].querySelector(".main").dataset.entity, HALL);
+  assert.equal(cards()[0].querySelector(".bar").dataset.playback, HALL);
+  assert.ok(page.document.documentElement.classList.contains("mini-two"));
+  assert.deepEqual([...page.document.querySelectorAll(".mini-dots span")].map((dot) => dot.className), ["on", ""]);
+
+  cards()[1].querySelector(".mini-open").click();
+  await page.tick(60);
+  assert.equal(page.window.location.hash, "#media");
+  assert.equal(page.$("[data-picked]").textContent, "Kitchen", "the card's speaker shows");
+  assert.ok(page.$(".mini").hidden);
+  assert.ok(!page.document.documentElement.classList.contains("mini-on"));
+  page.window.location.hash = "#group";
+  await page.tick(60);
+  assert.ok(page.$(".mini").hidden, "it rests in the group view too");
+});
+
+test("hooks tell what a speaker plays, stop it with their own label and add cards of their own", async (t) => {
+  const hook = `(window.maluStyle ??= []).push((style) => {
+    const music = style.offered("music");
+    music.tell((id) => (id === "${KITCHEN}" && ha.state(id) === "on" ? { title: "News", artist: "Channel 1", icon: "tv", wide: true, stop: "Switch off" } : null));
+    music.card(() => ({ hold: "camera.door", icon: "bell", name: "Door", title: "Someone at the door", status: "Front", active: true }));
+    music.card(() => ({ icon: "tv", name: "TV", title: "News" }));
+  });`;
+  const page = await home(t, [speaker(HALL, "idle"), speaker(DEN, "idle"), speaker(KITCHEN, "on")], { at: "#home", more: [hook] });
+  const cards = [...page.document.querySelectorAll(".mini-card")];
+  assert.deepEqual(cards.map((card) => card.dataset.hold), ["camera.door", undefined]);
+  assert.ok(cards.every((card) => card.hasAttribute("data-press")), "a card gives way to a press whether or not holding it opens a view");
+  assert.equal(page.$(".mini-card .name").textContent, "Someone at the door");
+
+  page.$('[data-view-link="media"]').click();
+  await page.tick(60);
+  assert.equal(page.$("[data-picked]").textContent, "Kitchen", "coming by the menu, the player shows what a hook tells of");
+  assert.equal(page.$(".player .said").textContent, "News");
+  assert.ok(page.$(".player > .art").classList.contains("wide"));
+  const main = page.$(".player .main");
+  assert.equal(main.dataset.action, "media_player.media_stop");
+  assert.equal(main.dataset.mode, "power");
+  assert.equal(main.getAttribute("aria-label"), "Switch off");
+  assert.equal(page.$(`[data-speaker="${KITCHEN}"] .status`).textContent, "News");
+});
+
+test("the player comes to life when its module comes, after the page started in another view", async (t) => {
+  const idle = [];
+  const page = await board(t, [LINKS, HOME, TOP, player([HALL, DEN, KITCHEN]), MINI], {
+    parts,
+    states: Object.fromEntries([speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "idle")].map((each) => [each.entity_id, each])),
+    stub(window) {
+      window.requestIdleCallback = (callback) => idle.push(callback);
+      window.localStorage.setItem("malu.music", KITCHEN);
+    },
+  });
+  page.window.location.hash = "#home";
+  await page.tick(60);
+  assert.equal(page.$(".player"), null, "the player's module waits for its view");
+
+  page.$('[data-view-link="media"]').click();
+  await page.tick(60);
+  assert.equal(page.$(".player .said").textContent, "Song", "coming by the menu, the speaker that plays shows");
+  assert.equal(page.$("[data-picked]").textContent, "Hall");
+  assert.ok(page.document.documentElement.classList.contains("music"));
+  assert.equal(page.$(".player .level .fill").style.getPropertyValue("--level"), "0.4", "its volume fills the level");
+
+  page.window.location.hash = "#home";
+  await page.tick(60);
+  assert.ok(!page.document.documentElement.classList.contains("music"));
+  page.$("#kitchen").click();
+  await page.tick(60);
+  assert.equal(page.window.location.hash, "#media", "a speaker's tile opens the player");
+  assert.equal(page.$("[data-picked]").textContent, "Kitchen", "with that speaker, quiet as it is");
+});
+
+test("a pull down from the top of the player closes its view on a phone", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song")), speaker(DEN, "idle"), speaker(KITCHEN, "idle")], {
+    stub(window) {
+      const media = window.matchMedia.bind(window);
+      window.matchMedia = (query) => (query === "(max-width: 599px)" ? { matches: true, media: query, addEventListener() {} } : media(query));
+    },
+  });
+  const art = page.$(".player > .art");
+  page.touch("touchstart", art, 100, 100);
+  page.touch("touchmove", art, 100, 140);
+  page.touch("touchmove", art, 100, 400);
+  assert.ok(page.$("[data-malu-root]").classList.contains("pulled"));
+  page.touch("touchend", art);
+  await page.tick(60);
+  assert.equal(page.window.location.hash, "", "back at the start");
+  assert.ok(!page.$("[data-malu-root]").classList.contains("leaving"));
+});
+
+test("a player in the older markup still plays, without the parts that have gone", async (t) => {
+  const old = `<section class="player" data-view="media" data-speakers="${HALL} ${DEN}">
+    <span class="art" aria-hidden="true"><svg class="icon"><use href="#music"/></svg><img alt=""><img alt=""></span>
+    <div class="about"><div class="words"><h2 class="title">Nothing playing</h2><p class="artist"></p></div></div>
+    <div class="timeline" hidden><span class="time"></span><span class="line"><span></span></span><span class="time"></span></div>
+    <div class="transport">
+      <button class="round shuffle" data-do="media_player.shuffle_set" aria-pressed="false"></button>
+      <button class="round" data-do="media_player.media_previous_track"></button>
+      <button class="round main" data-do="media_player.media_play_pause"><svg class="icon when-paused"><use href="#play"/></svg></button>
+      <button class="round" data-do="media_player.media_next_track"></button>
+      <button class="round repeat" data-do="media_player.repeat_set" aria-pressed="false"><svg class="icon"><use href="#repeat"/></svg></button>
+    </div>
+    <div class="tile meter media wide level" data-drag="volume" role="slider"><span class="fill" style="--max: 1"></span>
+      <span class="text"><span class="name">Volume</span><span class="status"></span></span>
+      <span class="keys"><button class="round key mute" aria-pressed="false"></button></span></div>
+    <div class="popup speakers" id="speakers" popover>${[HALL, DEN].map((id) => `<button class="option" data-speaker="${id}"><span class="thumb"><img alt=""></span>
+      <span class="text"><span class="name">${NAMES[id]}</span><span class="status"></span></span><svg class="icon check"><use href="#check"/></svg></button>`).join("")}</div>
+  </section>`;
+  const aside = `<aside class="mini" data-players="${HALL} ${DEN}" data-open="#media" data-rest="media" hidden><div class="mini-track"></div><div class="mini-dots" hidden></div></aside>`;
+  const page = await home(t, [speaker(HALL, "playing", song("A title")), speaker(DEN, "idle")], { modules: [LINKS, old, aside] });
+  assert.equal(page.$(".player .title").textContent, "A title");
+  assert.equal(page.$(".player .level .status").textContent, "40 %");
+  assert.equal(page.$(".player .main").dataset.entity, HALL);
+  page.window.location.hash = "#home";
+  await page.tick(60);
+  assert.deepEqual([...page.document.querySelectorAll(".mini-card")].map((card) => card.dataset.hold), [HALL], "its mini player plays on");
+  assert.equal(page.errors().length, 0);
+});

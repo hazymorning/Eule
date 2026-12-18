@@ -2,6 +2,10 @@ package io.github.hazymorning.malu.ha
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.SerializationException
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import okhttp3.FormBody
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -9,16 +13,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.IOException
 
-/** A login; [clientId] is the client Home Assistant issued it to, and renews it only for. */
-data class Tokens(val accessToken: String, val refreshToken: String, val expiresAt: Long, val clientId: String = HaAuth.CLIENT_ID)
+data class Tokens(val accessToken: String, val refreshToken: String, val expiresAt: Long)
 
 /** The server refused a code or refresh token: only a new login helps. */
 class AuthRejectedException(message: String) : Exception(message)
 
 /**
  * Home Assistant's OAuth flow for this app. Home Assistant only accepts a redirect URI on the client ID's host, and
- * this app has no website, so both sit on a `localhost` name: the login WebView catches the redirect before it is
- * loaded, and should anything ever load it, it could only reach the phone itself.
+ * this app has no website, so both sit on a `localhost` name.
  */
 class HaAuth(client: Lazy<OkHttpClient>) {
     private val http by client
@@ -31,7 +33,6 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         .addQueryParameter("state", state)
         .build()
 
-    /** The code from a navigation to the redirect URI, or null when [url] is any other address. */
     fun codeFromRedirect(url: String, state: String): Result<String>? {
         val parsed = url.toHttpUrlOrNull() ?: return null
         if (parsed.host != REDIRECT_HOST || parsed.encodedPath != REDIRECT_PATH) return null
@@ -48,14 +49,12 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         return Tokens(response.accessToken, response.refreshToken ?: throw AuthRejectedException("refresh_token"), expiry(response))
     }
 
-    /** A fresh access token; the refresh token stays the same. */
     suspend fun refresh(base: HttpUrl, tokens: Tokens): Tokens {
         val form = FormBody.Builder().add("grant_type", "refresh_token").add("refresh_token", tokens.refreshToken)
-        val response = token(base, form, tokens.clientId)
+        val response = token(base, form)
         return tokens.copy(accessToken = response.accessToken, expiresAt = expiry(response))
     }
 
-    /** Throws unless the server confirmed it, so that the next address can be tried. */
     suspend fun revoke(base: HttpUrl, refreshToken: String) {
         val request = Request.Builder()
             .url(base.newBuilder().encodedPath("/auth/revoke").build())
@@ -64,17 +63,33 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         http.newCall(request).await().use { response -> if (!response.isSuccessful) throw IOException("HTTP ${response.code}") }
     }
 
-    private suspend fun token(base: HttpUrl, form: FormBody.Builder, clientId: String = CLIENT_ID): TokenResponse {
+    /**
+     * Only Home Assistant's own answers that the grant is void end the login; anything else, such as a proxy in front
+     * of the server that refuses the request, leaves the next address to be tried.
+     */
+    private suspend fun token(base: HttpUrl, form: FormBody.Builder): TokenResponse {
         val request = Request.Builder()
             .url(base.newBuilder().encodedPath("/auth/token").build())
-            .post(form.add("client_id", clientId).build())
+            .post(form.add("client_id", CLIENT_ID).build())
             .build()
         http.newCall(request).await().use { response ->
-            val body = response.body.string()
-            if (response.code in 400..403) throw AuthRejectedException("HTTP ${response.code}")
+            if (response.code == 400 || response.code == 403) {
+                val error = errorOf(response.body.text(ANSWER_LIMIT))
+                if (error != null && error in REJECTIONS) throw AuthRejectedException(error)
+            }
             if (!response.isSuccessful) throw IOException("HTTP ${response.code}")
-            return HaJson.decodeFromString(TokenResponse.serializer(), body)
+            return try {
+                HaJson.decodeFromString(TokenResponse.serializer(), response.body.text(ANSWER_LIMIT))
+            } catch (e: SerializationException) {
+                throw IOException("Not a token", e)
+            }
         }
+    }
+
+    private fun errorOf(body: String): String? = try {
+        ((HaJson.parseToJsonElement(body) as? JsonObject)?.get("error") as? JsonPrimitive)?.contentOrNull
+    } catch (e: SerializationException) {
+        null
     }
 
     private fun expiry(response: TokenResponse) = System.currentTimeMillis() + response.expiresIn * 1000L
@@ -91,5 +106,7 @@ class HaAuth(client: Lazy<OkHttpClient>) {
         private const val REDIRECT_PATH = "/auth-callback"
         const val CLIENT_ID = "https://$REDIRECT_HOST/"
         const val REDIRECT_URI = "https://$REDIRECT_HOST$REDIRECT_PATH"
+        private const val ANSWER_LIMIT = 16L * 1024
+        private val REJECTIONS = setOf("invalid_grant", "invalid_request", "access_denied")
     }
 }

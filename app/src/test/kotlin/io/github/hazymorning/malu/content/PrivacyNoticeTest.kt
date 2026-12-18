@@ -6,7 +6,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.w3c.dom.Element
 
-/** PRIVACY.md is the notice the app shows, word for word, in English and in German. */
+/** PRIVACY.md is the notice the app shows, word for word, in English; the app shows it in German as well. */
 class PrivacyNoticeTest {
     private val entries = listOf(
         "home_assistant" to "privacy_home_assistant",
@@ -31,7 +31,6 @@ class PrivacyNoticeTest {
     @Test
     fun theDocumentSaysWhatTheAppSays() {
         val english = strings(File("src/main/res/values/strings_licences.xml"))
-        val german = english + strings(File("src/main/res/values-de/strings_licences.xml"))
-        assertEquals(section(english) + "\n" + section(german), File("../PRIVACY.md").readText())
+        assertEquals(section(english), File("../PRIVACY.md").readText())
     }
 }

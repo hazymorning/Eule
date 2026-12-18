@@ -1,0 +1,761 @@
+/*
+ * Malu style: music.
+ */
+
+.tint {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: 72vh;
+  background: linear-gradient(to bottom, color-mix(in srgb, var(--cover-tone, transparent) var(--tint-share), transparent) 20%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .3s cubic-bezier(.4, 0, .2, 1);
+}
+
+html.music:not(.malu-editing) .tint {
+  opacity: 1;
+}
+
+.top {
+  position: relative;
+}
+
+.pick {
+  --face: var(--key);
+  position: absolute;
+  top: 0;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 2 * (48px + var(--gap)));
+  height: 48px;
+  padding: 0 14px;
+  border-radius: 24px;
+  background: var(--face);
+  transition: background-color .2s, box-shadow .2s, filter .16s ease-out;
+}
+
+.pick .name {
+  min-width: 0;
+}
+
+.pick .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-muted);
+}
+
+.pick .chevron {
+  width: 18px;
+  height: 18px;
+}
+
+.pick[aria-expanded="true"] {
+  --face: var(--lit);
+  box-shadow: var(--shadow-lit);
+}
+
+/* Pressed, the name only darkens: the menu that opens from it stays put. */
+html:not(.malu-editing) .pick:active {
+  filter: var(--press-tone);
+  transition-duration: .1s;
+}
+
+.top .cannot-group {
+  display: none;
+}
+
+.player {
+  --ring: 10px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: center;
+}
+
+.player > .art {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 28px;
+  background: var(--off);
+  color: var(--ink-muted);
+  overflow: hidden;
+  transition: background-color .4s ease-out, box-shadow .4s ease-out, opacity .2s ease-out;
+}
+
+.player > .art.playing {
+  background: var(--on);
+  box-shadow: var(--shadow-art);
+}
+
+.player > .art .icon {
+  width: 56px;
+  height: 56px;
+  stroke-width: 1.2;
+  transition: opacity .2s;
+}
+
+.player > .art.pictured .icon {
+  opacity: 0;
+}
+
+.player > .art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity .35s ease-out;
+}
+
+.player > .art img.shown {
+  opacity: 1;
+}
+
+.player > .art.wide img {
+  object-fit: contain;
+}
+
+.player .about {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  margin-top: 28px;
+}
+
+.player .words {
+  flex: 1;
+  min-width: 0;
+  transition: opacity .2s ease-out;
+}
+
+.player.skipping > .art,
+.player.skipping .words {
+  opacity: .55;
+}
+
+.player .title {
+  margin-top: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+/* A plain title, as older player markup has, ends in an ellipsis. */
+.player .title:not(:has(> .run)) {
+  text-overflow: ellipsis;
+}
+
+.player .title .run {
+  display: flex;
+  gap: 48px;
+  width: max-content;
+  max-width: 100%;
+}
+
+.player .title .said {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.player .title .copy:empty {
+  display: none;
+}
+
+@property --title-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+.player .title.running {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--title-fade), #000 calc(100% - 20px), transparent);
+  mask-image: linear-gradient(to right, transparent, #000 var(--title-fade), #000 calc(100% - 20px), transparent);
+}
+
+.player .title.running .run {
+  max-width: none;
+}
+
+.player .title.running .said {
+  overflow: visible;
+}
+
+.player .artist {
+  margin-top: 2px;
+  overflow: hidden;
+  font-size: 15px;
+  line-height: 20px;
+  color: var(--ink-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.player .artist:empty {
+  display: none;
+}
+
+/* Five fixed places; the middle one leaves room for the ring around the main key. */
+.player .transport {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) calc(64px + 2 * var(--ring) + 2 * var(--gap)) repeat(2, minmax(0, 1fr));
+  justify-items: center;
+  align-items: center;
+  width: 100%;
+  margin-top: calc(16px + var(--ring));
+}
+
+.player .transport .round {
+  width: 52px;
+  height: 52px;
+}
+
+.player .transport :is(.shuffle, .repeat) {
+  width: 44px;
+  height: 44px;
+  color: var(--ink-muted);
+}
+
+.player .transport :is(.shuffle, .repeat)[aria-pressed="true"] {
+  color: var(--ink);
+}
+
+.player .transport .round.main {
+  width: 64px;
+  height: 64px;
+}
+
+.player .transport .away {
+  visibility: hidden;
+}
+
+.player .main .ring {
+  position: absolute;
+  inset: calc(-1 * var(--ring));
+  pointer-events: none;
+  transition: opacity .3s ease-out;
+}
+
+.player .main .ring[data-idle] {
+  opacity: 0;
+}
+
+.player .main .ring svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
+  overflow: visible;
+}
+
+.player .main .ring circle {
+  fill: none;
+  stroke-width: 3;
+}
+
+.player .main .ring .track {
+  stroke: var(--track);
+}
+
+.player .main .ring .done {
+  stroke: var(--media);
+  stroke-linecap: round;
+  stroke-dasharray: 100px 101px;
+  stroke-dashoffset: 100px;
+}
+
+.player .main[data-mode="power"] > :is(.when-paused, .when-playing),
+.player .main:not([data-mode="power"]) > .when-off {
+  display: none;
+}
+
+.player .level-row,
+.player > .level {
+  width: 100%;
+  margin-top: calc(24px + var(--ring));
+}
+
+.player .level .spread {
+  width: 20px;
+  height: 20px;
+  margin: 0 4px 0 auto;
+  color: var(--ink-muted);
+}
+
+.pick .chevron,
+.player .level .spread {
+  transition: rotate .28s cubic-bezier(.2, 0, 0, 1);
+}
+
+:is(.pick, .player .level)[aria-expanded="true"] :is(.chevron, .spread) {
+  rotate: 180deg;
+}
+
+/* The time line, source pill, mute key and speaker checks of older player markup stay hidden. */
+.player :is(.timeline, .pill),
+.player .level > .keys,
+.popup .option > .check {
+  display: none;
+}
+
+.balance.moving {
+  overflow: clip;
+  overflow-clip-margin: 24px;
+}
+
+.join .tick {
+  margin-inline: -2px;
+}
+
+.join.on .tick {
+  background: var(--media);
+  color: var(--on-media);
+}
+
+.popup[popover] {
+  --from: 0 6px;
+  width: min(320px, calc(100vw - 2 * var(--edge)));
+  max-height: calc(100svh - 2 * var(--edge));
+  padding: 8px;
+  border: 0;
+  border-radius: 20px;
+  background: var(--popup);
+  color: var(--ink);
+  box-shadow: var(--shadow-popup);
+  overflow: auto;
+  overscroll-behavior: contain;
+  opacity: 0;
+  scale: .94;
+  translate: var(--from);
+  transition: opacity .14s ease-in, scale .14s ease-in, translate .14s ease-in, overlay .14s ease-in allow-discrete,
+    display .14s ease-in allow-discrete;
+}
+
+.popup[popover]:popover-open {
+  opacity: 1;
+  scale: 1;
+  translate: 0 0;
+  transition: opacity .2s cubic-bezier(.2, 0, 0, 1), scale .28s cubic-bezier(.2, 0, 0, 1), translate .28s cubic-bezier(.2, 0, 0, 1),
+    overlay .28s allow-discrete, display .28s allow-discrete;
+}
+
+@starting-style {
+  .popup[popover]:popover-open {
+    opacity: 0;
+    scale: .94;
+    translate: var(--from);
+  }
+}
+
+.popup.speakers {
+  --from: 0 -6px;
+  transform-origin: top center;
+}
+
+.popup.volumes {
+  transform-origin: bottom center;
+}
+
+.popup .option {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  line-height: 20px;
+  font-weight: 500;
+  text-align: left;
+}
+
+.popup .option[aria-pressed="true"] {
+  background: var(--popup-chosen);
+}
+
+.popup .option > .text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.popup .option .status {
+  font-weight: 400;
+}
+
+.popup .option .status:empty {
+  display: none;
+}
+
+.popup .option > .icon {
+  width: 20px;
+  height: 20px;
+  color: var(--ink-muted);
+}
+
+/* A playing speaker's picture keeps the 20px icon's room. */
+.popup .option > .thumb {
+  margin-inline: -4px;
+}
+
+.popup .option > .thumb img {
+  opacity: 0;
+  transition: opacity .3s ease-out;
+}
+
+.popup .option > .thumb img.ready {
+  opacity: 1;
+}
+
+.popup.volumes .grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.popup.volumes .tile {
+  height: 48px;
+  padding: 0 16px;
+  border-radius: 12px;
+  box-shadow: none;
+}
+
+.popup.volumes .tile:not(.on, [data-active]) {
+  background: var(--popup-well);
+}
+
+.popup.volumes .tile > .icon {
+  display: none;
+}
+
+.popup.volumes .tile > .text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+
+.popup.volumes .tile .status {
+  margin-top: 0;
+}
+
+@supports (position-area: top) {
+  .pick {
+    anchor-name: --pick;
+  }
+
+  .player .level {
+    anchor-name: --level;
+  }
+
+  .popup[popover] {
+    inset: auto;
+  }
+
+  .popup.speakers {
+    position-anchor: --pick;
+    position-area: block-end;
+    justify-self: anchor-center;
+    margin: 8px 0 0;
+  }
+
+  .popup.volumes {
+    position-anchor: --level;
+    position-area: block-start;
+    justify-self: anchor-center;
+    position-try-fallbacks: flip-block;
+    margin: 8px 0;
+  }
+}
+
+html.keyboard:has(input:focus, textarea:focus) .mini {
+  display: none;
+}
+
+.board > .module:has(> .mini) {
+  display: contents;
+}
+
+.mini {
+  position: fixed;
+  z-index: 9;
+  inset: auto 0 calc(var(--menu-height) + var(--malu-inset-bottom, 0px)) 0;
+  pointer-events: none;
+}
+
+/* The room the mini player takes above the menu bar: its card, and its dots when there are two. */
+html.mini-on {
+  --mini: 88px;
+}
+
+html.mini-two {
+  --mini: 102px;
+}
+
+/* The room below the cards lets their shadow show in the scrolling track. */
+.mini-track {
+  display: flex;
+  gap: 56px;
+  margin-bottom: -32px;
+  padding: 16px var(--edge) 44px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+}
+
+.mini-track::-webkit-scrollbar {
+  display: none;
+}
+
+.mini-card {
+  --corner: var(--radius);
+  --inset: 14;
+  --ink-muted: var(--ink-muted-float);
+  position: relative;
+  display: flex;
+  flex: 0 0 100%;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  padding: 0 14px;
+  border-radius: var(--corner);
+  background: var(--float);
+  box-shadow: var(--shadow-float);
+  overflow: hidden;
+  scroll-snap-align: center;
+  touch-action: pan-x;
+  pointer-events: auto;
+}
+
+.mini-card:not(.active) {
+  background: var(--tray);
+}
+
+.mini-open {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 16px;
+  min-width: 0;
+  height: 100%;
+  text-align: left;
+}
+
+.mini .cover {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  background: var(--off);
+  color: var(--ink-muted);
+  transition: background-color .2s, color .2s;
+}
+
+.mini-card.active .cover {
+  background: var(--media);
+  color: var(--on-media);
+}
+
+.mini .cover img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+/* A cover whose load failed keeps the broken-image icon after its src is dropped. */
+.mini .cover img:not([src]) {
+  display: none;
+}
+
+.mini .group {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--media);
+  color: var(--on-media);
+}
+
+.mini .group .icon {
+  width: 13px;
+  height: 13px;
+  stroke-width: 2.2;
+}
+
+.mini .cover:has(> .group:not([hidden])) {
+  background: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, var(--off) 14px);
+}
+
+.mini-card.active .cover:has(> .group:not([hidden])) {
+  background: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, var(--media) 14px);
+}
+
+.mini .cover:has(> .group:not([hidden])) img {
+  -webkit-mask-image: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, #000 14px);
+  mask-image: radial-gradient(circle 14px at calc(100% - 8px) 8px, transparent 13.5px, #000 14px);
+}
+
+.mini .text {
+  min-width: 0;
+}
+
+.mini .main .icon {
+  width: 18px;
+  height: 18px;
+}
+
+.mini .skip {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 48px;
+  color: var(--ink);
+}
+
+.mini .skip use[href="#next"] {
+  fill: currentColor;
+}
+
+.mini .bar {
+  position: absolute;
+  inset: auto 0 0;
+  height: 2px;
+  background: var(--track);
+}
+
+.mini .bar[data-idle] {
+  display: none;
+}
+
+.mini .bar span {
+  display: block;
+  height: 100%;
+  background: var(--media);
+  transform: scaleX(0);
+  transform-origin: left;
+}
+
+.mini-dots {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: -2px 0 10px;
+}
+
+.mini-dots span {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--track);
+  transition: background-color .2s;
+}
+
+.mini-dots span.on {
+  background: var(--ink-muted);
+}
+
+/* On a phone the mini player belongs to the start view like the menu bar, and the player's view closes when pulled down. */
+@media (max-width: 599px) {
+  html:not(.malu-editing, .at-start) {
+    --mini: 0px;
+  }
+
+  html:not(.malu-editing, .at-start) .mini {
+    display: none;
+  }
+
+  html:not(.malu-editing) .mini {
+    view-transition-name: malu-mini;
+  }
+
+  html.music [data-malu-root] {
+    transition: opacity .3s cubic-bezier(.2, 0, 0, 1), translate .3s cubic-bezier(.2, 0, 0, 1);
+  }
+
+  html.music [data-malu-root].pulled {
+    opacity: calc(1 - .4 * var(--pull));
+    transition: none;
+  }
+
+  html.music [data-malu-root].leaving {
+    translate: 0 100vh;
+    opacity: 0;
+    transition: opacity .22s cubic-bezier(.4, 0, 1, 1), translate .22s cubic-bezier(.4, 0, 1, 1);
+  }
+}
+
+html::view-transition-old(malu-mini):only-child {
+  animation: step-aside .28s cubic-bezier(.4, 0, 1, 1) both;
+}
+
+html::view-transition-new(malu-mini):only-child {
+  animation: step-back .36s cubic-bezier(0, 0, .2, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .popup[popover],
+  .popup[popover]:popover-open {
+    scale: none;
+    translate: none;
+  }
+
+  .pick .chevron,
+  .player .level .spread {
+    transition: none;
+  }
+
+  html.music [data-malu-root] {
+    transition: opacity .18s ease-out;
+  }
+}
+
+@media (min-width: 600px) {
+  html.mini-on {
+    --mini: 100px;
+  }
+
+  html.mini-two {
+    --mini: 114px;
+  }
+
+  .mini {
+    inset: auto var(--malu-inset-right, 0px) calc(12px + var(--malu-inset-bottom, 0px)) calc(var(--malu-inset-left, 0px) + var(--rail));
+  }
+
+  .mini-track, .mini-dots {
+    max-width: calc(480px + 2 * var(--edge));
+    margin-left: auto;
+    margin-right: 0;
+  }
+
+  .player {
+    width: 100%;
+    max-width: 520px;
+    margin-inline: auto;
+  }
+}

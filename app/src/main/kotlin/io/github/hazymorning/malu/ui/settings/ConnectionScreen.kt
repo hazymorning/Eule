@@ -1,13 +1,14 @@
 package io.github.hazymorning.malu.ui.settings
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -26,7 +27,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hazymorning.malu.AppGraph
+import io.github.hazymorning.malu.Here
 import io.github.hazymorning.malu.R
+import io.github.hazymorning.malu.design.Spacing
 import io.github.hazymorning.malu.ha.ConnectionStatus
 import io.github.hazymorning.malu.ha.LocalAddress
 import io.github.hazymorning.malu.ha.NetworkFingerprint
@@ -39,6 +42,8 @@ import io.github.hazymorning.malu.ui.QuietButton
 import io.github.hazymorning.malu.ui.Route
 import io.github.hazymorning.malu.ui.SaveBar
 import io.github.hazymorning.malu.ui.SettingsGroup
+import io.github.hazymorning.malu.ui.onboarding.CertificateQuestion
+import io.github.hazymorning.malu.ui.rememberToaster
 import io.github.hazymorning.malu.ui.theme.Icons
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -48,7 +53,7 @@ import kotlinx.coroutines.withContext
 fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) -> Unit) {
     val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val snackbars = remember { SnackbarHostState() }
+    val toaster = rememberToaster()
     val server by graph.servers.server.collectAsStateWithLifecycle()
     val status by graph.connection.status.collectAsStateWithLifecycle()
     val internalField = rememberTextFieldState(server?.internalUrl.orEmpty())
@@ -57,35 +62,30 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
     val external = externalField.text.toString()
     var internalError by remember { mutableStateOf<String?>(null) }
     var externalError by remember { mutableStateOf<String?>(null) }
-    // A changed address is a new question: the old answer goes.
     LaunchedEffect(internalField) { snapshotFlow { internalField.text.toString() }.collect { internalError = null } }
     LaunchedEffect(externalField) { snapshotFlow { externalField.text.toString() }.collect { externalError = null } }
     var confirmLogout by rememberSaveable { mutableStateOf(false) }
-    // The network the dialog asks about: confirming goes to that network or to none.
     var confirmHome by rememberSaveable { mutableStateOf<String?>(null) }
     // Home networks matter only to a server with an http address.
-    val plain = remember(server) { server?.candidates()?.any { !it.isHttps } == true }
-    val skipsLocal by graph.skipsLocal.collectAsStateWithLifecycle()
-    val networkChanges by graph.networkChanges.collectAsStateWithLifecycle()
-    var here by remember { mutableStateOf<AppGraph.Here?>(null) }
-    LaunchedEffect(server, status, networkChanges) {
-        here = graph.here()
-        if (here?.id != confirmHome) confirmHome = null
-    }
-    var leaving by remember { mutableStateOf(false) }
+    val plain = remember(server) { server?.addresses?.any { !it.isHttps } == true }
+    val skipsLocal by graph.routing.skipsLocal.collectAsStateWithLifecycle()
+    val network by graph.routing.network.collectAsStateWithLifecycle()
+    val here = Here.of(network, server)
+    // A question about one network is dropped once the phone is on another.
+    LaunchedEffect(here?.id) { if (here?.id != confirmHome) confirmHome = null }
+    var signingOut by remember { mutableStateOf(false) }
+    var checking by remember { mutableStateOf<ConnectionStatus.CertificateChanged?>(null) }
     val changed = internal.trim() != server?.internalUrl.orEmpty() || external.trim() != server?.externalUrl.orEmpty()
-    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
-    val leave = { if (changed) confirmDiscard = true else onBack() }
-    BackHandler(enabled = changed) { confirmDiscard = true }
-    // Beside the list of settings, the list's own moves away from this page ask too; the one asked for waits here.
+    // A way off the page that waits for the user to discard the changed addresses.
+    var held by remember { mutableStateOf<(() -> Unit)?>(null) }
+    fun leave(move: () -> Unit) {
+        if (changed) held = move else move()
+    }
+    BackHandler(enabled = changed) { leave(onBack) }
     val guard = LocalLeaveGuard.current
-    var pending by remember { mutableStateOf<(() -> Unit)?>(null) }
     DisposableEffect(guard, changed) {
-        val ask: (() -> Unit) -> Unit = { move ->
-            pending = move
-            confirmDiscard = true
-        }
-        if (changed) guard?.ask = ask
+        val ask: (() -> Unit) -> Unit = ::leave
+        guard?.ask = ask
         onDispose { if (guard?.ask === ask) guard.ask = null }
     }
 
@@ -113,23 +113,22 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
                     url = main,
                     internalUrl = local?.toString(),
                     externalUrl = outside?.toString(),
-                    // The address that answered last may be one that was just taken away.
                     lastUrl = null,
                     addressesSet = true,
                 )
             }
             internalField.setTextAndPlaceCursorAtEnd(local?.toString().orEmpty())
             externalField.setTextAndPlaceCursorAtEnd(outside?.toString().orEmpty())
-            graph.connectNow()
-            snackbars.showSnackbar(resources.getString(R.string.addresses_saved))
+            graph.connection.retry(closeSession = true)
+            toaster.say(resources.getString(R.string.addresses_saved))
         }
     }
 
     GroupedPage(
         title = server?.name ?: stringResource(R.string.connection_title),
-        onBack = leave,
+        onBack = { leave(onBack) },
         hint = server?.url?.let(::breakable),
-        toasts = snackbars,
+        toaster = toaster,
         bottomBar = if (changed) {
             { SaveBar(dirty = true, onSave = ::save, modifier = Modifier.navigationBarsPadding(), label = stringResource(R.string.connection_save)) }
         } else {
@@ -137,22 +136,24 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         },
         modifier = Modifier.imePadding(),
     ) {
-        // Once the local address refused the login, only a new login brings it back.
         val refused = skipsLocal && status !is ConnectionStatus.Connected
+        val newCertificate = status as? ConnectionStatus.CertificateChanged
         SettingsGroup {
             band {
                 BandRow(
                     title = if (refused) stringResource(R.string.connection_local_refused) else statusText(status),
                     glyph = Icons.Home,
                     busy = status == ConnectionStatus.Connecting,
-                    // Reconnecting happens by itself; the button is there for when waiting is not wanted.
                     trailingControl = when {
                         status == ConnectionStatus.LoginRequired || refused -> {
                             { QuietButton(stringResource(R.string.connection_sign_in_again), { onNavigate(Route.Login()) }) }
                         }
+                        newCertificate != null -> {
+                            { QuietButton(stringResource(R.string.connection_certificate_check), { checking = newCertificate }) }
+                        }
                         status is ConnectionStatus.Connected || status == ConnectionStatus.Connecting -> null
                         else -> {
-                            { QuietButton(stringResource(R.string.connection_retry), graph::connectNow) }
+                            { QuietButton(stringResource(R.string.connection_retry), { graph.connection.retry(closeSession = true) }) }
                         }
                     },
                 )
@@ -174,14 +175,13 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, autoCorrectEnabled = false),
         )
         if (plain) {
-            // Each action names the network the band showed, not whichever the phone is on by the time it runs.
             val shown = here
             HomeNetworkGroup(
                 here = shown,
                 others = if (shown == null) 0 else server?.homeNetworks.orEmpty().size - if (shown.home) 1 else 0,
                 onConfirm = { confirmHome = shown?.id },
-                onForget = { shown?.let { scope.launch { graph.forgetHome(it.id) } } },
-                onForgetOthers = { scope.launch { graph.forgetOtherHomes(keep = shown?.takeIf { it.home }?.id) } },
+                onForget = { shown?.let { graph.routing.forgetHome(it.id) } },
+                onForgetOthers = { graph.routing.forgetOtherHomes(keep = shown?.takeIf { it.home }?.id) },
             )
         }
         SettingsGroup(label = stringResource(R.string.connection_account)) {
@@ -202,33 +202,44 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
         }
     }
 
-    if (confirmDiscard) {
-        DiscardDialog(
-            onDiscard = {
-                confirmDiscard = false
-                val move = pending
-                pending = null
-                if (move != null) move() else onBack()
+    checking?.let { changed ->
+        CertificateQuestion(
+            host = changed.host,
+            certificate = changed.certificate,
+            onTrust = {
+                checking = null
+                graph.trustNewCertificate(changed)
             },
-            onKeep = {
-                confirmDiscard = false
-                pending = null
-            },
+            onDismiss = { checking = null },
         )
     }
 
-    val asked = confirmHome
-    if (asked != null && here?.id == asked) {
-        val vpn = here?.kind == NetworkFingerprint.Kind.VPN
+    held?.let { move ->
+        DiscardDialog(
+            onDiscard = {
+                held = null
+                move()
+            },
+            onKeep = { held = null },
+        )
+    }
+
+    val asked = here?.takeIf { it.id == confirmHome }
+    if (asked != null) {
+        val vpn = asked.kind == NetworkFingerprint.Kind.VPN
         AlertDialog(
             onDismissRequest = { confirmHome = null },
             title = { Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_title else R.string.home_network_confirm_title)) },
-            text = { Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_message else R.string.home_network_confirm_message)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(Spacing.paragraph)) {
+                    Text(stringResource(if (vpn) R.string.home_network_confirm_vpn_message else R.string.home_network_confirm_message))
+                    if (!vpn && !asked.router) Text(stringResource(R.string.home_network_confirm_plain))
+                }
+            },
             confirmButton = {
                 QuietButton(stringResource(R.string.home_network_confirm), onClick = {
                     confirmHome = null
-                    // On another network by now, nothing is confirmed; the band shows where the phone is.
-                    scope.launch { if (!graph.makeHome(asked)) here = graph.here() }
+                    graph.routing.makeHome(asked.id)
                 })
             },
             dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmHome = null }) },
@@ -237,16 +248,16 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
 
     if (confirmLogout) {
         AlertDialog(
-            onDismissRequest = { if (!leaving) confirmLogout = false },
+            onDismissRequest = { if (!signingOut) confirmLogout = false },
             title = { Text(stringResource(R.string.logout_title)) },
             text = { Text(stringResource(R.string.logout_message)) },
             confirmButton = {
-                QuietButton(stringResource(R.string.connection_logout), enabled = !leaving, onClick = {
-                    leaving = true
+                QuietButton(stringResource(R.string.connection_logout), enabled = !signingOut, onClick = {
+                    signingOut = true
                     scope.launch { graph.signOut() }
                 })
             },
-            dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmLogout = false }, enabled = !leaving) },
+            dismissButton = { QuietButton(stringResource(R.string.action_cancel), { confirmLogout = false }, enabled = !signingOut) },
         )
     }
 }
@@ -254,7 +265,7 @@ fun ConnectionScreen(graph: AppGraph, onBack: () -> Unit, onNavigate: (Route) ->
 /** The network the phone is on, and whether Malu takes it for the server's home: only the user can say it is. */
 @Composable
 private fun HomeNetworkGroup(
-    here: AppGraph.Here?,
+    here: Here?,
     others: Int,
     onConfirm: () -> Unit,
     onForget: () -> Unit,
