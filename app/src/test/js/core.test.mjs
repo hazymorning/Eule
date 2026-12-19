@@ -52,6 +52,22 @@ test("a change from Home Assistant draws again what shows that entity, and what 
   assert.equal(page.$("#late").textContent, "50 %");
 });
 
+test("entities joined by commas show as one number, their mean or with low or high their lowest or highest; one without a number does not count", async (t) => {
+  const sensor = (id, state) => entity(id, state, { unit_of_measurement: "°C" });
+  const list = "sensor.a,sensor.b,sensor.c";
+  const page = await board(t,
+    [`<p><span id="mean" data-show="${list} temp"></span><span id="low" data-show="${list} temp low"></span>
+      <span id="high" data-show="${list} temp high"></span><span id="none" data-show="sensor.c,sensor.d state"></span></p>`],
+    { states: { "sensor.a": sensor("sensor.a", "20"), "sensor.b": sensor("sensor.b", "23"), "sensor.c": sensor("sensor.c", "unavailable"),
+      "sensor.d": sensor("sensor.d", "unknown") } },
+  );
+  const shown = () => ["mean", "low", "high", "none"].map((id) => page.$(`#${id}`).textContent);
+  assert.deepEqual(shown(), ["21.5°", "20°", "23°", "Unavailable"]);
+  page.push({ changed: { "sensor.c": sensor("sensor.c", "26") } });
+  await page.tick(20);
+  assert.deepEqual(shown(), ["23°", "20°", "26°", "26"], "a change of any of them draws it again");
+});
+
 test("values and counts in a view that does not show wait for it, and show what holds once it does", async (t) => {
   const page = await board(t,
     [`<a href="#home" data-view-link="home">Home</a><a href="#hall" data-view-link="hall">Hall</a>
@@ -837,6 +853,23 @@ test("a playing speaker's tile shows its cover, its twin's while the twin plays 
   await page.tick(20);
   assert.equal(art(), null, "nothing playing, no cover");
   assert.equal(tile.style.getPropertyValue("--cover"), "");
+});
+
+test("a picture a part names among STAND_INS, such as a logo sent where a title has no cover, counts as none", async (t) => {
+  const stand = "(window.maluStyle ??= []).push(({ STAND_INS }) => STAND_INS.push(/[?&]cache=87e43ad50dd158ae(?:&|$)/));";
+  const speaker = (cache) => entity("media_player.hall", "playing", {
+    friendly_name: "Hall", media_title: "Song", entity_picture: `/api/media_player_proxy/media_player.hall?token=a&cache=${cache}`,
+  });
+  const page = await board(t,
+    [`<div class="grid"><button class="tile media" id="hall" data-entity="media_player.hall" data-info><svg class="icon"><use href="#music"/></svg>
+      <span class="text"><span class="name">Hall</span><span class="status"></span></span></button></div>`],
+    { parts: [style, stand], states: { "media_player.hall": speaker("87e43ad50dd158ae") } },
+  );
+  const art = () => page.$("#hall > .thumb img")?.getAttribute("src") ?? null;
+  assert.equal(art(), null, "the stand-in shows nothing");
+  page.push({ changed: { "media_player.hall": speaker("5f1d0c2a9be47e31") } });
+  await page.tick(20);
+  assert.equal(art(), "/api/media_player_proxy/media_player.hall?token=a&cache=5f1d0c2a9be47e31", "a cover of its own shows");
 });
 
 test("a group's leader reports group_role master, and a speaker's twin is what plays while it plays from its queue", async (t) => {

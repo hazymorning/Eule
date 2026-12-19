@@ -409,6 +409,23 @@ test("a more-info view restored with the page takes its card's name once the car
   assert.equal(page.$(".info-body [data-dial] .main").getAttribute("data-action"), "light.turn_on");
 });
 
+test("a more-info view restored with the page takes its name from the card that lists the same entities, of two that start alike", async (t) => {
+  const sensor = (id) => entity(id, "20", { friendly_name: id, unit_of_measurement: "°C", device_class: "temperature" });
+  const page = await board(t,
+    [INFO,
+      `<section data-view="home"><div class="grid">
+        <button class="tile heat" data-info="sensor.a sensor.b sensor.c"><span class="text"><span class="name">Inside</span></span></button>
+        <button class="tile heat" data-info="sensor.a sensor.b"><span class="text"><span class="name">Rooms</span></span></button>
+      </div></section>`],
+    { states: { "sensor.a": sensor("sensor.a"), "sensor.b": sensor("sensor.b"), "sensor.c": sensor("sensor.c") } },
+  );
+  await showInfo(page, { from: "home", ids: ["sensor.a", "sensor.b"] });
+  assert.equal(page.$(".info-name").textContent, "Rooms");
+  await showInfo(page, { from: "home", ids: ["sensor.a", "sensor.b", "sensor.c"] });
+  assert.equal(page.$(".info-name").textContent, "Inside");
+  assert.deepEqual(page.errors(), []);
+});
+
 test("a player's cover loads from Home Assistant, never from an address the player names itself", async (t) => {
   const player = (id, pictures) => entity(id, "playing", { friendly_name: id, media_title: "Song", supported_features: 0, ...pictures });
   const page = await board(t,
@@ -485,6 +502,66 @@ test("a finger on a line chart reads the value and the time under it; a scroll b
   assert.ok(chart.classList.contains("scrubbing"), "one that moves sideways reads at once");
   page.finger("pointercancel", drawing, 110, 181);
   assert.ok(!chart.classList.contains("scrubbing"));
+  assert.deepEqual(page.errors(), []);
+});
+
+test("a chart on a page is a holder the core fills; it reads its past while it shows, again after half an hour, and under a finger", async (t) => {
+  const hour = 36e5;
+  const seconds = (at) => at / 1000;
+  const sensor = (id, value) => entity(id, value, { friendly_name: id, unit_of_measurement: "°C", device_class: "temperature" });
+  const page = await board(t,
+    [`<a href="#home" data-view-link="home">Home</a><a href="#cellar" data-view-link="cellar">Cellar</a>`,
+      `<section data-view="home"><div id="tent" class="chart heat" data-chart="sensor.tent"></div>
+        <div id="shed" class="chart air" data-chart="sensor.shed"></div></section>`,
+      `<section data-view="cellar"><div id="pump" class="chart" data-chart="switch.pump" data-kind="band"></div></section>`],
+    { states: { "sensor.tent": sensor("sensor.tent", "24"), "switch.pump": entity("switch.pump", "on", { friendly_name: "Pump" }) } },
+  );
+  const reads = () => page.sent.filter((message) => message.t === "read" && message.what === "history");
+  const chart = page.$("#tent");
+  assert.deepEqual([chart.dataset.kind, chart.dataset.format, [...chart.classList]], ["line", "temp", ["chart", "heat"]],
+    "a line in the holder's own tint, in the format of its entity's unit");
+  assert.ok(chart.querySelector(":scope > svg .line") && chart.querySelector(".scrub-line"), "made as a more-info view makes it");
+  assert.equal(page.$("#shed").childElementCount, 0, "a holder whose entity is not there stays empty");
+  assert.deepEqual(reads().map((read) => read.ids), [["sensor.tent"]], "only a chart that shows reads its past");
+
+  native(page, { t: "result", id: reads()[0].id, ok: true, response: {
+    "sensor.tent": [{ s: "22", lu: seconds(NOW - 20 * hour) }, { s: "25", lu: seconds(NOW - 2 * hour) }],
+  } });
+  await page.tick(20);
+  assert.equal(chart.querySelector(".range").textContent, "22° to 25°");
+  const drawn = chart.querySelector(".line").getAttribute("d");
+  page.push({ changed: { "sensor.tent": { ...sensor("sensor.tent", "23"), last_changed: new Date(Date.now()).toISOString() } } });
+  await page.tick(20);
+  assert.notEqual(chart.querySelector(".line").getAttribute("d"), drawn, "a new reading joins it at once");
+  page.push({ changed: { "sensor.tent": { ...sensor("sensor.tent", "22"), last_changed: new Date(Date.now() + 2 * 6e4).toISOString() } } });
+  await page.tick(20);
+  const ends = chart.querySelector(".line").getAttribute("d").match(/[ML][\d.-]+/g).map((step) => Number(step.slice(1)));
+  assert.deepEqual([ends[0], Math.max(...ends)], [50, 300], "a reading stamped after now, by a server clock ahead, keeps to the chart's end");
+
+  const drawing = chart.querySelector(":scope > svg");
+  drawing.getBoundingClientRect = () => ({ left: 20, top: 140, width: 300, height: 96, right: 320, bottom: 236 });
+  chart.getBoundingClientRect = () => ({ left: 20, top: 100, width: 300, height: 220, right: 320, bottom: 320 });
+  page.finger("pointerdown", drawing, 100, 180);
+  page.finger("pointermove", drawing, 110, 181);
+  assert.ok(chart.classList.contains("scrubbing"), "a finger reads it as in a more-info view");
+  assert.equal(chart.querySelector(".at-value").textContent, "22°");
+  page.finger("pointerup", drawing, 110, 181);
+
+  await page.tick(29 * 6e4, 3e4);
+  assert.equal(reads().length, 1);
+  await page.tick(2 * 6e4, 3e4);
+  assert.deepEqual(reads().map((read) => read.ids), [["sensor.tent"], ["sensor.tent"]], "half an hour on, it reads its past again");
+  assert.equal(chart.querySelector(".axis span").textContent, new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" })
+    .format(Date.now() - 24 * hour), "its hours move on with the clock");
+
+  page.push({ changed: { "sensor.shed": sensor("sensor.shed", "8") } });
+  await page.tick(20);
+  assert.equal(page.$("#shed").dataset.kind, "line", "a holder fills once its entity is there");
+  assert.deepEqual(reads().at(-1).ids, ["sensor.shed"]);
+  page.window.location.hash = "#cellar";
+  await page.tick(40);
+  assert.deepEqual(reads().at(-1).ids, ["switch.pump"], "a chart of another view reads once its view shows");
+  assert.ok(page.$("#pump .band svg"), "a band, with data-kind band");
   assert.deepEqual(page.errors(), []);
 });
 

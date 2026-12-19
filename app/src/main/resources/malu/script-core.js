@@ -71,8 +71,11 @@
       image.removeAttribute("src");
     }
   };
-  // Covers load only from Home Assistant, never from an address a player names itself.
-  const cover = (a) => [a.entity_picture_local, a.entity_picture].find(onServer);
+  // Covers load only from Home Assistant, never from an address a player names itself. A picture one of STAND_INS matches,
+  // such as a logo an integration sends where a title has no cover, counts as none.
+  const STAND_INS = [];
+  const cover = (a) => [a.entity_picture_local, a.entity_picture]
+    .find((picture) => onServer(picture) && !STAND_INS.some((stand) => stand.test(picture)));
 
   // Android reports an app by its package, such as de.exaring.waipu: APPS names it, keyed in lower case, and a process
   // after a colon counts as the app. Else the last word of the package that says something names it.
@@ -442,13 +445,26 @@
   const SIMPLE = new Set(["opening", "binary", "light", "fan"]);
   const spoken = (format, state, attributes) => (SIMPLE.has(format) ? FORMATS[format]({ state, attributes: attributes || {} }) : word(state));
 
+  // Entities joined by commas show as one number: their mean, or with low or high after the format their lowest or
+  // highest. One without a number does not count; with none, the first shows its state.
+  const COMBINE = {
+    mean: (values) => values.reduce((sum, value) => sum + value, 0) / values.length,
+    low: (values) => Math.min(...values),
+    high: (values) => Math.max(...values),
+  };
+  const sourcesOf = (element) => element.dataset.show.split(" ")[0].split(":")[0].split(",");
   function show(element) {
-    const [source, format = "state"] = element.dataset.show.split(" ");
-    const [id, attribute] = source.split(":");
-    if (!valid(id)) return;
-    const entity = ha.entity(id);
+    const [source, format = "state", how = "mean"] = element.dataset.show.split(" ");
+    const [list, attribute] = source.split(":");
+    const ids = list.split(",");
+    if (!ids.every(valid)) return;
+    const valueOf = (entity) => (attribute ? entity.attributes[attribute] : entity.state);
+    const entities = ids.map((id) => ha.entity(id)).filter(Boolean);
+    const read = ids.length > 1 ? entities.filter((entity) => number(valueOf(entity)) !== null) : [];
+    const entity = read[0] ?? entities[0];
     if (!entity) return;
-    const value = attribute ? entity.attributes[attribute] : entity.state;
+    const combine = Object.hasOwn(COMBINE, how) ? COMBINE[how] : COMBINE.mean;
+    const value = read.length ? combine(read.map((each) => Number(valueOf(each)))) : valueOf(entity);
     setText(element, String((FORMATS[format] || FORMATS.state)(entity, value, element)));
   }
 
@@ -551,8 +567,8 @@
   // A value depends on its own entity and a speaker's twin, on any entity its data attributes name for a format, such as
   // data-rest, and on those its card lists in data-info.
   const namesOf = (element) => {
-    const own = element.dataset.show.split(" ")[0].split(":")[0];
-    const ids = new Set([own, twinOf(own), ...listOf(element.closest("[data-info]")?.dataset.info)].filter(Boolean));
+    const own = sourcesOf(element);
+    const ids = new Set([...own, ...own.map(twinOf), ...listOf(element.closest("[data-info]")?.dataset.info)].filter(Boolean));
     for (const [key, text] of Object.entries(element.dataset)) if (key !== "show") listOf(text).forEach((id) => ids.add(id));
     return ids;
   };
@@ -1020,9 +1036,11 @@
     const views = card.closest("[data-module]")?.querySelector(":scope > [data-view]")?.dataset.view.split(/\s+/) ?? [];
     return views.length && !views.includes(view) ? views[0] : view;
   }
-  function cardFor(id, from) {
-    const cards = all(CARDS).filter((card) => !card.closest(".info") && idsOf(card)[0] === id);
-    return cards.find((card) => seenIn(card, from) === viewOf(from)) ?? cards[0] ?? null;
+  // The card a more-info view came from lists the same entities, else it is one that starts with the same.
+  function cardFor(ids, from) {
+    const cards = all(CARDS).filter((card) => !card.closest(".info") && idsOf(card)[0] === ids[0]);
+    const pick = (list) => list.find((card) => seenIn(card, from) === viewOf(from)) ?? list[0];
+    return pick(cards.filter((card) => idsOf(card).join(" ") === ids.join(" "))) ?? pick(cards) ?? null;
   }
   function placeOf(card, name, view) {
     const marked = card.closest("[data-where]")?.dataset.where;
@@ -1066,8 +1084,8 @@
   }
   function specOf(state) {
     const [id] = state.ids;
-    const card = opened?.isConnected && idsOf(opened)[0] === id ? opened : cardFor(id, state.from);
-    unowned = card ? null : id;
+    const card = opened?.isConnected && idsOf(opened)[0] === id ? opened : cardFor(state.ids, state.from);
+    unowned = card ? null : state.ids;
     if (card) return describe(card, state.from);
     return { ids: state.ids, name: String(friendly(id)), where: "", tint: TINT_OF[domainOf(id)] || "media", icon: "", status: null, action: "", params: "" };
   }
@@ -1387,8 +1405,10 @@
 
   // A line chart keeps its scale: the hours it spans, the value at its foot and the values it spans upwards.
   const scales = new WeakMap();
+  // A reading stamped after now, by a server clock ahead of the phone's, is drawn at now.
   function drawLine(chart, points, from, to) {
-    const readings = points.map((point) => ({ at: Math.max(point.at, from), value: number(point.state) })).filter((point) => point.value !== null);
+    const readings = points.map((point) => ({ at: Math.min(Math.max(point.at, from), to), value: number(point.state) }))
+      .filter((point) => point.value !== null);
     const line = chart.querySelector(".line");
     const area = chart.querySelector(".area");
     if (!readings.length) {
@@ -1498,6 +1518,9 @@
     const to = Date.now();
     const from = to - HOURS * 36e5;
     const { points, bars } = pasts.get(chart) ?? {};
+    const [start, middle] = chart.querySelectorAll(":scope > .axis > span");
+    setText(start, clock.format(from));
+    setText(middle, clock.format(to - (HOURS / 2) * 36e5));
     if (points) {
       if (chart.dataset.kind === "line") drawLine(chart, points, from, to);
       if (chart.dataset.kind === "band") drawBand(chart, points, from, to);
@@ -1569,32 +1592,78 @@
   addEventListener("pointercancel", doneReading);
 
   let infoRender = 0;
-  function loadPast(body, token) {
+  // A chart reads the past hours of its entity once it shows and again once that read is half an hour old; changes join
+  // it as they come. On a page a chart is a holder the core fills, an empty element of the class chart whose data-chart
+  // names the entity: a line, or with data-kind="band" the hours it was on, or with "list" its last changes.
+  const AGAIN = 30 * 6e4;
+  const readAt = new WeakMap();
+  const loading = new WeakSet();
+  function fillChart(holder) {
+    const { chart: id, kind, format, attribute = "", word: active, none, states } = holder.dataset;
+    const template = document.createElement("template");
+    template.innerHTML = kind === "band" ? bandChart(id, "", { word: active, none, format, states, attribute })
+      : kind === "list" ? listChart(id, "") : lineChart(id, "", { attribute, format: format || undefined });
+    const made = template.content.firstElementChild;
+    for (const { name, value } of made.attributes) if (name !== "class" && !holder.hasAttribute(name)) holder.setAttribute(name, value);
+    holder.classList.add("chart");
+    holder.replaceChildren(...made.childNodes);
+  }
+  function readPasts(charts) {
     const reads = new Map();
     const want = (chart, id, attribute, key) => {
       if (!reads.has(attribute)) reads.set(attribute, { ids: new Set(), takers: [] });
       reads.get(attribute).ids.add(id);
       reads.get(attribute).takers.push({ chart, id, key });
     };
-    for (const chart of all("[data-chart]", body)) {
+    for (const chart of charts) {
+      readAt.set(chart, Date.now());
+      loading.add(chart);
       want(chart, chart.dataset.chart, chart.dataset.attribute || "", "points");
       if (chart.dataset.bars) want(chart, chart.dataset.bars, chart.dataset.barsAttribute || "", "bars");
     }
     for (const [attribute, { ids, takers }] of reads) {
+      const asked = new Set(takers.map(({ chart }) => chart));
       ha.history([...ids], HOURS, attribute || undefined).then((past) => {
-        if (token !== infoRender) return;
+        asked.forEach((chart) => recovered(pastKey(chart)));
         for (const { chart, id, key } of takers) {
           const points = past[id] || [];
           grow(points, id, attribute);
           pasts.set(chart, { ...pasts.get(chart), [key]: points });
-          drawChart(chart);
+          if (chart.isConnected) drawChart(chart);
         }
       }, () => {
-        if (token !== infoRender) return;
-        for (const { chart, key } of takers) if (key === "points") setText(chart.querySelector(".range"), T.noPast);
+        for (const chart of asked) {
+          failed(pastKey(chart));
+          readAt.delete(chart);
+          if (!pasts.get(chart)?.points) setText(chart.querySelector(".range"), T.noPast);
+        }
+      }).finally(() => {
+        asked.forEach((chart) => loading.delete(chart));
+        schedule();
       });
     }
   }
+  const pastKey = (chart) => `past ${chart.dataset.chart} ${chart.dataset.attribute || ""}`;
+  function charts(only) {
+    const due = [];
+    for (const chart of all("[data-chart]")) {
+      const id = chart.dataset.chart;
+      if (!chart.firstElementChild) {
+        if (!exists(id)) continue;
+        fillChart(chart);
+      }
+      const past = pasts.get(chart);
+      const grown = past && (!only || only.has(id) || only.has(chart.dataset.bars))
+        && [grow(past.points, id, chart.dataset.attribute), grow(past.bars, chart.dataset.bars, chart.dataset.barsAttribute)].some(Boolean);
+      if (!chart.checkVisibility()) continue;
+      const fresh = Date.now() - (readAt.get(chart) ?? -Infinity) < AGAIN;
+      if (!fresh && !loading.has(chart) && !waiting(pastKey(chart))) due.push(chart);
+      else if (past && (grown || !only || only.has(CLOCK))) drawChart(chart);
+    }
+    if (due.length) readPasts(due);
+  }
+  // The readings a chart shows, each { state, at }, once its past is read.
+  const pastOf = (chart) => (pasts.get(chart)?.points ? [...pasts.get(chart).points] : null);
 
   // An attribute's value as the app gives its past.
   const attributeState = (entity, attribute) => {
@@ -1612,16 +1681,6 @@
     points.push({ state: value, at: Math.max(at, last ? last.at + 1 : at) });
     return true;
   }
-  function extendPast(only) {
-    for (const chart of all(".info [data-chart]")) {
-      const past = pasts.get(chart);
-      if (!past || (only && !only.has(chart.dataset.chart) && !only.has(chart.dataset.bars))) continue;
-      const line = grow(past.points, chart.dataset.chart, chart.dataset.attribute);
-      const bars = grow(past.bars, chart.dataset.bars, chart.dataset.barsAttribute);
-      if (line || bars) drawChart(chart);
-    }
-  }
-
   // Dials: a heater's ring, and a light's brightness, white and colour on scales. A finger turns the knob or slides along
   // a scale, minus and plus step, and so do the keyboard's keys; meanwhile the face shows large what will be set. A
   // heater hears of its target as the finger lets go or once the taps pause, a light already while the finger slides.
@@ -2504,7 +2563,6 @@
       : `<p class="hint" data-missing>${esc(T.missing)}</p>`;
     body.querySelector("[data-carry]")?.replaceWith(...spec.status.childNodes);
     all("[data-todo]", body).forEach((holder) => readTodo(holder.dataset.todo));
-    loadPast(body, token);
     sceneLamps(body, token, spec);
     events(body, token);
     render();
@@ -2836,7 +2894,6 @@
       return;
     }
     nowPlaying(only);
-    extendPast(only);
   }
 
   function mediaLines(entity) {
@@ -2990,6 +3047,7 @@
   step(matched, "views");
   step(tileCovers, "views");
   step(refreshInfo, "info");
+  step(charts, "info");
   step(dials, "info");
   step(progress, "last");
   step(levels, "last");
@@ -3005,7 +3063,7 @@
     else mark(CLOCK);
   }, 30000);
   addEventListener("resize", () => {
-    all(".info [data-chart]").forEach(drawChart);
+    all("[data-chart]").filter((chart) => pasts.has(chart) && chart.checkVisibility()).forEach(drawChart);
     all(".info [data-dial]").forEach(repaint);
   });
   const again = () => {
@@ -3049,7 +3107,7 @@
     moment, left, playtime, FORMATS, TIMED, show, esc, svg, attributes, live, block, grid, supports, tile: tileMarkup, levelRow,
     chip, chips, showChosen, TINTS, clamp, colorOf, mix, rgb, SAND, gradient, redraw, step, drawing, CLOCK, cover, APPS, appName, PLAYING,
     SOUNDING, GONE, dragAs, opens, refuse, suppressClick, isOpen, closeSheet, pullable, goBack, leaderOf, twinOf, deviceOf,
-    controlOf, runProgress, playerKey, BUILDERS, bandChart, lineChart, still, offer, offered, ASK,
+    controlOf, runProgress, playerKey, BUILDERS, bandChart, lineChart, pastOf, still, offer, offered, ASK, STAND_INS,
   });
   const queued = Array.isArray(window.maluStyle) ? window.maluStyle : [];
   window.maluStyle = Object.freeze({

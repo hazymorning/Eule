@@ -504,11 +504,15 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
 }
 
 .chart {
-  --pad: 18px;
   --bar-tone: color-mix(in srgb, var(--tint, var(--media)) 30%, transparent);
-  padding: var(--pad) var(--pad) 14px;
+  padding: 18px 18px 14px;
   border-radius: var(--radius);
   background: var(--off);
+}
+
+/* A holder on a page shows once its entity is there to fill it. */
+.chart:not(:has(> *)) {
+  display: none;
 }
 
 .chart .head {
@@ -552,9 +556,8 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
 }
 
 .chart[data-kind="line"] > svg {
-  width: calc(100% + 2 * var(--pad));
   height: 104px;
-  margin: 18px calc(-1 * var(--pad)) 0;
+  margin-top: 18px;
   touch-action: pan-y;
 }
 

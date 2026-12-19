@@ -65,3 +65,17 @@ test("a stylesheet's own rules for a card or a key win over the press the parts 
     await release();
   }
 });
+
+test("a line chart's drawing keeps to the card's padding as its head and hours do", async () => {
+  const board = await dashboard([
+    `<div class="chart heat" id="chart" data-kind="line"><div class="head"><span class="value">22°</span><span class="range">20° to 24°</span></div>
+      <svg viewBox="0 0 300 96" preserveAspectRatio="none"><path class="line" d="M0 40 L300 60"/></svg>
+      <div class="axis"><span>09:30</span><span>21:30</span><span>Now</span></div></div>`,
+  ], { styles: [parts, malu("style-views.css")].join("\n") });
+  const sides = await board.page.evaluate(() => {
+    const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+    const chart = box("#chart");
+    return ["#chart > .head", "#chart > svg", "#chart > .axis"].map((selector) => [box(selector).left - chart.left, chart.right - box(selector).right]);
+  });
+  assert.deepEqual(sides, [[18, 18], [18, 18], [18, 18]]);
+});
