@@ -10,7 +10,7 @@ Malu is a free, open-source Android app that takes a slightly different approach
 <p>
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/screens-dark.webp">
-    <img src="docs/assets/screens-light.webp" alt="Screenshots: home, a room, editing favorites and the settings" width="100%">
+    <img src="docs/assets/screens-light.webp" alt="Screenshots: home, a room, all lights, music, the vacuum and the thermostat" width="100%">
   </picture>
 </p>
 
