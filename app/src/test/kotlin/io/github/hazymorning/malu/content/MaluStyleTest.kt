@@ -238,11 +238,11 @@ class MaluStyleTest {
 
     @Test
     fun theStyleAndItsScriptNameNoEntityOfTheirOwn() {
-        // Only actions and the script's own malu.* storage keys may look like entity IDs.
+        // Only actions, the script's own malu.* storage keys and the Android packages it names apps by may look like entity IDs.
         val text = Part.entries.joinToString("\n") { it.content }
         val named = Regex(""""([a-z_]+)\.([a-z0-9_]+)"""").findAll(text).map { it.groupValues }.toList()
         assertTrue(named.isNotEmpty())
-        val strays = named.filter { (_, domain, name) -> domain != "malu" && name !in actions }.map { it[0] }
+        val strays = named.filter { (_, domain, name) -> domain !in setOf("malu", "com", "de", "tv", "org") && name !in actions }.map { it[0] }
         assertTrue("entities named by the style itself: $strays", strays.isEmpty())
         for (part in Part.entries) {
             when (part.kind) {

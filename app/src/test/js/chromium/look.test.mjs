@@ -79,3 +79,31 @@ test("a line chart's drawing keeps to the card's padding as its head and hours d
   });
   assert.deepEqual(sides, [[18, 18], [18, 18], [18, 18]]);
 });
+
+test("a cover that shows one flat colour, such as a black frame, counts as none and its icon shows; a cover with something in it stays", async () => {
+  const svg = (shapes) => ["image/svg+xml", `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64">${shapes}</svg>`];
+  const player = (id, token) => ({ entity_id: id, state: "playing", attributes: {
+    friendly_name: id, entity_picture: `/api/media_player_proxy/${id}?token=${token}&cache=${id.length}` } });
+  const tile = (id) => `<button class="tile media" data-entity="${id}" data-info><svg class="icon"></svg>`
+    + `<span class="text"><span class="name">${id}</span><span class="status"></span></span></button>`;
+  const board = await dashboard([tile("media_player.tv") + tile("media_player.radio")], {
+    parts: [malu("script-core.js")],
+    states: { "media_player.tv": player("media_player.tv", "a"), "media_player.radio": player("media_player.radio", "a") },
+    files: {
+      "/api/media_player_proxy/media_player.tv": svg(`<rect width="64" height="64" fill="#000"/>`),
+      "/api/media_player_proxy/media_player.radio": svg(`<rect width="64" height="64" fill="#000"/><rect x="40" y="40" width="16" height="16" fill="#e8c070"/>`),
+    },
+  });
+  const shown = (id) => board.page.evaluate((key) => {
+    const card = document.querySelector(`[data-entity="${key}"]`);
+    return [card.querySelector(".thumb img")?.getAttribute("src") ?? null, card.style.getPropertyValue("--cover") !== ""];
+  }, id);
+  await board.page.waitForFunction(() => document.querySelector("[data-entity='media_player.radio'] .thumb img")?.naturalWidth > 0);
+  await board.page.waitForFunction(() => document.querySelector("[data-entity='media_player.tv'] .thumb img")?.hasAttribute("src") === false);
+  assert.deepEqual(await shown("media_player.tv"), [null, false]);
+  assert.deepEqual(await shown("media_player.radio"), ["/api/media_player_proxy/media_player.radio?token=a&cache=18", true]);
+
+  await board.native({ t: "states", changed: { "media_player.tv": player("media_player.tv", "b") } });
+  await board.frames(3);
+  assert.deepEqual(await shown("media_player.tv"), [null, false], "with a new token it is still known for what it showed");
+});

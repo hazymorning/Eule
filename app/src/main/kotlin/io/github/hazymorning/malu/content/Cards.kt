@@ -84,8 +84,9 @@ object Cards {
         status = escape(status),
     )
 
-    fun scenes(scenes: List<Pair<EntityState, String>>): String =
-        scenes.joinToString("\n", "<div class=\"scenes\" data-scenes>\n", "\n</div>") { (scene, name) ->
+    /** A row of scenes; with [view], it shows only there. */
+    fun scenes(scenes: List<Pair<EntityState, String>>, view: String? = null): String =
+        scenes.joinToString("\n", "<div class=\"scenes\" data-scenes${view?.let { attr("data-in", it) }.orEmpty()}>\n", "\n</div>") { (scene, name) ->
             "  <button class=\"scene\"${attr("data-entity", scene.entityId)} data-action=\"scene.turn_on\">" +
                 "<span class=\"dot\"${attr("data-tone", tone(scene.entityId).toString())}></span><span class=\"label\">${escape(name)}</span></button>"
         }

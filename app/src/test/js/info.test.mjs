@@ -565,6 +565,45 @@ test("a chart on a page is a holder the core fills; it reads its past while it s
   assert.deepEqual(page.errors(), []);
 });
 
+test("a band says when it was on in its hours: the last three times, the one that runs since it began, then what it is since", async (t) => {
+  const hour = 36e5;
+  const seconds = (at) => at / 1000;
+  const clock = new Intl.DateTimeFormat("en", { hour: "2-digit", minute: "2-digit" });
+  const date = new Intl.DateTimeFormat("en", { weekday: "short", day: "numeric", month: "short" });
+  const today = (at) => new Date(at).toDateString() === new Date(NOW).toDateString();
+  const stamp = (at) => (today(at) ? clock.format(at) : today(at + 24 * hour) ? `yesterday ${clock.format(at)}` : `${date.format(at)}, ${clock.format(at)}`);
+  const from = (start, end) => `from ${clock.format(start)} to ${clock.format(end)}${today(start) ? "" : " yesterday"}`;
+  const at = (ago) => new Date(NOW - ago).toISOString();
+  const page = await board(t,
+    [`<div id="pump" class="chart" data-chart="switch.pump" data-kind="band"></div>
+      <div id="robot" class="chart" data-chart="vacuum.robot" data-kind="band" data-word="out" data-none="Never out" data-states="cleaning returning"></div>
+      <div id="gate" class="chart" data-chart="switch.gate" data-kind="band"></div>`],
+    { states: {
+      "switch.pump": { ...entity("switch.pump", "on"), last_changed: at(2 * hour) },
+      "vacuum.robot": { ...entity("vacuum.robot", "docked"), last_changed: at(140 * 6e4) },
+      "switch.gate": { ...entity("switch.gate", "off"), last_changed: at(40 * hour) },
+    } },
+  );
+  const read = page.sent.find((message) => message.t === "read" && message.what === "history");
+  native(page, { t: "result", id: read.id, ok: true, response: {
+    "switch.pump": [{ s: "off", lu: seconds(NOW - 24 * hour) }, { s: "on", lu: seconds(NOW - 6 * hour) }, { s: "off", lu: seconds(NOW - 5 * hour) },
+      { s: "on", lu: seconds(NOW - 2 * hour) }],
+    "vacuum.robot": [{ s: "docked", lu: seconds(NOW - 24 * hour) }, { s: "cleaning", lu: seconds(NOW - 3 * hour) },
+      { s: "returning", lu: seconds(NOW - 150 * 6e4) }, { s: "docked", lu: seconds(NOW - 140 * 6e4) }],
+    "switch.gate": [{ s: "off", lu: seconds(NOW - 24 * hour) }],
+  } });
+  await page.tick(20);
+  const words = (id) => page.$(`#${id} .changes`).textContent;
+  assert.equal(words("pump"), `On ${from(NOW - 6 * hour, NOW - 5 * hour)} and again since ${stamp(NOW - 2 * hour)}.`);
+  assert.equal(words("robot"), `Out ${from(NOW - 3 * hour, NOW - 140 * 6e4)}.`, "cleaning and returning meet, so they are one time out");
+  assert.equal(words("gate"), `Off since ${stamp(NOW - 40 * hour)}.`, "never on in its hours, it says since when it is as it is");
+
+  page.push({ changed: { "vacuum.robot": { ...entity("vacuum.robot", "error"), last_changed: at(0) } } });
+  await page.tick(20);
+  assert.equal(words("robot"), `Out ${from(NOW - 3 * hour, NOW - 140 * 6e4)}. Error since ${stamp(NOW)}.`, "what came after its last time out");
+  assert.deepEqual(page.errors(), []);
+});
+
 test("a speaker's more-info view steers its twin while the twin plays its queue, and keeps the device's volume and sources", async (t) => {
   const position = { media_duration: 200, media_position: 50, media_position_updated_at: new Date(NOW).toISOString() };
   const page = await board(t,

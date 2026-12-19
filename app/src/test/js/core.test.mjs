@@ -872,6 +872,20 @@ test("a picture a part names among STAND_INS, such as a logo sent where a title 
   assert.equal(art(), "/api/media_player_proxy/media_player.hall?token=a&cache=5f1d0c2a9be47e31", "a cover of its own shows");
 });
 
+test("an app a player reports by its package goes by its name: a known one as it calls itself, a part of Google TV by what it is", async (t) => {
+  const box = (app) => entity("media_player.box", "playing", { friendly_name: "Box", app_name: app });
+  const page = await board(t, [`<p id="box" data-show="media_player.box media"></p>`], { states: { "media_player.box": box("com.netflix.ninja") } });
+  const said = async (app) => {
+    page.push({ changed: { "media_player.box": box(app) } });
+    await page.tick(20);
+    return page.$("#box").textContent;
+  };
+  assert.equal(page.$("#box").textContent, "Playing · Netflix");
+  assert.equal(await said("com.google.android.apps.tv.launcherx"), "Playing · Home screen");
+  assert.equal(await said("com.google.android.gms:persistent"), "Playing · Google services", "a process after a colon counts as its app");
+  assert.equal(await said("de.example.fancyplayer"), "Playing · Fancyplayer", "any other by the last word of its package that says something");
+});
+
 test("a group's leader reports group_role master, and a speaker's twin is what plays while it plays from its queue", async (t) => {
   const expose = "(window.maluStyle ??= []).push((style) => { window.core = style; });";
   const speaker = (id, state, more = {}) => entity(id, state, { friendly_name: id, ...more });

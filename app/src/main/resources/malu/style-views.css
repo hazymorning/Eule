@@ -837,6 +837,16 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   height: 64px;
 }
 
+/* A thermostat's minus and plus are larger; the pair keeps its width, so that it stays clear of the ring. */
+.dial.heat .dial-keys {
+  gap: calc(2 * var(--edge) - 16px);
+}
+
+.dial.heat .dial-keys .round {
+  width: 56px;
+  height: 56px;
+}
+
 .dial-keys .round.main:not([data-does="start"]) > .start,
 .dial-keys .round.main:not([data-does="pause"]) > .pause,
 .dial-keys .round.main:not([data-does="dock"]) > .dock {

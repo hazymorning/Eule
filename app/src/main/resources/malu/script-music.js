@@ -3,7 +3,8 @@
   const {
     html, all, editing, friendly, listOf, setText, pictureSource, setPicture, LANG, word, number, percent, esc, svg,
     attributes, tile, levelRow, live, show, refuse, redraw, step, cover, appName, dragAs, opens, closeSheet, pullable,
-    goBack, leaderOf, deviceOf, controlOf, runProgress, supports, still, offer, playerKey, CLOCK, SOUNDING, GONE, exists,
+    goBack, leaderOf, deviceOf, controlOf, runProgress, supports, still, offer, playerKey, CLOCK, SOUNDING, GONE, exists, listed,
+    mean, samples,
   } = style;
 
   const T = {
@@ -32,7 +33,6 @@
       leads: "Leads the group", along: "Plays along", with: (names) => `With ${names}`,
     },
   }[LANG];
-  const listed = new Intl.ListFormat(LANG, { type: "conjunction" });
 
   const REPEATS = ["off", "all", "one"];
   // How long a tap that groups speakers waits for them to report it.
@@ -166,7 +166,6 @@
   }
 
   let tint = null;
-  let sampler = null;
   function tintFrom(image) {
     if (!image && !tint) return;
     if (!tint) {
@@ -174,10 +173,8 @@
       tint.setAttribute("aria-hidden", "true");
       document.body.prepend(tint);
     }
-    if (!image) return tint.style.removeProperty("--cover-tone");
-    sampler ??= Object.assign(document.createElement("canvas"), { width: 8, height: 8 }).getContext("2d", { willReadFrequently: true });
-    sampler.drawImage(image, 0, 0, 8, 8);
-    const data = sampler.getImageData(0, 0, 8, 8).data;
+    const data = image && samples(image);
+    if (!data) return tint.style.removeProperty("--cover-tone");
     const sum = [0, 0, 0];
     for (let i = 0; i < data.length; i += 4) for (let c = 0; c < 3; c += 1) sum[c] += data[i + c];
     tint.style.setProperty("--cover-tone", `rgb(${sum.map((part) => Math.round(part / 64)).join(" ")})`);
@@ -353,7 +350,7 @@
     if (holder.classList.contains("sliding") || holder.style.getPropertyValue("--drag")) return;
     const together = now.group.length > 1;
     const levels = ids.map((id) => number(ha.attr(id, "volume_level")) ?? 0);
-    const average = levels.length ? levels.reduce((sum, each) => sum + each, 0) / levels.length : 0;
+    const average = mean(levels) || 0;
     set(holder, "data-entity", together ? null : now.id);
     set(holder, "data-drag", together ? "group" : "volume");
     holder.classList.toggle("on", together && now.group.some((id) => ha.state(id) === "playing"));
@@ -370,7 +367,7 @@
     set: (share, holder, last) => {
       if (!leveling) {
         const levels = volumesOf(nowOf(picked())).map((id) => [id, number(ha.attr(id, "volume_level")) ?? 0]);
-        leveling = { levels, average: levels.reduce((sum, [, each]) => sum + each, 0) / (levels.length || 1) };
+        leveling = { levels, average: mean(levels.map(([, each]) => each)) || 0 };
       }
       for (const [id, before] of leveling.levels) {
         const scaled = leveling.average > 0 ? (before * share) / leveling.average : share;

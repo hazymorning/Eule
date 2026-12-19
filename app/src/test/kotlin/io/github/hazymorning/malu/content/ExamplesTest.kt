@@ -340,6 +340,19 @@ class ExamplesTest {
     }
 
     @Test
+    fun theViewOfAllLightsShowsTheLampsWhileTheScenesStayInTheirRooms() {
+        val blocks = Examples.create(english, catalog, registry, "Our Home")
+        val living = module(blocks, "Living Room · Lights")
+        assertTrue(living.startsWith("<section data-view=\"living_room lights\""))
+        assertTrue(living.contains("<h3 data-in=\"living_room\">Scenes</h3>\n  <div class=\"scenes\" data-scenes data-in=\"living_room\">"))
+        // Without its lamps a room's scenes are a part of its own view only.
+        val dark = home.filterNot { it.entityId in setOf("light.bedroom_ceiling", "light.bedside_lamp", "light.bedroom_desk") }
+        val bedroom = module(Examples.create(english, Catalog(dark.sortedBy { it.entityId }), registry, "Our Home"), "Bedroom · Scenes")
+        assertTrue(bedroom.startsWith("<section data-view=\"bedroom\" data-where=\"Bedroom\">\n  <div class=\"section-head\"><h2>Scenes</h2></div>\n  <div class=\"scenes\" data-scenes>"))
+        checkViews(blocks)
+    }
+
+    @Test
     fun lampsThatTheirGroupsHideStillTellWhereAGroupOfThemStands() {
         // Home Assistant's light groups can hide their members, here the lamps of each room's group.
         fun light(id: String, name: String, vararg members: String) =

@@ -82,7 +82,7 @@ object Examples {
         } + elsewhere.media.map { it to it.friendlyName }
         val players = speakers.map { it.first }
 
-        val hasLights = wholeHome.isNotEmpty() || rooms.any { it.contents.lights.isNotEmpty() || it.contents.scenes.isNotEmpty() }
+        val hasLights = wholeHome.isNotEmpty() || lights.isNotEmpty()
         val hasMedia = players.isNotEmpty()
         val hasMore = weather.isNotEmpty() || people.isNotEmpty() || calendars.isNotEmpty() || todos.isNotEmpty() || !elsewhere.empty
         val grouping = players.count { it.groups() } >= 2
@@ -253,7 +253,7 @@ object Examples {
     private fun room(room: Room, words: Words): List<Module> {
         val status = room.status()
         val head = Module("${room.name} · ${words.header}", head(room.view, if (status.isEmpty()) "" else "<p>${status.joinToString(" · ")}</p>", room.name))
-        return listOf(head) + room.contents.parts(words, head = true).map { part ->
+        return listOf(head) + room.contents.parts(words, room.view).map { part ->
             val views = listOfNotNull(room.view, LIGHTS.takeIf { part.inLights })
             val heading = if (part.inLights) titles(LIGHTS to room.name, room.view to part.title) else escape(part.title)
             Module("${room.name} · ${part.title}", section(views, heading, part.body, room.name))
@@ -283,7 +283,7 @@ object Examples {
             part(words.calendar, words.calendar, listOf(Cards.grid(plan.calendars.map { Cards.tile(it, it.friendlyName, wide = true) })))
         }
         for (list in plan.todos) part(list.friendlyName, list.friendlyName, listOf(Cards.todo(list)), where = words.todoList)
-        for (rest in plan.elsewhere.parts(words, head = false)) part("${words.more} · ${rest.title}", rest.title, rest.body)
+        for (rest in plan.elsewhere.parts(words, view = null)) part("${words.more} · ${rest.title}", rest.title, rest.body)
         return modules
     }
 
@@ -381,7 +381,7 @@ object Examples {
         )
     }
 
-    /** A part of a room's view or of the view with more; a room's [inLights] parts also show among all lights. */
+    /** A part of a room's view or of the view with more; a room's [inLights] part, its lamps, also shows among all lights. */
     private class Part(val title: String, val body: List<String>, val inLights: Boolean = false)
 
     /** What a room, or the rest of the home, shows: at most [most] of each kind, named without the place's own name. */
@@ -439,12 +439,13 @@ object Examples {
 
         fun favorites() = lights + media + climates + airs + devices
 
-        fun parts(words: Words, head: Boolean): List<Part> = listOfNotNull(
+        /** The parts of a room's [view], or of the rest of the home without one. */
+        fun parts(words: Words, view: String?): List<Part> = listOfNotNull(
             Part(words.media, listOf(mediaGrid(words))).takeIf { media.isNotEmpty() },
-            Part(if (lights.isEmpty()) words.scenes else words.lights, lightParts(words), inLights = true)
+            Part(if (lights.isEmpty()) words.scenes else words.lights, lightParts(words, view), inLights = lights.isNotEmpty())
                 .takeIf { lights.isNotEmpty() || scenes.isNotEmpty() },
             Part(words.devices, listOf(grid(devices))).takeIf { devices.isNotEmpty() },
-            climate(head).takeIf { it.isNotEmpty() }?.let { Part(words.climate, listOf(grid(it))) },
+            climate(head = view != null).takeIf { it.isNotEmpty() }?.let { Part(words.climate, listOf(grid(it))) },
             Part(words.cameras, cameras.map { Cards.camera(it, name(it)) }).takeIf { cameras.isNotEmpty() },
         )
 
@@ -462,12 +463,13 @@ object Examples {
             )
         }
 
-        private fun lightParts(words: Words): List<String> {
-            val row = if (scenes.isEmpty()) null else Cards.scenes(scenes.map { it to name(it) })
+        /** Among all lights a room shows its lamps; its scenes stay in its own view. */
+        private fun lightParts(words: Words, view: String?): List<String> {
+            val only = view?.let { attr("data-in", it) }.orEmpty()
             return when {
-                lights.isEmpty() -> listOfNotNull(row)
-                row == null -> listOf(grid(lights))
-                else -> listOf(grid(lights), "<h3>${escape(words.scenes)}</h3>", row)
+                scenes.isEmpty() -> listOf(grid(lights))
+                lights.isEmpty() -> listOf(Cards.scenes(scenes.map { it to name(it) }))
+                else -> listOf(grid(lights), "<h3$only>${escape(words.scenes)}</h3>", Cards.scenes(scenes.map { it to name(it) }, view))
             }
         }
 

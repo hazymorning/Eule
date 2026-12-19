@@ -2,8 +2,8 @@
 (window.maluStyle ??= []).push((style) => {
   const {
     CLOCK, SAND, T, TINTS, WEATHER, all, clamp, clock, colorOf, degrees, domainOf, drawing, esc, exists, failed, friendly,
-    gradient, html, listOf, mix, moment, number, offer, onServer, percent, readJSON, recovered, setPicture, setText, step, svg,
-    today, valid, waiting, word,
+    gradient, html, listOf, mean, mix, moment, number, offer, onServer, percent, readJSON, recovered, setPicture, setText, step,
+    svg, today, valid, waiting, word,
   } = style;
 
   // A scene's state is when it last ran; the one started last today shows as on.
@@ -47,7 +47,6 @@
   // Values are compared as they show, to a tenth of a degree and a whole percent, so that the same display always
   // makes the same sentence.
   const tenth = (value) => Math.round(value * 10) / 10 + 0;
-  const average = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : NaN);
   // Readings outside 5 to 40 °C, such as from a fridge, do not count.
   function indoor(heading) {
     const readings = listOf(heading.dataset.temperature).filter(exists)
@@ -55,14 +54,14 @@
       .filter(({ value }) => value !== null)
       .filter(({ value, unit }) => celsius(value, unit) >= 5 && celsius(value, unit) <= 40);
     if (!readings.length) return null;
-    const mean = average(readings.map(({ value, unit }) => celsius(value, unit)));
+    const average = mean(readings.map(({ value, unit }) => celsius(value, unit)));
     const fahrenheit = /F$/i.test(String(readings[0].unit ?? ""));
-    const shown = tenth(fahrenheit ? mean * 1.8 + 32 : mean);
+    const shown = tenth(fahrenheit ? average * 1.8 + 32 : average);
     return { shown, celsius: fahrenheit ? (shown - 32) / 1.8 : shown };
   }
   function circumstances(heading) {
     const states = (key) => listOf(heading.dataset[key]).filter(exists).map((id) => ha.state(id));
-    const humidity = average(listOf(heading.dataset.humidity).filter(exists).map((id) => number(ha.state(id))).filter((value) => value !== null));
+    const humidity = mean(listOf(heading.dataset.humidity).filter(exists).map((id) => number(ha.state(id))).filter((value) => value !== null));
     const cleaning = listOf(heading.dataset.vacuums).find((id) => exists(id) && ha.state(id) === "cleaning");
     const people = states("people");
     // Outside is the temperature of a weather entity, or a sensor's own.

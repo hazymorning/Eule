@@ -72,26 +72,43 @@
     }
   };
   // Covers load only from Home Assistant, never from an address a player names itself. A picture one of STAND_INS matches,
-  // such as a logo an integration sends where a title has no cover, counts as none.
+  // such as a logo an integration sends where a title has no cover, counts as none, and so does one that has shown in a
+  // single flat colour, such as the black frame a TV sends for an app; its icon shows in its place.
   const STAND_INS = [];
+  const flats = new Set();
+  const untokened = (picture) => String(picture).replace(/([?&])token=[^&#]*&?/, "$1");
   const cover = (a) => [a.entity_picture_local, a.entity_picture]
-    .find((picture) => onServer(picture) && !STAND_INS.some((stand) => stand.test(picture)));
-
-  // Android reports an app by its package, such as de.exaring.waipu: APPS names it, keyed in lower case, and a process
-  // after a colon counts as the app. Else the last word of the package that says something names it.
-  const APPS = {};
-  const VAGUE = new Set(["com", "de", "org", "net", "io", "tv", "app", "apps", "android", "androidtv", "mobile", "client",
-    "player", "ott", "service", "services", "google", "beta", "release", "prod", "main"]);
-  const PACKAGE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i;
-  function appName(reported) {
-    const text = String(reported ?? "").trim();
-    const key = text.toLowerCase();
-    const app = key.split(":")[0];
-    const named = (Object.hasOwn(APPS, key) && APPS[key]) || (Object.hasOwn(APPS, app) && APPS[app]);
-    if (named || !PACKAGE.test(app)) return named || text;
-    const last = app.split(".").reverse().find((part) => !VAGUE.has(part) && /[a-z]/.test(part));
-    return last ? last.charAt(0).toUpperCase() + last.slice(1) : text;
-  }
+    .find((picture) => onServer(picture) && !flats.has(untokened(picture)) && !STAND_INS.some((stand) => stand.test(picture)));
+  // A picture drawn eight by eight, or null where the page may not read it.
+  let sampler = null;
+  const samples = (image) => {
+    sampler ??= Object.assign(document.createElement("canvas"), { width: 8, height: 8 }).getContext("2d", { willReadFrequently: true });
+    try {
+      sampler.clearRect(0, 0, 8, 8);
+      sampler.drawImage(image, 0, 0, 8, 8);
+      return sampler.getImageData(0, 0, 8, 8).data;
+    } catch {
+      return null;
+    }
+  };
+  const flat = (data) => [0, 1, 2, 3].every((channel) => {
+    let low = 255;
+    let high = 0;
+    for (let i = channel; i < data.length; i += 4) {
+      low = Math.min(low, data[i]);
+      high = Math.max(high, data[i]);
+    }
+    return high - low <= 4;
+  });
+  document.addEventListener("load", (event) => {
+    const image = event.target;
+    if (!(image instanceof HTMLImageElement) || !image.closest(".cover, .thumb, .art")) return;
+    const data = samples(image);
+    if (!data || !flat(data)) return;
+    flats.add(untokened(image.getAttribute("src")));
+    image.removeAttribute("src");
+    redraw();
+  }, true);
 
   document.addEventListener("error", (event) => {
     const image = event.target;
@@ -170,6 +187,11 @@
         illuminance: "Helligkeit", pressure: "Luftdruck", carbon_dioxide: "CO₂", pm25: "Feinstaub", voltage: "Spannung",
         current: "Stromstärke", moisture: "Feuchte", speed: "Geschwindigkeit",
       },
+      apps: {
+        home: "Startbildschirm", screensaver: "Bildschirmschoner", settings: "Einstellungen", setup: "Einrichtung",
+        installer: "App-Installation", permissions: "Berechtigungen", keyboard: "Tastatur", speech: "Sprachausgabe",
+        remote: "Fernbedienung", notifications: "Benachrichtigungen", calendar: "Kalender", services: "Google-Dienste", system: "System",
+      },
       openWord: "offen", alwaysClosed: "Die ganze Zeit geschlossen", detectedWord: "erkannt", neverDetected: "Nichts erkannt",
       onWord: "an", alwaysOff: "Die ganze Zeit aus",
       clean: "Saugen", pause: "Pause", dock: "Zur Station", outWord: "unterwegs", neverOut: "Nicht unterwegs gewesen",
@@ -187,6 +209,8 @@
       lastHours: (n) => `Letzte ${n} Std.`, noHistory: "Noch kein Verlauf", steady: (value) => `Gleichbleibend ${value}`,
       range: (low, high) => `${low} bis ${high}`, joined: (first, second) => `${first} ${second}`,
       changedSince: (word, stamp) => `${word} seit ${stamp}`,
+      spanFrom: (day, start, end) => `${day ? `${day} ` : ""}von ${start} bis ${end}`, spanUntil: (end) => `bis ${end}`,
+      spanSince: (start, again) => `${again ? "wieder " : ""}seit ${start}`,
       unchanged: "In den letzten 24 Stunden unverändert", noPast: "Verlauf nicht verfügbar",
       rainChance: "Regenwahrscheinlichkeit", openItems: (n) => `${n} offen`, allDone: "Alles erledigt",
       moreItems: (n) => (n === 1 ? "1 weiterer" : `${n} weitere`),
@@ -256,6 +280,11 @@
         illuminance: "Illuminance", pressure: "Pressure", carbon_dioxide: "CO₂", pm25: "Particulates", voltage: "Voltage",
         current: "Current", moisture: "Moisture", speed: "Speed",
       },
+      apps: {
+        home: "Home screen", screensaver: "Screensaver", settings: "Settings", setup: "Setup", installer: "App installer",
+        permissions: "Permissions", keyboard: "Keyboard", speech: "Text-to-speech", remote: "Remote", notifications: "Notifications",
+        calendar: "Calendar", services: "Google services", system: "System",
+      },
       openWord: "open", alwaysClosed: "Closed all the time", detectedWord: "detected", neverDetected: "Nothing detected",
       onWord: "on", alwaysOff: "Off all the time",
       clean: "Clean", pause: "Pause", dock: "Dock", outWord: "out", neverOut: "Never out",
@@ -273,6 +302,8 @@
       lastHours: (n) => `Last ${n} h`, noHistory: "No history yet", steady: (value) => `Steady at ${value}`,
       range: (low, high) => `${low} to ${high}`, joined: (first, second) => `${first} ${second}`,
       changedSince: (word, stamp) => `${word} since ${stamp}`,
+      spanFrom: (day, start, end) => `from ${start} to ${end}${day ? ` ${day}` : ""}`, spanUntil: (end) => `until ${end}`,
+      spanSince: (start, again) => `${again ? "again " : ""}since ${start}`,
       unchanged: "Unchanged in the last 24 hours", noPast: "History not available",
       rainChance: "Chance of rain", openItems: (n) => `${n} open`, allDone: "All done", moreItems: (n) => `${n} more`,
       addItem: "Add item", finished: "Completed", removeItem: "Delete",
@@ -286,6 +317,60 @@
   const day = new Intl.DateTimeFormat(LOCALE, { weekday: "short" });
   const date = new Intl.DateTimeFormat(LOCALE, { weekday: "short", day: "numeric", month: "short" });
   const clock = new Intl.DateTimeFormat(LOCALE, { hour: "2-digit", minute: "2-digit" });
+  const listed = new Intl.ListFormat(LOCALE, { type: "conjunction" });
+  const capital = (text) => String(text).charAt(0).toUpperCase() + String(text).slice(1);
+  const mean = (values) => (values.length ? values.reduce((sum, value) => sum + value, 0) / values.length : NaN);
+
+  // Android reports an app by its package, such as com.netflix.ninja: APPS names it, keyed in lower case, and a process
+  // after a colon counts as the app. Else the last word of the package that says something names it.
+  const APPS = {
+    "de.exaring.waipu": "Waipu TV", "de.swr.avp.ard.tv": "ARD Mediathek", "com.zdf.android.mediathek": "ZDF Mediathek",
+    "tv.arte.plus7": "ARTE", "de.rtli.tvnow": "RTL+", "de.prosiebensat1digital.seventv": "Joyn", "tv.pluto.android": "Pluto TV",
+    "com.netflix.ninja": "Netflix", "com.netflix.mediaclient": "Netflix", "com.netflix.tokenmanager": "Netflix",
+    "com.amazon.amazonvideo.livingroom": "Prime Video", "com.amazon.avod.thirdpartyclient": "Prime Video",
+    "com.disney.disneyplus": "Disney+", "de.sky.online": "WOW", "de.sky.bw": "Sky Go", "com.cbs.ca": "Paramount+",
+    "com.cbs.ott": "Paramount+", "com.wbd.stream": "Max", "com.apple.atve.androidtv.appletv": "Apple TV", "com.dazn": "DAZN",
+    "com.crunchyroll.crunchyroid": "Crunchyroll", "com.google.android.videos": "Google TV",
+    "com.google.android.youtube": "YouTube", "com.google.android.youtube.tv": "YouTube",
+    "com.google.android.youtube.tv.recommendations": "YouTube", "com.google.android.youtube.tvkids": "YouTube Kids",
+    "com.google.android.youtube.tvmusic": "YouTube Music", "com.liskovsoft.smarttubetv": "YouTube",
+    "com.liskovsoft.smarttubetv.beta": "YouTube", "com.spotify.music": "Spotify", "com.apple.android.music": "Apple Music",
+    "com.amazon.mp3": "Amazon Music", "com.plexapp.android": "Plex", "tv.emby.embyatv": "Emby", "org.videolan.vlc": "VLC",
+    "com.stremio.one": "Stremio", "com.valvesoftware.steamlink": "Steam Link", "com.limelight": "Moonlight",
+    "com.google.android.apps.mediashell": "Google Cast", "com.android.vending": "Play Store",
+    "com.google.android.katniss": "Google Assistant", "com.dolby.android.audio.service": "Dolby Audio",
+  };
+  // Google TV's own parts and services go by what they are.
+  for (const [part, packages] of Object.entries({
+    home: ["google tv launcher", "com.google.android.apps.tv.launcherx", "com.google.android.tvlauncher", "com.google.android.leanbacklauncher"],
+    screensaver: ["com.google.android.apps.tv.dreamx"],
+    settings: ["com.android.tv.settings"],
+    setup: ["com.google.android.tungsten.setupwraith", "com.google.android.partnersetup"],
+    installer: ["com.google.android.packageinstaller"],
+    permissions: ["com.google.android.permissioncontroller"],
+    keyboard: ["com.google.android.inputmethod.latin"],
+    speech: ["com.google.android.tts"],
+    remote: ["com.google.android.tv.remote.service", "com.google.android.tv.remotecontrol.logging", "com.google.android.tv.dfuservice"],
+    notifications: ["de.cyberdream.androidtv.notifications.google"],
+    calendar: ["com.google.android.syncadapters.calendar", "com.android.providers.calendar"],
+    services: ["com.google.android.gms", "com.google.process.gapps", "com.google.process.gservices", "com.google.android.adservices.api",
+      "com.google.android.configupdater", "com.google.android.rkpdapp"],
+    system: ["com.android.systemui", "com.android.providers.tv", "com.google.android.audioproxy", "com.google.android.ext.services",
+      "com.google.android.devicelockcontroller", "com.google.android.providers.media.module", "com.google.android.tv.axel",
+      "com.mediatek.nfxservice", "android.process.media", "android.process.acore"],
+  })) packages.forEach((name) => { APPS[name] = T.apps[part]; });
+  const VAGUE = new Set(["com", "de", "org", "net", "io", "tv", "app", "apps", "android", "androidtv", "mobile", "client",
+    "player", "ott", "service", "services", "google", "beta", "release", "prod", "main"]);
+  const PACKAGE = /^[a-z][a-z0-9_]*(\.[a-z0-9_]+)+$/i;
+  function appName(reported) {
+    const text = String(reported ?? "").trim();
+    const key = text.toLowerCase();
+    const app = key.split(":")[0];
+    const named = (Object.hasOwn(APPS, key) && APPS[key]) || (Object.hasOwn(APPS, app) && APPS[app]);
+    if (named || !PACKAGE.test(app)) return named || text;
+    const last = app.split(".").reverse().find((part) => !VAGUE.has(part) && /[a-z]/.test(part));
+    return last ? capital(last) : text;
+  }
 
   const WEATHER = {
     sunny: "sun", "clear-night": "moon", partlycloudy: "partly", cloudy: "cloud", rainy: "rain", pouring: "rain",
@@ -300,7 +385,7 @@
   const temp = (value) => (number(value) === null ? "–" : `${decimal.format(value)}°`);
   const percent = (value) => (number(value) === null ? "–" : `${whole.format(value)} %`);
   const word = (value) => T.words[value] ?? T.words[String(value).toLowerCase()] ?? value ?? "–";
-  const named = (value) => T.presets[value] ?? T.words[value] ?? (value ? String(value).charAt(0).toUpperCase() + String(value).slice(1) : "–");
+  const named = (value) => T.presets[value] ?? T.words[value] ?? (value ? capital(value) : "–");
   const degrees = (value) => temp(value).replace("-", "−");
   const moment = (value) => {
     const text = String(value ?? "");
@@ -448,7 +533,7 @@
   // Entities joined by commas show as one number: their mean, or with low or high after the format their lowest or
   // highest. One without a number does not count; with none, the first shows its state.
   const COMBINE = {
-    mean: (values) => values.reduce((sum, value) => sum + value, 0) / values.length,
+    mean,
     low: (values) => Math.min(...values),
     high: (values) => Math.max(...values),
   };
@@ -1466,6 +1551,38 @@
     chart.querySelector(".band svg").innerHTML = spans.map(([start, end]) => `<rect x="${x(start).toFixed(1)}" width="${Math.max(x(end) - x(start), 4).toFixed(1)}" height="14"/>`).join("");
     const total = spent(spans);
     setText(chart.querySelector(".value"), total ? T.joined(lasting(total), chart.dataset.word) : chart.dataset.none);
+    if (chart.querySelector(".changes")) setText(chart.querySelector(".changes"), spansSaid(chart, spans, points, from, to));
+  }
+
+  // A band in words: its last three spans, one that runs on since it began, and then what the entity is since, where
+  // that came after the last span. Spans that meet are one.
+  const dayWord = (at) => {
+    const text = new Date(at).toDateString();
+    return text === new Date().toDateString() ? "" : text === new Date(Date.now() - 864e5).toDateString() ? T.yesterday : null;
+  };
+  function spansSaid(chart, spans, points, from, to) {
+    if (!points.length) return T.noHistory;
+    const joined = [];
+    for (const [start, end] of spans) {
+      if (joined.length && start <= joined[joined.length - 1][1]) joined[joined.length - 1][1] = end;
+      else joined.push([start, end]);
+    }
+    const { state, at } = points[points.length - 1];
+    const entity = ha.entity(chart.dataset.chart);
+    const since = Math.min(at, (!chart.dataset.attribute && Date.parse(entity?.last_changed)) || Infinity);
+    const said = joined.slice(-3).map(([start, end], i) => {
+      if (end >= to) return T.spanSince(stamp(Math.min(start, since)), i > 0);
+      if (start <= from) return T.spanUntil(stamp(end));
+      const day = dayWord(start);
+      return day !== null && day === dayWord(end) ? T.spanFrom(day, clock.format(start), clock.format(end))
+        : T.spanFrom("", stamp(start), stamp(end));
+    });
+    const sentences = said.length ? [`${capital(chart.dataset.word)} ${listed.format(said)}.`] : [];
+    const ended = joined.length ? joined[joined.length - 1][1] : -Infinity;
+    if (ended < to && since > ended + 6e4) {
+      sentences.push(`${T.changedSince(spoken(chart.dataset.format || "state", state, entity?.attributes), stamp(since))}.`);
+    }
+    return sentences.join(" ");
   }
 
   // The drawing stretches to the chart, so the corners of a bar are scaled back.
@@ -1524,7 +1641,7 @@
     if (points) {
       if (chart.dataset.kind === "line") drawLine(chart, points, from, to);
       if (chart.dataset.kind === "band") drawBand(chart, points, from, to);
-      if (chart.querySelector(".changes")) drawChanges(chart, points.filter((point) => point.at >= from || point === points[points.length - 1]));
+      if (chart.dataset.kind === "list") drawChanges(chart, points.filter((point) => point.at >= from || point === points[points.length - 1]));
     }
     if (bars) drawBars(chart, bars, from, to);
   }
@@ -1557,8 +1674,7 @@
     line.firstElementChild.style.top = `${((1 - height) * box.height).toFixed(1)}px`;
     const format = FORMATS[chart.dataset.format] || FORMATS.unit;
     setText(chart.querySelector(".at-value"), String(format(ha.entity(chart.dataset.chart) || { attributes: {} }, value)));
-    const said = stamp(at);
-    setText(chart.querySelector(".at-time"), said.charAt(0).toUpperCase() + said.slice(1));
+    setText(chart.querySelector(".at-time"), capital(stamp(at)));
   }
   const startReading = () => {
     if (!reading || reading.live) return;
@@ -3107,7 +3223,8 @@
     moment, left, playtime, FORMATS, TIMED, show, esc, svg, attributes, live, block, grid, supports, tile: tileMarkup, levelRow,
     chip, chips, showChosen, TINTS, clamp, colorOf, mix, rgb, SAND, gradient, redraw, step, drawing, CLOCK, cover, APPS, appName, PLAYING,
     SOUNDING, GONE, dragAs, opens, refuse, suppressClick, isOpen, closeSheet, pullable, goBack, leaderOf, twinOf, deviceOf,
-    controlOf, runProgress, playerKey, BUILDERS, bandChart, lineChart, pastOf, still, offer, offered, ASK, STAND_INS,
+    controlOf, runProgress, playerKey, BUILDERS, bandChart, lineChart, pastOf, still, offer, offered, ASK, STAND_INS, listed, mean,
+    samples,
   });
   const queued = Array.isArray(window.maluStyle) ? window.maluStyle : [];
   window.maluStyle = Object.freeze({
