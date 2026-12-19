@@ -188,6 +188,7 @@ fun DashboardScreen(
 
             override fun onReady() {
                 page.popups = false
+                page.scrolled = false
             }
 
             override fun onDrawn() {
@@ -215,6 +216,10 @@ fun DashboardScreen(
 
             override fun onView(away: Boolean) {
                 page.away = away
+            }
+
+            override fun onScrolled(scrolled: Boolean) {
+                page.scrolled = scrolled
             }
 
             override fun onDrag(phase: String, bin: Boolean) {
@@ -351,7 +356,7 @@ fun DashboardScreen(
     val typing by remember(keyboard, density) { derivedStateOf { keyboard.getBottom(density) > 0 } }
     val showHint = loginRequired || certificateChanged || showOffline
     val atStart = host != null && page.drawn && !hidden && !empty && !covered && !editing && !page.popups && !page.away &&
-        !showHint && !typing && toaster.state.currentSnackbarData == null && !opening()
+        !page.scrolled && !showHint && !typing && toaster.state.currentSnackbarData == null && !opening()
     if (host != null) KeepStartPicture(graph.startPicture, host, page.key, atStart)
 
     Box(Modifier.fillMaxSize()) {
@@ -502,6 +507,8 @@ private class PageState {
     var popups by mutableStateOf(false)
     /** The page shows another view than its first, which back returns from. */
     var away by mutableStateOf(false)
+    /** A part of the page in sight, such as a row, is scrolled from where a new load shows it. */
+    var scrolled by mutableStateOf(false)
     var ownSettings by mutableStateOf<Boolean?>(null)
     /** The key of the page last given to the host. */
     var key by mutableStateOf<String?>(null)

@@ -1554,6 +1554,7 @@
     const due = modules.filter((module) => pending(module) && shows(module, name));
     due.forEach(place);
     announce(due);
+    reportScrolled();
     if (previous !== undefined) dispatchEvent(new CustomEvent("malu-view", { detail: { view: name, previous } }));
   }
 
@@ -1564,6 +1565,29 @@
     if (editing || lessMotion.matches) showView();
     else document.startViewTransition(showView);
   });
+
+  // The app keeps the first view as the picture for its next start only while it looks as a new load shows it, so the
+  // page tells whether a part in sight, such as a row, is scrolled from its start. A hidden part keeps its place for when
+  // it shows again. The page's own scroll the app reads itself.
+  const scrolledParts = new Set();
+  let partsScrolled = false;
+
+  function reportScrolled() {
+    let scrolled = false;
+    for (const part of scrolledParts) {
+      if (part.scrollLeft !== 0 || part.scrollTop !== 0) scrolled = true;
+      else if (!part.isConnected || part.checkVisibility()) scrolledParts.delete(part);
+    }
+    if (scrolled === partsScrolled) return;
+    partsScrolled = scrolled;
+    send({ t: "scrolled", on: scrolled });
+  }
+
+  document.addEventListener("scroll", (event) => {
+    if (!(event.target instanceof Element)) return;
+    scrolledParts.add(event.target);
+    reportScrolled();
+  }, { capture: true, passive: true });
 
   const observer = new MutationObserver((records) => {
     for (const record of records) {

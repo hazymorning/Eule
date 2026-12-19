@@ -83,6 +83,8 @@ class PageHost private constructor(private val view: PageView, private val graph
         fun onModule(id: String, leads: List<String>) {}
         fun onPopups(open: Boolean) {}
         fun onView(away: Boolean) {}
+        /** Whether a part of the page in sight is scrolled from where a new load shows it. */
+        fun onScrolled(scrolled: Boolean) {}
         fun onDrag(phase: String, bin: Boolean) {}
         fun onOrder(ids: List<String>) {}
         fun onRemove(id: String) {}
@@ -330,6 +332,7 @@ class PageHost private constructor(private val view: PageView, private val graph
             "popups" -> listener.onPopups(message.flag("open"))
             "look" -> listener.onLook(readLook(message), message.flag("dark"))
             "view" -> listener.onView(message.flag("away"))
+            "scrolled" -> listener.onScrolled(message.flag("on"))
             "drag" -> {
                 val phase = message.text("phase").orEmpty()
                 dragOverBin(phase, message.flag("bin"), editing, input.recent())?.let { bin -> listener.onDrag(phase, bin) }
