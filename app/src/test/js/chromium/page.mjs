@@ -19,20 +19,22 @@ after(() => browser?.close());
 export const insetsCss = ({ top = 0, bottom = 0 }) =>
   `:root{--malu-inset-top:${top}px;--malu-inset-right:0px;--malu-inset-bottom:${bottom}px;--malu-inset-left:0px}`;
 
-// The page as the app builds it, with an app that notes what the page tells it, and a script of the page's own that
-// runs first. Nothing leaves the machine.
+// The page as the app builds it, with the scripts of its parts deferred after the runtime, an app that notes what the
+// page tells it, and a script of the page's own that runs first. Nothing leaves the machine.
 export async function dashboard(
   modules,
-  { states = {}, styles = "", files = {}, insets = {}, hash = "", touch = true, reducedMotion = "no-preference", script = () => {} } = {},
+  { states = {}, styles = "", parts = [], files = {}, insets = {}, hash = "", touch = true, reducedMotion = "no-preference", script = () => {} } = {},
 ) {
   browser ??= await chromium.launch(engine);
   const context = await browser.newContext({ viewport: { width: 400, height: 800 }, hasTouch: touch, isMobile: touch, reducedMotion });
   const page = await context.newPage();
   const boot = JSON.stringify({ states, missing: [], modules, preview: false }).replaceAll("<", "\\u003c");
+  const scripts = Object.fromEntries(parts.map((part, index) => [`/_malu/script/${index}.js`, ["text/javascript", part]]));
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="malu-load" content="1">` +
     `<meta name="viewport" content="width=device-width, initial-scale=1"><style id="malu-insets">${insetsCss(insets)}</style>` +
     `<link rel="stylesheet" href="/_malu/base.css"><style>${styles}</style>` +
     `<script id="malu-boot" type="application/json">${boot}</script><script src="/_malu/runtime.js"></script>` +
+    Object.keys(scripts).map((path) => `<script defer src="${path}"></script>`).join("") +
     `</head><body><main class="board" data-malu-root>` +
     modules.map((_, index) => `<section class="module" id="module-m${index}" data-module="Module ${index}"></section>`).join("") +
     `</main></body></html>`;
@@ -50,7 +52,7 @@ export async function dashboard(
     const url = new URL(route.request().url());
     if (url.origin !== ORIGIN) return route.abort();
     if (url.pathname === "/") return route.fulfill({ contentType: "text/html", body: html });
-    const [type, body, delay = 0] = assets[url.pathname] ?? files[url.pathname] ?? [];
+    const [type, body, delay = 0] = assets[url.pathname] ?? scripts[url.pathname] ?? files[url.pathname] ?? [];
     if (body === undefined) return route.fulfill({ status: 404, body: "" });
     return wait(delay).then(() => route.fulfill({ contentType: type, body }));
   });

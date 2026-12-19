@@ -187,7 +187,7 @@
       unchanged: "In den letzten 24 Stunden unverändert", noPast: "Verlauf nicht verfügbar",
       rainChance: "Regenwahrscheinlichkeit", openItems: (n) => `${n} offen`, allDone: "Alles erledigt",
       moreItems: (n) => (n === 1 ? "1 weiterer" : `${n} weitere`),
-      addItem: "Hinzufügen", finished: "Erledigt",
+      addItem: "Hinzufügen", finished: "Erledigt", removeItem: "Löschen",
     },
     en: {
       words: {
@@ -272,7 +272,7 @@
       changedSince: (word, stamp) => `${word} since ${stamp}`,
       unchanged: "Unchanged in the last 24 hours", noPast: "History not available",
       rainChance: "Chance of rain", openItems: (n) => `${n} open`, allDone: "All done", moreItems: (n) => `${n} more`,
-      addItem: "Add item", finished: "Completed",
+      addItem: "Add item", finished: "Completed", removeItem: "Delete",
     },
   };
   const T = TEXTS[LANG];
@@ -830,7 +830,7 @@
 
   addEventListener("click", (event) => {
     const key = event.target.closest?.("[data-oscillate]");
-    if (!key || editing()) return;
+    if (!key || editing() || event.defaultPrevented) return;
     const id = key.dataset.oscillate;
     ha.haptic();
     ha.call("fan.oscillate", { oscillating: !ha.attr(id, "oscillating") }, { entity_id: id }).catch(() => refuse(key));
@@ -880,7 +880,7 @@
       pause: 1, volume: 4, mute: 8, previous: 16, next: 32, turnOn: 128, turnOff: 256, source: 2048, play: 16384,
       shuffle: 32768, repeat: 262144, group: 524288,
     },
-    todo: { create: 1, update: 4 },
+    todo: { create: 1, delete: 2, update: 4 },
     vacuum: { pause: 4, home: 16, fanSpeed: 32, start: 8192 },
     weather: { daily: 1 },
   };
@@ -1136,32 +1136,41 @@
     if (!openers.some((act) => act(card))) openInfo(card);
   });
 
-  // A tile asks first on the start page and among the favorites, elsewhere only to start something; in a sheet it acts.
+  // A tile asks first on the start page and among the favorites, elsewhere only to start something; in a more-info view
+  // or a sheet it acts. With ASK.everywhere on, a tile that switches or starts something asks wherever it stands; one
+  // that switches through a script on the page has aria-pressed in place of data-action. Yes taps the tile again.
   const STARTS = /^(?:script\.(?!turn_off$)\w+|scene\.(?:turn_on|apply)|(?:input_)?button\.press|automation\.trigger|vacuum\.(?:start|clean_spot)|lawn_mower\.start_mowing)$/;
-  const asksFirst = (tile, action) => !tile.closest(".info, .sheet, [popover]")
-    && (STARTS.test(action) || html.classList.contains("at-start") || Boolean(tile.closest("[data-favorites]")));
+  const ASK = { everywhere: false };
+  const asksFirst = (tile, action) => (ASK.everywhere && answerOf(tile) !== "run")
+    || (!tile.closest(".info, .sheet, [popover]")
+      && (STARTS.test(action) || html.classList.contains("at-start") || Boolean(tile.closest("[data-favorites]"))));
   let asking = null;
+  let answered = null;
   document.addEventListener("click", (event) => {
-    const tile = event.target instanceof Element ? event.target.closest("[data-action]") : null;
-    if (!tile?.classList.contains("tile") || editing()) return;
+    const tile = event.target instanceof Element ? event.target.closest("[data-action], .tile[aria-pressed]") : null;
+    if (!tile?.matches(".tile:not([aria-disabled='true'])") || tile === answered || editing()) return;
     if (!asksFirst(tile, (tile.getAttribute("data-action") || "").trim())) return;
     event.preventDefault();
     ask(tile);
   }, true);
 
-  const ANSWERS = { "lock.lock": "lock", "lock.unlock": "unlock", "lock.open": "open", "cover.open_cover": "open", "cover.close_cover": "close" };
+  // The word for what a tap on a tile does: "run" where it sends a command or sets a value, any other where it switches
+  // something or starts it.
+  const ANSWERS = { "lock.lock": "lock", "lock.unlock": "unlock", "lock.open": "open", "cover.open_cover": "open", "cover.close_cover": "close",
+    "vacuum.return_to_base": "dock" };
   function answerOf(tile) {
     const action = (tile.getAttribute("data-action") || "").trim();
+    if (!action) return tile.getAttribute("aria-pressed") === "true" ? "turnOff" : "turnOn";
     const id = tile.getAttribute("data-entity") || "";
     const [domain, service] = action.split(".");
     const active = exists(id) && ha.active(ha.state(id));
-    if (ANSWERS[action]) return T[ANSWERS[action]];
-    if (domain === "cover" && service === "toggle") return active ? T.close : T.open;
-    if (domain === "scene") return T.turnOn;
-    if (service === "turn_off") return T.turnOff;
-    if (service === "turn_on" && domain !== "script") return T.turnOn;
-    if (service === "toggle" || (domain === "script" && exists(id) && domainOf(id) !== "script")) return active ? T.turnOff : T.turnOn;
-    return STARTS.test(action) ? T.start : T.run;
+    if (ANSWERS[action]) return ANSWERS[action];
+    if (domain === "cover" && service === "toggle") return active ? "close" : "open";
+    if (domain === "scene") return "turnOn";
+    if (service === "turn_off") return "turnOff";
+    if (service === "turn_on" && domain !== "script") return "turnOn";
+    if (service === "toggle" || (domain === "script" && exists(id) && domainOf(id) !== "script")) return active ? "turnOff" : "turnOn";
+    return STARTS.test(action) ? "start" : "run";
   }
 
   const isOpen = (element) => element.matches(":popover-open");
@@ -1187,7 +1196,10 @@
       const tile = asking;
       asking = null;
       closeSheet(sheet);
-      if (answer.dataset.answer === "yes" && tile.isConnected) ha.act(tile);
+      if (answer.dataset.answer !== "yes" || !tile.isConnected) return;
+      answered = tile;
+      tile.click();
+      answered = null;
     });
     sheet.addEventListener("toggle", (event) => {
       if (event.newState === "closed") asking = null;
@@ -1199,7 +1211,12 @@
     const sheet = askSheet();
     asking = tile;
     tell(sheet, tile);
-    if (!isOpen(sheet)) sheet.showPopover();
+    if (!isOpen(sheet)) {
+      // Inside a popover the question nests in it, as one auto popover closes the others outside it.
+      const host = tile.closest("[popover]") ?? document.body;
+      if (sheet.parentElement !== host) host.append(sheet);
+      sheet.showPopover();
+    }
     sheet.focus({ preventScroll: true });
     suppressClick(sheet);
   }
@@ -1216,12 +1233,14 @@
     setText(sheet.querySelector(".status"), tile.querySelector(".status")?.textContent.trim() || "");
     const yes = sheet.querySelector(".yes");
     yes.classList.toggle("on", on);
-    setText(yes, answerOf(tile));
+    // A tile whose action does not tell what it does names it in data-yes.
+    setText(yes, tile.dataset.yes || T[answerOf(tile)]);
   }
 
-  // A surface follows a finger that pulls it down and closes once let go far enough or quickly. Sliders and fields keep
-  // their touches, a finger at a side edge means back, and a surface scrolled away from its top scrolls first.
-  // element takes the touches, moved follows the finger, scroller is what scrolls, and ready says whether a pull may start.
+  // A surface follows a finger that pulls it down and closes once let go far enough or quickly. Sliders, fields and a
+  // popover nested in the surface keep their touches, a finger at a side edge means back, and a surface scrolled away from
+  // its top scrolls first. element takes the touches, moved follows the finger, scroller is what scrolls, and ready says
+  // whether a pull may start.
   const PULL = { start: 8, far: 0.22, quick: 0.55, flick: 24 };
   const PULL_KEEPS = "[role='slider'], [data-drag], input, textarea, select";
   function pullable(element, { moved = element, scroller = moved, ready = () => true, close }) {
@@ -1233,7 +1252,8 @@
     element.addEventListener("touchstart", (event) => {
       pull = null;
       const touch = event.touches[0];
-      if (event.touches.length !== 1 || editing() || scroller.scrollTop > 0 || event.target.closest?.(PULL_KEEPS) || atEdge(touch) || !ready()) return;
+      if (event.touches.length !== 1 || editing() || scroller.scrollTop > 0 || event.target.closest?.(PULL_KEEPS)
+        || event.target.closest?.("[popover]") !== element.closest("[popover]") || atEdge(touch) || !ready()) return;
       pull = { x: touch.clientX, y: touch.clientY, shift: 0, claimed: false, last: touch.clientY, at: event.timeStamp, speed: 0 };
     }, { passive: true });
     element.addEventListener("touchmove", (event) => {
@@ -2525,14 +2545,18 @@
     }, () => {});
   }
 
-  // A tapped item shows its new state at least SHOWN long, and until a read after the change has come back.
+  // A change to an item shows at once and holds until a read that began after its call came back; a tick holds at least
+  // SHOWN long, so that it shows where it was tapped before its row moves. A change Home Assistant refuses goes at once
+  // and its row shakes.
   const todos = new Map();
   const SHOWN = 1000;
   const todoOf = (id) => {
-    if (!todos.has(id)) todos.set(id, { items: null, state: undefined, reads: 0, seen: 0, reading: false, again: false, broken: false, pending: new Map() });
+    if (!todos.has(id)) todos.set(id, { items: null, state: undefined, reads: 0, seen: 0, reading: false, again: false, broken: false, pending: new Set() });
     return todos.get(id);
   };
   const keyOf = (item) => String(item.uid ?? item.summary ?? "");
+  let editor = null;
+  const fillLists = (id) => all(`[data-todo="${CSS.escape(id)}"]`).forEach(fillTodo);
   function todoLists() {
     for (const holder of all("[data-todo]")) {
       const id = holder.dataset.todo;
@@ -2572,8 +2596,28 @@
   }
   function settleTodo(id) {
     const list = todoOf(id);
-    for (const [key, change] of list.pending) if (change.shown && list.seen > change.turn) list.pending.delete(key);
-    all(`[data-todo="${CSS.escape(id)}"]`).forEach(fillTodo);
+    for (const change of list.pending) if (change.shown && list.seen > change.turn) list.pending.delete(change);
+    fillLists(id);
+  }
+  // to is how the item shows meanwhile: a status and the part of the list it stays in, a summary, or gone.
+  function changeItem(id, key, to, action, data = {}, hold = 0) {
+    const list = todoOf(id);
+    const change = { key, to, turn: Infinity, shown: !hold };
+    list.pending.add(change);
+    if (hold) {
+      setTimeout(() => {
+        change.shown = true;
+        settleTodo(id);
+      }, hold);
+    }
+    fillLists(id);
+    ha.call(`todo.${action}`, { item: key, ...data }, { entity_id: id }).then(() => {
+      change.turn = list.reads;
+    }, () => {
+      list.pending.delete(change);
+      fillLists(id);
+      all(`[data-todo="${CSS.escape(id)}"] [data-key="${CSS.escape(key)}"]`).filter((row) => !leaving.has(row)).forEach(refuse);
+    }).finally(() => readTodo(id));
   }
   const markups = new WeakMap();
   const leaving = new WeakSet();
@@ -2589,7 +2633,7 @@
     const calm = markups.has(element) && !lessMotion.matches;
     markups.set(element, markup);
     const name = (child) => (child.dataset.key === undefined ? child.tagName + child.className : `#${child.dataset.key}`);
-    const old = new Map([...element.children].filter((child) => !leaving.has(child)).map((child) => [name(child), child]));
+    const old = new Map([...element.children].map((child) => [name(child), child]));
     const template = document.createElement("template");
     template.innerHTML = markup;
     const fresh = [];
@@ -2598,7 +2642,8 @@
       const same = old.get(kind);
       old.delete(kind);
       markups.set(child, child.outerHTML);
-      if (same && markups.get(same) === markups.get(child)) return same;
+      // A child that comes back while it folds away takes the place of its fold.
+      if (same && !leaving.has(same) && markups.get(same) === markups.get(child)) return same;
       if (same) same.replaceWith(child);
       else fresh.push(child);
       return child;
@@ -2615,7 +2660,8 @@
     let at = element.firstElementChild;
     for (const child of children) {
       while (at && leaving.has(at)) at = at.nextElementSibling;
-      if (child === at) at = at.nextElementSibling;
+      // The others move around a child that holds the focus, as moving it would take the focus and the keyboard away.
+      if (child === at || child.contains(document.activeElement)) at = child.nextElementSibling;
       else element.insertBefore(child, at);
     }
     if (calm) fresh.forEach((child) => fold(child, true));
@@ -2632,49 +2678,99 @@
     add.hidden = !supports(id, "create");
     add.lastElementChild.setAttribute("aria-label", `${friendly(id)}, ${T.addItem}`);
     if (!list.items) return;
-    const part = (item) => list.pending.get(keyOf(item))?.from ?? item.status;
-    const open = list.items.filter((item) => part(item) !== "completed");
-    const finished = list.items.filter((item) => part(item) === "completed");
+    let edited = editor?.holder === holder ? editor : null;
+    // An item stays in its part of the list, and among the rows that show, while its text is edited.
+    const items = list.items.map((item) => {
+      const key = keyOf(item);
+      const shown = { ...item, key, part: item.status };
+      for (const change of list.pending) if (change.key === key) Object.assign(shown, change.to);
+      if (key === edited?.key) shown.part = edited.part;
+      return shown;
+    }).filter((item) => !item.gone);
+    if (edited && !items.some((item) => item.key === edited.key)) edited = editor = null;
+    const open = items.filter((item) => item.part !== "completed");
+    const finished = items.filter((item) => item.part === "completed");
     const most = Number(holder.dataset.most) || Infinity;
-    const locked = supports(id, "update") ? "" : " disabled";
-    const row = (item) => `<div class="todo-item" data-key="${esc(keyOf(item))}"><button class="check" role="checkbox" aria-checked="false"`
-      + ` aria-label="${esc(item.summary)}"${locked}>${svg("check")}</button><span class="name">${esc(item.summary)}</span></div>`;
-    put(holder.querySelector(".todo-open"), open.slice(0, most).map(row).join("")
-      + (open.length > most ? `<button class="todo-more" data-entity="${esc(id)}" data-info data-name="${esc(friendly(id))}">${esc(T.moreItems(open.length - most))}</button>` : "")
+    const updates = supports(id, "update");
+    const check = (text, off) => `<button class="check" role="checkbox" aria-checked="false" aria-label="${esc(text)}"${off ? " disabled" : ""}>${svg("check")}</button>`;
+    const row = (item) => (item.key === edited?.key
+      ? `<div class="todo-item editing" data-key="${esc(item.key)}">${check(edited.text)}<input class="name" type="text" value="${esc(edited.text)}"`
+        + ` aria-label="${esc(edited.text)}" enterkeyhint="done" autocomplete="off"${updates ? "" : " readonly"}>`
+        + `${supports(id, "delete") ? `<button class="round" aria-label="${esc(T.removeItem)}">${svg("trash")}</button>` : ""}</div>`
+      : `<div class="todo-item" data-key="${esc(item.key)}">${check(item.summary, !updates)}<span class="name">${esc(item.summary)}</span></div>`);
+    const listed = open.filter((item, index) => index < most || item.key === edited?.key);
+    put(holder.querySelector(".todo-open"), listed.map(row).join("")
+      + (open.length > listed.length ? `<button class="todo-more" data-entity="${esc(id)}" data-info data-name="${esc(friendly(id))}">${esc(T.moreItems(open.length - listed.length))}</button>` : "")
       + (open.length ? "" : `<p class="hint">${esc(T.allDone)}</p>`));
     const done = holder.querySelector(".todo-done");
     if (done) put(done, finished.length ? `<h3>${esc(T.finished)}</h3>${finished.map(row).join("")}` : "");
-    for (const item of all("[data-key]", holder).filter((each) => !leaving.has(each))) {
-      const checked = (list.pending.get(item.dataset.key)?.status ?? (item.closest(".todo-done") ? "completed" : "needs_action")) === "completed";
-      item.classList.toggle("done", checked);
-      item.querySelector(".check").setAttribute("aria-checked", String(checked));
+    const statuses = new Map(items.map((item) => [item.key, item.status]));
+    for (const element of all("[data-key]", holder).filter((each) => !leaving.has(each))) {
+      const checked = statuses.get(element.dataset.key) === "completed";
+      element.classList.toggle("done", checked);
+      element.querySelector(".check").setAttribute("aria-checked", String(checked));
     }
   }
+
+  // An item is finished or opened again with its check and edited with a tap elsewhere on it. Enter or leaving the field,
+  // also with its view, keeps a changed text; Escape does not.
+  const editable = (id) => supports(id, "update") || supports(id, "delete");
+  const fieldOf = ({ holder, key }) => holder.querySelector(`.todo-item.editing[data-key="${CSS.escape(key)}"] input`);
+  const editedRow = (node) => {
+    const row = editor && node?.closest?.(".todo-item.editing");
+    return row?.isConnected && !leaving.has(row) ? row : null;
+  };
+  function edit(row) {
+    if (editor) stopEditing(true);
+    const holder = row.closest("[data-todo]");
+    editor = { holder, key: row.dataset.key, text: row.querySelector(".name").textContent, part: row.closest(".todo-done") ? "completed" : "needs_action" };
+    fillTodo(holder);
+    const field = fieldOf(editor);
+    field.focus();
+    field.setSelectionRange(field.value.length, field.value.length);
+  }
+  function stopEditing(keep) {
+    const { holder, key, text } = editor;
+    const typed = fieldOf(editor)?.value.trim();
+    editor = null;
+    if (keep && typed && typed !== text) changeItem(holder.dataset.todo, key, { summary: typed }, "update_item", { rename: typed });
+    else fillTodo(holder);
+  }
   document.addEventListener("click", (event) => {
-    const item = event.target.closest?.(".todo-item");
-    const holder = item?.closest("[data-todo]");
-    const check = item?.querySelector(".check");
-    // An open item is finished with its check; a finished one opens again with a tap anywhere on it.
-    if (!holder || editing() || check.disabled || leaving.has(item) || !(event.target.closest(".check") || item.closest(".todo-done"))) return;
+    const row = event.target.closest?.(".todo-item");
+    const holder = row?.closest("[data-todo]");
+    if (!holder || editing() || leaving.has(row)) return;
     const id = holder.dataset.todo;
-    const list = todoOf(id);
-    const change = {
-      status: check.getAttribute("aria-checked") === "true" ? "needs_action" : "completed",
-      from: item.closest(".todo-done") ? "completed" : "needs_action",
-      turn: Infinity,
-      shown: false,
-    };
-    list.pending.set(item.dataset.key, change);
-    setTimeout(() => {
-      change.shown = true;
-      settleTodo(id);
-    }, SHOWN);
+    if (row.classList.contains("editing")) {
+      if (!event.target.closest(".round")) return;
+      editor = null;
+      ha.haptic();
+      changeItem(id, row.dataset.key, { gone: true }, "remove_item");
+      return;
+    }
+    if (!event.target.closest(".check")) {
+      if (editable(id)) edit(row);
+      return;
+    }
+    const check = row.querySelector(".check");
+    if (check.disabled) return;
+    const status = check.getAttribute("aria-checked") === "true" ? "needs_action" : "completed";
     ha.haptic();
-    all(`[data-todo="${CSS.escape(id)}"]`).forEach(fillTodo);
-    ha.call("todo.update_item", { item: item.dataset.key, status: change.status }, { entity_id: id }).catch(() => {}).finally(() => {
-      change.turn = list.reads;
-      readTodo(id);
-    });
+    changeItem(id, row.dataset.key, { status, part: row.closest(".todo-done") ? "completed" : "needs_action" }, "update_item", { status }, SHOWN);
+  });
+  document.addEventListener("focusout", (event) => {
+    const row = editedRow(event.target);
+    if (row && !row.contains(event.relatedTarget)) stopEditing(true);
+  });
+  document.addEventListener("keydown", (event) => {
+    if (!editedRow(event.target) || event.isComposing) return;
+    if (event.key === "Escape" || (event.key === "Enter" && event.target.matches("input"))) {
+      event.preventDefault();
+      stopEditing(event.key === "Enter");
+    }
+  });
+  addEventListener("malu-view", () => {
+    if (editor) stopEditing(true);
   });
   document.addEventListener("keydown", (event) => {
     const field = event.target.closest?.(".todo-add input");
@@ -2953,7 +3049,7 @@
     moment, left, playtime, FORMATS, TIMED, show, esc, svg, attributes, live, block, grid, supports, tile: tileMarkup, levelRow,
     chip, chips, showChosen, TINTS, clamp, colorOf, mix, rgb, SAND, gradient, redraw, step, drawing, CLOCK, cover, APPS, appName, PLAYING,
     SOUNDING, GONE, dragAs, opens, refuse, suppressClick, isOpen, closeSheet, pullable, goBack, leaderOf, twinOf, deviceOf,
-    controlOf, runProgress, playerKey, BUILDERS, bandChart, lineChart, still, offer, offered,
+    controlOf, runProgress, playerKey, BUILDERS, bandChart, lineChart, still, offer, offered, ASK,
   });
   const queued = Array.isArray(window.maluStyle) ? window.maluStyle : [];
   window.maluStyle = Object.freeze({

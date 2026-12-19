@@ -85,7 +85,7 @@ input, textarea, [contenteditable]:not([contenteditable="false"]) {
 }
 
 .tile, .scene, .chip, .room, .round, .people, .section-head button, .menu-bar a, .menu-bar button, .search .clear,
-.todo .check, .todo-done .todo-item, .todo-more, .ask .answer, .step-key, :where([data-press], [data-press] button) {
+.todo .check, .todo-more, .ask .answer, .step-key, :where([data-press], [data-press] button) {
   transition: background-color .2s, box-shadow .2s, color .2s, opacity .2s var(--pending-delay, 0s),
     scale var(--press-speed, .16s) cubic-bezier(.2, 0, 0, 1), filter var(--press-speed, .16s) ease-out;
 }
@@ -97,10 +97,10 @@ input, textarea, [contenteditable]:not([contenteditable="false"]) {
 /* A card gives way to a press unless a key on it takes the press or a finger drags across it. data-press gives any
    card this press; the hook weighs no more than a class, so that a stylesheet's own rules for that card win. */
 .tile:is(button, a, [data-info], [data-drag], :has(> .press)):active:not(.sliding, :has(.keys button:active)),
-button.scene:active, button.chip:active, .room:active, .todo-done .todo-item:active:not(:has(.check:active)),
-.round:active, .people:active, .section-head button:active, .tile .keys button:active, .menu-bar a:active,
-.menu-bar button:active, .search .clear:active, .todo .check:active, .todo-more:active, .ask .answer:active,
-.step-key:active, :where([data-press]:not(:has(button:active)), [data-press] button):active {
+button.scene:active, button.chip:active, .room:active, .round:active, .people:active, .section-head button:active,
+.tile .keys button:active, .menu-bar a:active, .menu-bar button:active, .search .clear:active, .todo .check:active,
+.todo-more:active, .ask .answer:active, .step-key:active,
+:where([data-press]:not(:has(button:active)), [data-press] button):active {
   --press-speed: .1s;
   scale: var(--press-scale);
   filter: var(--press-filter);
@@ -680,22 +680,25 @@ h3 {
   box-shadow: var(--shadow-on);
 }
 
-.search input {
+.search input, .todo-item input {
   flex: 1;
   min-width: 0;
-  height: 100%;
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
   color: var(--ink);
-  font: inherit;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
+  font-family: inherit;
   outline: none;
   -webkit-appearance: none;
   appearance: none;
+}
+
+.search input {
+  height: 100%;
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 500;
 }
 
 .search input::placeholder {
@@ -743,6 +746,12 @@ h3 {
 
 .sheet .keys .icon {
   color: var(--ink-muted);
+}
+
+/* A question nested in a popover lies over it with its scrim. A tap on the popover then lands on the popover itself,
+   which closes the question and reaches nothing in it, as the shield takes such a tap on the page. */
+[popover]:has(> .ask:popover-open) > :not(.ask) {
+  pointer-events: none;
 }
 
 .ask .what {

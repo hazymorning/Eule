@@ -332,6 +332,138 @@ test("a tile asks first on the start page and among the favorites before anythin
   assert.deepEqual(page.errors(), []);
 });
 
+test("with ASK.everywhere on, a tile that switches through a script on the page asks too, data-yes names the yes key, and yes taps the tile again", async (t) => {
+  const tile = (id, more) => `<button class="tile life" id="${id}"${more}><span class="text"><span class="name">${id}</span><span class="status"></span></span></button>`;
+  const page = await board(t, [`<a href="#hall" data-view-link="hall">Hall</a><div data-view="hall"><div class="grid">
+      ${tile("swing", ' data-oscillate="fan.hall" aria-pressed="false"')}
+      ${tile("home", ` data-entity="vacuum.robot" data-action="script.turn_on" data-params='{"entity_id": "script.robot"}' data-yes="Send home"`)}
+      ${tile("dock", ' data-entity="vacuum.robot" data-action="vacuum.return_to_base"')}
+      ${tile("party", ' aria-pressed="true" aria-disabled="true"')}
+    </div></div>`], {
+    states: {
+      "fan.hall": entity("fan.hall", "on", { friendly_name: "Hall", oscillating: false }),
+      "vacuum.robot": entity("vacuum.robot", "cleaning", { friendly_name: "Robot" }),
+      "script.robot": entity("script.robot", "off"),
+    },
+  });
+  page.window.eval("(window.maluStyle ??= []).push(({ ASK }) => { ASK.everywhere = true; });");
+  page.window.location.hash = "#hall";
+  await page.tick(20);
+  const actions = () => page.calls().map((call) => call.action);
+  const ask = () => page.$("#malu-ask");
+  const asked = async (id) => {
+    page.$(`#${id}`).click();
+    await page.tick(20);
+    return ask()?.matches(":popover-open") ? ask().querySelector(".yes").textContent : "";
+  };
+  const answer = async (key) => {
+    await page.tick(420);
+    ask().querySelector(`[data-answer="${key}"]`).click();
+    await page.tick(20);
+  };
+
+  assert.equal(await asked("swing"), "Turn on", "a tile that switches without data-action asks, as its pressed state says");
+  await answer("no");
+  assert.deepEqual(actions(), [], "its script waits for the answer");
+  await asked("swing");
+  await answer("yes");
+  assert.deepEqual(actions(), ["fan.oscillate"], "yes taps the tile again, and its script acts");
+  assert.equal(await asked("home"), "Send home", "a tile names its yes key where its action does not tell");
+  await answer("yes");
+  assert.equal(await asked("dock"), "Dock", "a robot sent to its dock asks too");
+  await answer("yes");
+  assert.deepEqual(actions().slice(1), ["script.turn_on", "vacuum.return_to_base"]);
+  assert.equal(await asked("party"), "", "a tile that waits asks nothing");
+  assert.deepEqual(page.errors(), []);
+});
+
+test("with ASK.everywhere on, a tile that switches or starts something asks in a view, a more-info view and a sheet, which stays open; a command acts", async (t) => {
+  const tile = (id, entity, action, more = "") => `<button class="tile life" id="${id}"${entity ? ` data-entity="${entity}"` : ""} data-action="${action}"${more}>
+    <span class="text"><span class="name">${id}</span><span class="status"></span></span></button>`;
+  const page = await board(t, [INFO, `<a href="#hall" data-view-link="hall">Hall</a>
+    <div data-view="hall"><div class="grid">
+      ${tile("motion", "input_boolean.motion", "input_boolean.toggle")}
+      ${tile("night", "automation.night", "automation.toggle")}
+      ${tile("left", "", "remote.send_command", ` data-params='{"entity_id": "remote.tv", "command": "DPAD_LEFT"}'`)}
+      ${tile("louder", "media_player.tv", "media_player.volume_up")}
+      ${tile("calm", "input_select.mode", "input_select.select_option", ` data-params='{"option": "Calm"}'`)}
+      ${tile("warm", "climate.hall", "climate.set_temperature", ` data-params='{"temperature": 21}'`)}
+    </div>
+    <button id="open" popovertarget="more">More</button>
+    <div class="sheet" id="more" popover><div class="grid">
+      ${tile("inner", "input_boolean.motion", "input_boolean.toggle")}
+      ${tile("inner-left", "", "remote.send_command", ` data-params='{"entity_id": "remote.tv", "command": "DPAD_LEFT"}'`)}
+    </div></div></div>`], {
+    states: {
+      "input_boolean.motion": entity("input_boolean.motion", "on", { friendly_name: "Motion" }),
+      "automation.night": entity("automation.night", "off", { friendly_name: "Night" }),
+      "remote.tv": entity("remote.tv", "on"),
+      "media_player.tv": entity("media_player.tv", "on"),
+      "input_select.mode": entity("input_select.mode", "Bright", { options: ["Bright", "Calm"] }),
+      "climate.hall": entity("climate.hall", "heat", { temperature: 20 }),
+    },
+  });
+  const actions = () => page.calls().map((call) => call.action);
+  const asks = () => Boolean(page.$("#malu-ask")?.matches(":popover-open"));
+  const tap = async (id) => {
+    page.$(`#${id}`).click();
+    await page.tick(20);
+    return asks();
+  };
+  const yes = async () => {
+    await page.tick(420);
+    page.$("#malu-ask .yes").click();
+    await page.tick(20);
+  };
+  page.window.location.hash = "#hall";
+  await page.tick(20);
+  for (const id of ["motion", "night", "left"]) assert.equal(await tap(id), false, `${id} acts at once while the setting is off`);
+  page.$("#open").click();
+  assert.equal(await tap("inner"), false, "also in a sheet");
+  page.$("#more").hidePopover();
+  assert.deepEqual(actions(), ["input_boolean.toggle", "automation.toggle", "remote.send_command", "input_boolean.toggle"]);
+
+  page.window.eval("(window.maluStyle ??= []).push(({ ASK }) => { ASK.everywhere = true; });");
+  await page.tick(20);
+  assert.equal(await tap("motion"), true, "a switch in a view asks");
+  await yes();
+  assert.equal(await tap("night"), true);
+  await yes();
+  assert.deepEqual(actions().slice(4), ["input_boolean.toggle", "automation.toggle"], "and acts once the answer is yes");
+  for (const id of ["left", "louder", "calm", "warm"]) assert.equal(await tap(id), false, `${id} sends a command or sets a value and acts`);
+  assert.deepEqual(actions().slice(6), ["remote.send_command", "media_player.volume_up", "input_select.select_option", "climate.set_temperature"]);
+
+  const sheet = page.$("#more");
+  page.$("#open").click();
+  assert.equal(await tap("inner"), true, "a switch in a sheet asks");
+  const ask = page.$("#malu-ask");
+  assert.equal(ask.parentElement, sheet, "over the sheet, nested in it");
+  assert.ok(sheet.matches(":popover-open"), "which stays open");
+  for (const each of [ask, sheet]) Object.defineProperty(each, "offsetHeight", { value: 400 });
+  page.touch("touchstart", ask.querySelector(".what"), 100, 100);
+  page.touch("touchmove", ask.querySelector(".what"), 100, 140);
+  assert.ok(ask.classList.contains("pulled") && !sheet.classList.contains("pulled"), "a pull on the question moves only the question");
+  page.touch("touchend", ask.querySelector(".what"), 100, 140);
+  await yes();
+  assert.equal(actions().at(-1), "input_boolean.toggle");
+  assert.ok(!asks() && sheet.matches(":popover-open"), "after the answer, the sheet is still open");
+  assert.equal(await tap("inner-left"), false, "a D-pad key in a sheet acts");
+  assert.equal(actions().at(-1), "remote.send_command");
+  sheet.hidePopover();
+  await page.tick(20);
+
+  page.window.sessionStorage.setItem("malu.info", JSON.stringify({ from: "hall", ids: ["input_boolean.motion"] }));
+  page.window.location.hash = "#info";
+  await page.tick(40);
+  page.$(".info .tile[data-action]").click();
+  await page.tick(20);
+  assert.ok(asks(), "a switch in a more-info view asks");
+  assert.equal(ask.parentElement, page.document.body, "over the page");
+  await yes();
+  assert.equal(actions().at(-1), "input_boolean.toggle");
+  assert.deepEqual(page.errors(), []);
+});
+
 test("a key in the menu bar keeps its name beside its count; one without a name of its own is named by what it holds", async (t) => {
   const page = await board(t,
     [`<nav class="menu-bar">

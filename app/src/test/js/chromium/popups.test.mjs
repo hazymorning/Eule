@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { dashboard } from "./page.mjs";
 
 const desk = { "light.desk": { entity_id: "light.desk", state: "off", attributes: {} } };
@@ -8,6 +9,7 @@ const styles = `#under { display: block; width: 200px; height: 80px; margin: 24p
   #sheet { margin: 0; inset: auto 0 0 0; width: 100%; height: 240px; }
   #sheet::backdrop { background: rgb(0 0 0 / 0.3); }`;
 const under = `<button id="under" data-entity="light.desk" data-action="light.toggle">Desk</button>`;
+const malu = (name) => readFileSync(new URL(`../../../main/resources/malu/${name}`, import.meta.url), "utf8");
 
 // What reaches the button under the popups, and whether they are open.
 async function watch(board) {
@@ -74,6 +76,36 @@ test("a sheet closes with a tap on its scrim, and what lies under the scrim take
   await board.tap(...(await board.center("#under")));
   await board.frames();
   assert.deepEqual(await page.heard(), ["pointerdown", "pointerup", "click"], "and the page takes the next tap at once");
+});
+
+test("a question nested in a sheet closes with a tap on the dimmed sheet, and the key under the finger takes nothing", async () => {
+  const board = await dashboard([`<button id="open" popovertarget="remote">Remote</button>
+    <div class="sheet" id="remote" popover>${under}<div style="height: 240px"></div>
+      <button class="tile" id="motion" data-entity="input_boolean.motion" data-action="input_boolean.toggle"><span class="name">Motion</span></button>
+    </div>`], {
+    states: { ...desk, "input_boolean.motion": { entity_id: "input_boolean.motion", state: "off", attributes: {} } },
+    styles: `${["style-basics.css", "style-parts.css"].map(malu).join("\n")} #under { display: block; width: 200px; height: 80px; }`,
+    parts: [malu("script-core.js"), "(window.maluStyle ??= []).push(({ ASK }) => { ASK.everywhere = true; });"],
+    reducedMotion: "reduce",
+  });
+  const page = await watch(board);
+
+  await page.opens("#open");
+  await board.tap(...(await board.center("#motion")));
+  await board.page.waitForFunction(() => document.querySelector("#remote > #malu-ask:popover-open"));
+  const [, key] = await board.center("#under");
+  const question = await board.page.locator("#malu-ask").boundingBox();
+  assert.ok(key < question.y, "the key lies above the question, under its scrim");
+  await board.tap(...(await board.center("#under")));
+  await board.frames();
+  assert.deepEqual(await page.open(), ["remote"], "the question closes, the sheet stays");
+  assert.deepEqual(await page.heard(), [], "the key hears nothing of that tap");
+  assert.equal(await page.calls(), 0);
+
+  await board.tap(...(await board.center("#under")));
+  await board.frames();
+  assert.deepEqual(await page.heard(), ["pointerdown", "pointerup", "click"], "the sheet takes the next tap at once");
+  assert.equal(await page.calls(), 1);
 });
 
 test("a popup that stays until it is closed lets every tap through, and the app's back key closes it", async () => {

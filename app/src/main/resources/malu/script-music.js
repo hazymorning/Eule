@@ -16,7 +16,7 @@
       bluetoothOn: "Bluetooth einschalten", bluetoothOff: "Bluetooth ausschalten", party: "Partymodus", part: "Trennen",
       gathering: "Gruppiert …", parting: "Wird getrennt …", playTogether: (n) => `${n} Lautsprecher spielen zusammen`,
       allTogether: "Alle Lautsprecher zusammen", only: (name) => `Nur ${name}`,
-      togetherWith: (name) => `Zusammen mit ${name}`, joining: "Kommt dazu …", leaving: "Geht …",
+      togetherWith: (name) => `Zusammen mit ${name}`, join: "Dazuholen", joining: "Kommt dazu …", leaving: "Geht …",
       leads: "Gibt den Ton an", along: "Spielt mit", with: (names) => `Mit ${names}`,
     },
     en: {
@@ -28,7 +28,7 @@
       bluetoothOn: "Turn on Bluetooth", bluetoothOff: "Turn off Bluetooth", party: "Party mode", part: "Ungroup",
       gathering: "Grouping …", parting: "Ungrouping …", playTogether: (n) => `${n} speakers play together`,
       allTogether: "All speakers together", only: (name) => `Only ${name}`,
-      togetherWith: (name) => `Together with ${name}`, joining: "Joining …", leaving: "Leaving …",
+      togetherWith: (name) => `Together with ${name}`, join: "Add", joining: "Joining …", leaving: "Leaving …",
       leads: "Leads the group", along: "Plays along", with: (names) => `With ${names}`,
     },
   }[LANG];
@@ -490,6 +490,7 @@
       const move = moving.get(id);
       row.classList.toggle("on", move ?? inside);
       set(row, "aria-pressed", String(move ?? inside));
+      set(row, "data-yes", (move ?? inside) ? T.part : T.join);
       row.toggleAttribute("data-pending", move !== undefined);
       set(row, "data-state", usable(id) ? null : "unavailable");
       setText(row.querySelector(".status"), move !== undefined ? (move ? T.joining : T.leaving)
@@ -527,6 +528,7 @@
     key.classList.toggle("busy", party !== "");
     set(key, "aria-pressed", String(grouped > 0));
     set(key, "aria-disabled", String(party !== ""));
+    set(key, "data-yes", apart ? T.part : null);
     const use = key.querySelector(".icon use");
     if (use) set(use, "href", apart ? "#unlink" : "#link");
     setText(key.querySelector(".name"), apart ? T.part : T.party);

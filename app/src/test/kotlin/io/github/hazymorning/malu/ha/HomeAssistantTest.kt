@@ -130,6 +130,8 @@ class HomeAssistantTest {
         val next = if (restored == "on") "off" else "on"
         service("light", "turn_$next", light)
         withTimeout(10_000) { store.snapshot.first { it.entities[light]?.state == next } }
+        // Home Assistant answers before it runs, and the tests after this one need it running.
+        withTimeout(120_000) { while (!running()) delay(1_000) }
     }
 
     @Test
@@ -223,6 +225,11 @@ class HomeAssistantTest {
             }
         }
     }
+
+    private fun running(): Boolean = runCatching {
+        val (code, body) = get("/api/config", operatorToken)
+        code == 200 && HaJson.parseToJsonElement(body).jsonObject["state"]?.jsonPrimitive?.content == "RUNNING"
+    }.getOrDefault(false)
 
     private fun currentState(entityId: String): String {
         val (_, body) = get("/api/states/$entityId", operatorToken)

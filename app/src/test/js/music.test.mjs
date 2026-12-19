@@ -295,6 +295,32 @@ test("party mode brings every speaker to the music with one call, and parts them
   assert.equal(localStorage(page), HALL, "the player stays with the music");
 });
 
+test("with every switch asking, a join and the party tile ask first, saying what yes does", async (t) => {
+  const page = await home(t, [speaker(HALL, "playing", song("Song", both())), speaker(DEN, "playing", song("Song", both())), speaker(KITCHEN, "idle")],
+    { at: "#group" });
+  page.window.eval("(window.maluStyle ??= []).push(({ ASK }) => { ASK.everywhere = true; });");
+  await page.tick(40);
+  const asked = async (selector) => {
+    page.$(selector).click();
+    await page.tick(40);
+    return page.$("#malu-ask").querySelector(".yes").textContent;
+  };
+  const yes = async () => {
+    await page.tick(420);
+    page.$("#malu-ask .yes").click();
+    await page.tick(40);
+  };
+  assert.equal(await asked(`[data-join="${KITCHEN}"]`), "Add");
+  assert.deepEqual(calls(page), [], "a tap only asks");
+  await yes();
+  assert.deepEqual(calls(page), [["media_player.join", { group_members: [KITCHEN] }, HALL]]);
+  assert.equal(await asked(`[data-join="${DEN}"]`), "Ungroup");
+  await yes();
+  assert.deepEqual(calls(page).at(-1), ["media_player.unjoin", {}, DEN]);
+  assert.equal(await asked("[data-party]"), "Ungroup", "party mode, while speakers play together");
+  assert.deepEqual(page.errors(), []);
+});
+
 test("the mini player shows one card for each group that plays, names its rooms, and a tap opens its speaker", async (t) => {
   const page = await home(t, [
     speaker(HALL, "playing", song("Song", both({ entity_picture: "/api/media_player_proxy/media_player.hall?token=a" }))),

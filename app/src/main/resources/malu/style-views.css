@@ -286,6 +286,24 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   background: var(--off);
 }
 
+/* While its text is edited, an item shows its text and its delete key. */
+.todo-item.editing {
+  background: var(--on);
+  box-shadow: var(--shadow-on);
+}
+
+.todo-item.editing .check {
+  visibility: hidden;
+}
+
+.todo-item:has(.round) {
+  padding-right: 4px;
+}
+
+.todo-item .round {
+  color: var(--ink-muted);
+}
+
 .todo-item .name {
   padding: 14px 0;
   font-weight: 500;
@@ -320,12 +338,12 @@ h3:has(+ .days:empty), .days:empty, .block:has(> .days:empty) {
   color: var(--on-media);
 }
 
-.todo-item.done .name {
+.todo-item.done:not(.editing) .name {
   color: var(--ink-muted);
   text-decoration: line-through;
 }
 
-.todo-done .todo-item.done {
+.todo-done .todo-item.done:not(.editing) {
   opacity: .6;
 }
 
